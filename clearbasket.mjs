@@ -1,5 +1,6 @@
-import { execFileSync } from "child_process";
-const run = a => execFileSync("npx", ["basketeer", ...a], { encoding: "utf8", maxBuffer: 20e6 });
+// clearbasket.mjs - empties the shop basket (Tesco or Sainsbury's) before the weekly refill. Never checks out.
+import { basketeer } from "./lib.mjs";
+const run = a => JSON.stringify(basketeer(...a));
 const b = JSON.parse(run(["basket", "get"]));
 const items = b.items || [];
 console.log("Lines in basket:", items.length);

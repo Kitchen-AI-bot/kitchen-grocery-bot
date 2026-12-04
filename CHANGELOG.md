@@ -1,5 +1,22 @@
 # Changes
 
+## 0.11.0 (December 2026)
+
+### Sainsbury's (beta)
+
+- **Choose your shop:** `"shop": "sainsburys"` in `config.json` fills a Sainsbury's basket instead of a Tesco one. Tesco stays the default.
+- Uses [pysainsburys](https://github.com/pantherale0/pysainsburys) 1.0.4 (unofficial, Apache-2.0), in its own small Python environment inside the container.
+- **Sign in by hand:** `docker exec -it grocery-bot sh /app/sainsburys-signin.sh` gives a link to Sainsbury's own sign-in page; you paste back the address it ends on. The password sign-in in pysainsburys isn't used. The sign-in is kept in the `sainsburys` folder, readable only by the bot.
+- **Prices:** Nectar Prices count like Clubcard Prices, and Sainsbury's multibuys ("Any 3 for £5", "3 for 2", "Buy 1 get 1 free") work too, including mix-and-match across products (Sainsbury's offers have a real id).
+- **Staples:** Tesco numbers are kept for Tesco; at Sainsbury's each staple is found by name, or pinned with `"sainsburys_sku"`.
+- **Essentials and carried items** picked at one shop aren't sent to the other. The app asks you to choose the Sainsbury's product.
+- The Saturday sign-in check, the receipt links ("Open in Sainsbury's"), product pictures, order number and total all work. Reading substitutions and missing items from a Sainsbury's order comes next.
+
+### Everywhere
+
+- The app, phone notifications, recipes and the AI's instructions name the shop in use, with Clubcard or Nectar to match. Settings shows the shop and its sign-in command.
+- Home Assistant results now include `shop` ("Tesco" or "Sainsbury's"), ready for its messages.
+
 ## 0.10.2 (December 2026)
 
 - **Dinner pictures from more companies:** Settings → Dinner pictures → **Made by** offers:

@@ -2,12 +2,13 @@
 // Usage: node deals.mjs            (uses a cached list if it is less than 20 hours old)
 //        node deals.mjs --fresh    (always searches again)
 // Writes data/deals-latest.json. Never touches the basket.
-import { basketeer, readJSON, writeJSON, DATA, cfg, clubcardInfo, effectiveUnit, r2, settings, allergyList, allergyHits } from "./lib.mjs";
+import { basketeer, readJSON, writeJSON, DATA, cfg, clubcardInfo, effectiveUnit, r2, settings, allergyList, allergyHits, shop } from "./lib.mjs";
 
 const c = cfg();
 const path = DATA + "deals-latest.json";
+const SHOP = shop();
 const cached = readJSON(path);
-if (!process.argv.includes("--fresh") && cached && Date.now() - Date.parse(cached.generated_at) < 20 * 3600e3) {
+if (!process.argv.includes("--fresh") && cached && (cached.shop || "tesco") === SHOP.id && Date.now() - Date.parse(cached.generated_at) < 20 * 3600e3) {
   console.log(`Using cached deals (${cached.deals.length}) from ${cached.generated_at}`);
   process.exit(0);
 }
@@ -42,7 +43,7 @@ for (const term of TERMS) {
     .sort((a, b) => b.saving_pct - a.saving_pct)
     .slice(0, 2);
   for (const d of found) { seen.add(d.sku); deals.push(d); }
-  console.log(`${term}: ${found.length ? found.map(d => `${d.title} (${d.deal})`).join("; ") : "no Clubcard deals"}`);
+  console.log(`${term}: ${found.length ? found.map(d => `${d.title} (${d.deal})`).join("; ") : "no deals"}`);
 }
-writeJSON(path, { generated_at: new Date().toISOString(), deals });
-console.log(`\n${deals.length} Clubcard deals saved.`);
+writeJSON(path, { generated_at: new Date().toISOString(), shop: SHOP.id, deals });
+console.log(`\n${deals.length} ${SHOP.name} deals saved.`);

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
   r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES,
-  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey,
+  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 
@@ -26,6 +26,7 @@ export function buildReceipt() {
   const mode = c.fill_mode === "list" ? "list" : "basket";
   const thisOrder = order && order.week_start === weekStart ? order : null;
   const status = mode === "list" ? "list" : thisOrder ? thisOrder.status : "basket";
+  const SHOP = SHOPS[shopId(preview.shop)];          // the shop this week was priced at (Tesco or Sainsbury's)
 
   const dateOf = d => (weekStart ? dateForDay(weekStart, d) : d);
   const subs = new Map(((thisOrder && thisOrder.substitutions) || []).map(s => [String(s.id), s]));
@@ -44,7 +45,7 @@ export function buildReceipt() {
       line_total: l.line_total, group, meals: (l.days || []).map(dateOf), status: st,
       substitute: subs.has(sku) ? subs.get(sku).substitute_name || subs.get(sku).substitute : undefined,
       picked_instead_of: l.fill_status === "substituted" ? l.wanted : undefined,
-      fav: !!l.fav, link: productLink(sku), estimated: l.staple && !l.real_price ? true : undefined,
+      fav: !!l.fav, link: productLink(sku, l.title, l.link, SHOP.id), estimated: l.staple && !l.real_price ? true : undefined,
       image: l.image || pics[sku] || null,
       allergy: ALLERGY.length && allergyHits(l.title, ALLERGY).length ? allergyHits(l.title, ALLERGY) : undefined,
       offer: l.mixed_offer || undefined,
@@ -126,6 +127,7 @@ export function buildReceipt() {
 
   const receipt = {
     version: 2, generated_at: new Date().toISOString(), week_start: weekStart, mode, status,
+    shop: { id: SHOP.id, name: SHOP.name, card: SHOP.card },
     delivery: delDate ? { start: londonISO(delDate, del.start), end: londonISO(delDate, del.end) } : null,
     budget: preview.budget,
     totals: {

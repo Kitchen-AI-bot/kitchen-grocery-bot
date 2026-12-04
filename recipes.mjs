@@ -1,11 +1,12 @@
 // recipes.mjs - writes a full "how to make it" recipe for each dinner in the current plan,
-// using the actual Tesco products bought for it and that night's headcount.
+// using the actual products bought for it (Tesco or Sainsbury's) and that night's headcount.
 // Usage: node recipes.mjs                 every dinner that has no recipe yet
 //        node recipes.mjs --day Tue       just that day (rewrites it)
 //        node recipes.mjs --date 2026-12-08
 //        node recipes.mjs --force         rewrite the whole week
 // Writes data/recipes.json. Uses the AI chosen in Settings (ai.mjs).
-import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition } from "./lib.mjs";
+import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition, shop as shopNow } from "./lib.mjs";
+const SHOPN = shopNow().name;                 // "Tesco" or "Sainsbury's"
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
@@ -21,7 +22,7 @@ if (!plan || !plan.meals || !plan.week_start) { console.error("No plan yet."); p
 const store = readJSON(DATA + "recipes.json", { version: 1, recipes: {} });
 const hc = planConfig(c, plan);                      // that week's headcount, guests included
 const ALLERGY = allergyList(settings());             // whole household
-// Tesco's substitutions on the delivered order: the recipe is written for what actually arrived
+// the shop's substitutions on the delivered order: the recipe is written for what actually arrived
 const order = readJSON(DATA + "order-latest.json");
 const subs = new Map(order && order.week_start === plan.week_start ? (order.substitutions || []).map(s => [String(s.id), s.substitute_name || s.substitute]) : []);
 
@@ -72,17 +73,17 @@ function prompt(meal, day, date) {
   const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day));
   const shared = l => (l.days || []).length > 1;
   const swappedIn = mine.filter(l => subs.has(String(l.sku))).map(l => `${l.title} -> ${subs.get(String(l.sku))}`);
-  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (Tesco's substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => DAY_NAMES[d]).join(" and ")}'s dinner, so use only what this meal needs)` : ""}`);
+  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => DAY_NAMES[d]).join(" and ")}'s dinner, so use only what this meal needs)` : ""}`);
   const cup = (preview.cupboardUsed || []).filter(u => u.day === day).map(u => `- ${u.item}`);
   const quick = (c.quick_meal_days || ["Mon"]).includes(day);
   return [
     `Write a complete, reliable recipe for "${meal.name}", tonight's family dinner (${DAY_NAMES[day]} ${date}) in the UK.`,
     `Cooking for ${h.text}. Portions: adults a full portion, a child about three quarters, a toddler about half. Scale every amount for exactly these people.`,
-    `Use these ingredients bought from Tesco for this meal:`,
+    `Use these ingredients bought from ${SHOPN} for this meal:`,
     ...(shop.length ? shop : ["- (none listed; use sensible supermarket ingredients for this dish)"]),
     cup.length ? `Also from the cupboard:\n${cup.join("\n")}` : "",
     meal.theme && THEMES[meal.theme] ? `Tonight is ${THEMES[meal.theme].name} night. Make it medium spiced for the adults${h.kids || h.toddlers ? `, and include a clear step that keeps a mild portion back for the ${h.kids + h.toddlers > 1 ? "children" : "child"} before the heat goes in (or serve the chilli or hot sauce on the side)` : ""}. Use the sides that were bought to make it feel like a night in.` : "",
-    swappedIn.length ? `Tesco substituted some products on the delivery (${swappedIn.join("; ")}). Write the recipe for what arrived: adjust amounts, cooking times and steps so they suit the substitute.` : "",
+    swappedIn.length ? `${SHOPN} substituted some products on the delivery (${swappedIn.join("; ")}). Write the recipe for what arrived: adjust amounts, cooking times and steps so they suit the substitute.` : "",
     `You may also use cooking oil, salt, black pepper, water and butter. Don't add other ingredients that weren't bought, except that if the dish really needs a common dried herb or spice (e.g. ground cumin, paprika, dried oregano, garlic granules) you may add at most two, with source "cupboard" and "(optional)" at the end of the item.`,
     `The planner's short method was: ${noDot((meal.steps || []).join(" ")) || "(none)"}. Keep to the same dish, but write it out properly.`,
     `Total time from starting to eating should be about ${meal.cook_minutes || 40} minutes${quick ? ` and must be ${c.quick_meal_max_minutes || 30} minutes or less (tonight the shopping arrives late)` : ""}.`,

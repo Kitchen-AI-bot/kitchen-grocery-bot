@@ -1,5 +1,5 @@
 // cupboardscan.mjs - reads a photo of a kitchen cupboard with the chosen AI (ai.mjs) and lists the
-// cooking ingredients in it, named the way the planner and the Tesco search use them.
+// cooking ingredients in it, named the way the planner and the shop search use them.
 import { chatJSON } from "./ai.mjs";
 
 // names too vague to be useful: "sauce" would match every sauce in every recipe

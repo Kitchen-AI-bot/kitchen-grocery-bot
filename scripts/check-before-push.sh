@@ -1,7 +1,7 @@
 #!/bin/bash
 # check-before-push.sh - run from the repository folder before every "git push".
 # Stops you sharing secrets or personal details by mistake. It checks for:
-#   - files that must never be shared (.env, config.json, data/, basketeer/, keys, backups)
+#   - files that must never be shared (.env, config.json, data/, basketeer/, sainsburys/, keys, backups)
 #   - API keys and private keys
 #   - Home Assistant device ids and webhook ids, Tailscale addresses, home network addresses
 #   - email addresses
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 bad() { echo "  PROBLEM: $1"; fail=1; }
 echo "Checking for files that must never be shared..."
-for f in .env config.json data basketeer push-keys.json push-subs.json session.json; do
+for f in .env config.json data basketeer sainsburys push-keys.json push-subs.json session.json; do
   if git ls-files --error-unmatch "$f" >/dev/null 2>&1 || git ls-files "$f/" 2>/dev/null | grep -q .; then bad "$f is tracked by git (git rm --cached -r $f)"; fi
 done
 git ls-files 2>/dev/null | grep -Ei '\.(tgz|zip|bak|orig)$|tesco-creds|chrome-profile' | while read -r f; do echo "  PROBLEM: $f should not be shared"; done | grep -q . && fail=1

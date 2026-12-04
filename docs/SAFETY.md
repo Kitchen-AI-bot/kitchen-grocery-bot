@@ -13,6 +13,7 @@ These things live only in the bot's folder on your bot computer:
   - ratings, photos and cupboard lists
   - phone notification details
 - **`basketeer/`:** the Tesco sign-in (browser cookies). Treat this folder like a password.
+- **`sainsburys/`:** the Sainsbury's sign-in, if you shop there. Treat this folder like a password too.
 
 None of it is sent to the developer or to anyone else. The repository's `.gitignore` stops these files from being uploaded to GitHub by mistake.
 
@@ -23,19 +24,19 @@ To plan dinners and write recipes, the bot sends the AI company you chose:
 - The number of adults and children each night, the budget, quick-dinner nights and the delivery day.
 - **Dislikes, `family_notes` and `dietary_notes` from `config.json`:** these are sent as written. So don't put names, health details or anything else you'd rather keep private in them. "No mushrooms", "one child is vegetarian" and "mild spice" are all fine.
 - Recent dinners, ratings and requests, so it doesn't repeat itself.
-- The current Clubcard deals and the products in your basket.
+- The current Clubcard (or Nectar) deals and the products in your basket.
 - **Cupboard photos,** when you use that feature. Take photos of the cupboard only, with no people, letters or screens in shot.
 - **Your allergy list,** so the plans and recipes leave those foods out.
 - **For dinner pictures:** each dinner's name and main ingredients go to whichever company makes the pictures (Settings → Dinner pictures). Nothing else is sent.
 
-The bot never sends the AI your Tesco sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
+The bot never sends the AI your Tesco or Sainsbury's sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
 
 ## Allergies
 
 The allergy setting is a **helper, not a guarantee**:
 
 - **How it works:** it keeps the allergens out of the AI's plans and recipes, rejects anything that slips through, and won't pick products whose names mention them.
-- **What it can't see:** it only reads product names, not Tesco's ingredient lists. A product can contain an allergen without saying so in its name (crisps with milk powder, sauces with mustard, "may contain" warnings).
+- **What it can't see:** it only reads product names, not the shop's ingredient lists. A product can contain an allergen without saying so in its name (crisps with milk powder, sauces with mustard, "may contain" warnings).
 - **What you must do:** always check the label of everything before it's eaten, as you would with any shop. If an allergy is severe, don't rely on the bot.
 
 The nutrition figures are estimates from the recipes, for everyday interest. They aren't medical or dietary advice.
@@ -47,6 +48,14 @@ The nutrition figures are estimates from the recipes, for everyday interest. The
 - **You sign in by hand,** in a browser window on your own screen (setup guide, step 6). The bot never asks for, stores or types your password. Don't try to automate the sign-in.
 - **It never checks out or pays.** It only fills the basket. Always look over the basket before you check out.
 - If you stop testing, follow "Remove everything" in the setup guide, step 11. Changing your Tesco password then signs the bot out for good.
+
+## Sainsbury's (beta)
+
+- **This is not a Sainsbury's product,** and it isn't endorsed by Sainsbury's. It uses [pysainsburys](https://github.com/pantherale0/pysainsburys), an unofficial tool (Apache-2.0 licence).
+- Sainsbury's terms may not allow automated use of your account. You use it at your own risk, and Sainsbury's could block or change things at any time.
+- **You sign in by hand,** on Sainsbury's own page in your own browser (setup guide, step 6). The bot only gets the one-time address the page ends on. It never asks for, stores or types your password. pysainsburys has a password sign-in too, but the bot doesn't use it, and please don't add it.
+- **It never checks out or pays.** It only fills the basket.
+- If you stop testing, delete the `sainsburys` folder. Changing your Sainsbury's password then signs the bot out for good.
 
 ## Keep it on your home network
 
@@ -68,7 +77,7 @@ The nutrition figures are estimates from the recipes, for everyday interest. The
 - your email, address and postcode
 - your AI key and run token
 - your home network addresses, if you'd rather keep them private
-- anything from the `basketeer` folder (never share this)
+- anything from the `basketeer` or `sainsburys` folders (never share these)
 
 `docker logs` output doesn't contain your keys or Tesco password. Still give it a quick read before you post it.
 

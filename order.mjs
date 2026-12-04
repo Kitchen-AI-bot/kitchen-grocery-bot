@@ -1,4 +1,4 @@
-// order.mjs - checks Tesco for this week's order (order number, total, substitutions, missing items).
+// order.mjs - checks the shop (Tesco or Sainsbury's) for this week's order (order number, total, substitutions, missing items).
 // Usage: node order.mjs      writes data/order-latest.json (and data/orders-raw.json for troubleshooting)
 // Uses `basketeer orders list` (upcoming orders). Read-only: never changes or cancels anything.
 import { cfg, readJSON, writeJSON, DATA, basketeer, dateForDay, londonISO } from "./lib.mjs";

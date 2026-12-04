@@ -108,15 +108,16 @@ The important parts:
 
 | Setting | What it means |
 |---|---|
+| `shop` | `"tesco"` (the usual) or `"sainsburys"` (beta, see step 6) |
 | `headcount` | Who eats dinner at home each day: `adults`, `kids`, `toddlers` (toddlers get half portions) |
 | `weekly_budget_gbp` | Total for food plus snacks and drinks, in pounds |
 | `extras_allowance_gbp` | How much of that is for snacks and drinks |
 | `delivery` | Your usual delivery day and slot, e.g. `"weekday": "Mon", "start": "18:00", "end": "19:00"` |
 | `quick_meal_days` | Days that need a quick dinner (30 minutes or less), e.g. delivery day |
-| `dislikes` | Foods never to use, e.g. `["mushrooms", "olives"]`. Single words also keep them out of the Clubcard deals (add `"pork"`, `"bacon"` and so on if you don't eat pork) |
+| `dislikes` | Foods never to use, e.g. `["mushrooms", "olives"]`. Single words also keep them out of the Clubcard or Nectar deals (add `"pork"`, `"bacon"` and so on if you don't eat pork) |
 | `dietary_notes` | Anything the AI must follow, in plain English |
 | `family_notes` | Who you are and your favourite dinners, in plain English |
-| `pinned_staples` | Things bought every week (milk, bananas…). Each needs the Tesco product number: open the product on tesco.com, and it's the number at the end of the page address |
+| `pinned_staples` | Things bought every week (milk, bananas…). Each needs the Tesco product number: open the product on tesco.com, and it's the number at the end of the page address. At Sainsbury's, leave it as it is: the bot finds each one by name (or add `"sainsburys_sku"` for an exact product) |
 | `extras` | The snacks and drinks it picks from each week |
 | `home_location` | Roughly where you live (latitude, longitude), only used for the app's Auto dark mode |
 
@@ -135,7 +136,7 @@ Most of these can be changed later in the app's Settings (budget, tea time and s
 ## 5. Start the bot
 
 ```
-mkdir -p data basketeer
+mkdir -p data basketeer sainsburys
 docker compose up -d --build
 ```
 
@@ -183,6 +184,33 @@ The bot uses its own Chrome window to fill your basket. You sign that window in 
 5. **Back in the terminal, press Enter.** Screen sharing switches itself off.
 
 **When to do this again:** if the bot (or Home Assistant) says the Tesco sign-in has expired, repeat steps 2 to 5. The app can also check this for you every Saturday (Settings → Tesco sign-in).
+
+### Or shop at Sainsbury's instead (beta)
+
+The bot can fill a Sainsbury's basket instead of a Tesco one. It uses [pysainsburys](https://github.com/pantherale0/pysainsburys), an unofficial tool. The same rules apply: it never checks out or pays, and you sign in by hand. Prices use Nectar Prices, so link your Nectar card to your Sainsbury's account. You don't need the Tesco steps above or screen sharing.
+
+1. **Choose Sainsbury's.** In `config.json`, add this line straight after the first `{`:
+   ```
+   "shop": "sainsburys",
+   ```
+   Check the file with `python3 -m json.tool config.json > /dev/null && echo OK`, then restart the bot: `docker compose up -d`
+2. **Start the sign-in:**
+   ```
+   docker exec -it grocery-bot sh /app/sainsburys-signin.sh
+   ```
+   It shows a long link.
+3. **Open the link** in the browser on your PC or Mac (copy all of it), and sign in on Sainsbury's own page as normal.
+4. **Copy the address straight away.** The page it ends on may look blank or show an error. That's fine. Copy the whole address from the address bar: it starts with `https://www.sainsburys.co.uk/gol-ui/oauth/redirect?code=`.
+5. **Paste it into the terminal** and press Enter. It says `Signed in to Sainsbury's`. The code in that address only works once and only for a minute or so, so if it says it wasn't accepted, start again from step 2.
+
+**Check:** Settings → Sainsbury's sign-in → **Check now** should say "Signed in to Sainsbury's".
+
+Good to know:
+
+- **Staples:** Tesco product numbers don't work at Sainsbury's, so the bot finds your staples by name. To pin an exact product, add `"sainsburys_sku"` to it. The number is in the product picture's address: right-click the picture on sainsburys.co.uk, copy the image address, and it's the number after `/gol/`.
+- **Essentials buttons** chosen at Tesco need choosing again. The app shows "Choose its Sainsbury's product" on each one.
+- **Not ready yet:** reading substitutions and missing items from a Sainsbury's order (it shows the order number and total), and Home Assistant's messages still say Tesco.
+- **Going back to Tesco:** set `"shop": "tesco"` and restart.
 
 ---
 

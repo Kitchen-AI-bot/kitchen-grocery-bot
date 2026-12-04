@@ -3,19 +3,26 @@
 A home assistant for the weekly food shop. Every week it:
 
 1. **Plans 7 family dinners** with AI, fitted to your household, budget, dislikes and the current Tesco Clubcard deals.
-2. **Fills your Tesco basket** with the real products and prices, within your budget.
+2. **Fills your Tesco basket** (or Sainsbury's, in beta) with the real products and prices, within your budget.
 3. **Writes a step-by-step recipe** for each dinner, with timers.
 4. Shows it all on a **kitchen page** for a tablet or Echo Show, and a **phone app** you add to your Home Screen.
 
 **It never pays.** It fills the basket and stops. You check out on Tesco yourself.
 
 > [!IMPORTANT]
-> **This is an unofficial hobby project.** It isn't made, endorsed or supported by Tesco.
+> **This is an unofficial hobby project.** It isn't made, endorsed or supported by Tesco or Sainsbury's.
 >
-> - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), an unofficial third-party tool. Automating your account may not be allowed by Tesco's terms, and Tesco can change its website at any time and break it.
+> - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> It's a **test release (0.10)**, so expect rough edges.
+> It's a **test release (0.11)**, so expect rough edges.
+
+## What's new in 0.11
+
+- **Sainsbury's (beta):** set `"shop": "sainsburys"` in `config.json` and the bot fills a Sainsbury's basket instead, with Nectar Prices and Sainsbury's offers (including mix-and-match). You sign in by hand on Sainsbury's own page: [setup guide, step 6](docs/SETUP.md#or-shop-at-sainsburys-instead-beta). Tesco stays the default, and nothing changes if you shop there.
+- The app, notifications and recipes say which shop you use, and Clubcard or Nectar to match.
+
+**Already running it?** Update with `git pull` and then `docker compose up -d --build` (the build adds a small Python part for Sainsbury's).
 
 ## What's new in 0.10
 
@@ -29,7 +36,7 @@ A home assistant for the weekly food shop. Every week it:
 - **Home Assistant:** a nutrition sensor, the dinner picture in the 4pm notification, and a dashboard card.
 - **Version number** at the bottom of the app.
 
-**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Allergies** and **Settings → Dinner pictures**.
+After updating to 0.10, look at **Settings → Allergies** and **Settings → Dinner pictures**.
 
 Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/releases) page.
 
@@ -42,7 +49,7 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 ## What it can do
 
 - **Weekly plan:** Monday to Sunday, portions for who's actually eating each night, quick dinners on busy nights, no repeats of recent weeks.
-- **Budget:** real Tesco and Clubcard prices; it re-plans if the week goes over.
+- **Budget:** real Tesco and Clubcard prices (or Sainsbury's and Nectar); it re-plans if the week goes over.
 - **Who's eating:** mark takeaway or out nights (nothing is bought for them), add guests, and pick **theme nights** (Indian, Mexican, Italian, Chinese, Thai and more).
 - **Cooking:** step-by-step cook mode with timers, a reminder when it's time to start, and recipes rewritten if Tesco substitutes an ingredient.
 - **Saving money:**
@@ -63,7 +70,7 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 - **A computer that stays on:** a mini PC, an old laptop, a NAS or a virtual machine running 64-bit Linux on an Intel or AMD processor. Raspberry Pi and other ARM computers aren't supported yet.
   - It needs about 4 GB of memory and 10 GB of disk space.
 - **Docker** on that computer. The guide shows how to install it.
-- **A Tesco account** with home delivery in your area.
+- **A Tesco account** with home delivery in your area (or a Sainsbury's one, in beta).
 - **An AI key:** OpenAI is the default. A week usually costs pennies; you can set a spending limit on your AI account.
 - **Optional:** Home Assistant, an Echo Show, and the Home Assistant phone app.
 
@@ -77,8 +84,8 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 
 ## Important
 
-- **Not affiliated with Tesco.** It uses [basketeer](https://www.npmjs.com/package/basketeer), an unofficial third-party tool, to work with your Tesco account. Tesco can change its website at any time and break it. Automating your account may not be allowed by Tesco's terms, so you use it at your own risk.
-- **You sign in to Tesco by hand,** in a browser window you control. The bot never stores or types your Tesco password.
+- **Not affiliated with Tesco or Sainsbury's.** It uses [basketeer](https://www.npmjs.com/package/basketeer) for Tesco and [pysainsburys](https://github.com/pantherale0/pysainsburys) (Apache-2.0) for Sainsbury's, both unofficial third-party tools. Either shop can change things at any time and break it. Automating your account may not be allowed by the shop's terms, so you use it at your own risk.
+- **You sign in by hand,** in a browser you control. The bot never stores or types your password.
 - **Your data stays on your computer:** your plans, history, sign-in and keys. The AI company sees the dinner-planning requests (see [Safety and privacy](docs/SAFETY.md)).
 - **Keep it on your home network.** Don't open ports 8787 or 5900 to the internet.
 
@@ -90,4 +97,4 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 
 ## Licence
 
-[MIT](LICENSE): free to use, change and share, with no warranty. Tesco is a trademark of Tesco Stores Limited. This project isn't connected to Tesco.
+[MIT](LICENSE): free to use, change and share, with no warranty. Tesco is a trademark of Tesco Stores Limited, and Sainsbury's and Nectar are trademarks of J Sainsbury plc and its group. This project isn't connected to either. The Sainsbury's part installs [pysainsburys](https://github.com/pantherale0/pysainsburys) by Jordan Harvey, under the Apache-2.0 licence.

@@ -47,9 +47,35 @@ export function mealMinutes(meal, recipe) {
   return t > 0 ? t : Number(meal.cook_minutes) || 30;
 }
 
-// ---------- basketeer ----------
+// ---------- which supermarket: "shop" in config.json, "tesco" (the default) or "sainsburys" ----------
+// Both answer the same commands in the same JSON shape: Tesco through basketeer, Sainsbury's through
+// sainsburys.py (pysainsburys). Neither ever checks out or pays.
+export const SHOPS = {
+  tesco: { id: "tesco", name: "Tesco", card: "Clubcard", site: "the Tesco app or website",
+    signin: "docker exec -it grocery-bot sh /app/tesco-signin.sh login",
+    search: q => `https://www.tesco.com/groceries/en-GB/search?query=${encodeURIComponent(q)}` },
+  sainsburys: { id: "sainsburys", name: "Sainsbury's", card: "Nectar", site: "the Sainsbury's app or website",
+    signin: "docker exec -it grocery-bot sh /app/sainsburys-signin.sh",
+    search: q => `https://www.sainsburys.co.uk/gol-ui/SearchResults/${encodeURIComponent(q)}` },
+};
+export function shopId(v) {
+  const k = String(v || "tesco").toLowerCase().replace(/[^a-z]/g, "");
+  return k.startsWith("sainsbury") ? "sainsburys" : "tesco";
+}
+export function shop() {
+  let v = "tesco";
+  try { v = JSON.parse(readFileSync(APP + "config.json", "utf8")).shop; } catch { /* default */ }
+  return SHOPS[shopId(v)];
+}
+const SB_PY = process.env.SB_PYTHON || (existsSync("/opt/sb/bin/python") ? "/opt/sb/bin/python" : "python3");
+// [command, args] for the shop tool, for spawn() or execFileSync()
+export function shopCmd(args) {
+  return shop().id === "sainsburys" ? [SB_PY, [APP + "sainsburys.py", ...args]] : ["npx", ["basketeer", ...args]];
+}
+// runs a shop command and returns its JSON (the name is from when the bot was Tesco only)
 export function basketeer(...args) {
-  const out = execFileSync("npx", ["basketeer", ...args], { encoding: "utf8", maxBuffer: 20e6, cwd: APP });
+  const [cmd, a] = shopCmd(args);
+  const out = execFileSync(cmd, a, { encoding: "utf8", maxBuffer: 20e6, cwd: APP });
   return JSON.parse(out);
 }
 
@@ -166,10 +192,12 @@ const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 //   "2 for £3.25 or 3 for £4.50 Clubcard Price - Selected Walkers & Doritos Crisps"
 //   "£5.50 Meal Deal Drink Clubcard Price ..." (skipped: needs a sandwich and a snack too)
 // Offers have no id, so "Any 2 for..." across different products is matched on the same wording and dates.
+// Sainsbury's offers (from sainsburys.py) come in the same shape, as "£1.00 Nectar Price" or "Any 3 for £5",
+// with Sainsbury's own offer number as the id.
 function parseOffer(p) {
   const text = String(p.description || p.offerText || p.text || "").trim();
   const attrs = p.attributes || [];
-  const clubcard = attrs.includes("CLUBCARD_PRICING") || /clubcard/i.test(text);
+  const clubcard = attrs.includes("CLUBCARD_PRICING") || attrs.includes("NECTAR_PRICING") || /clubcard|nectar/i.test(text);   // the loyalty-card price (Sainsbury's: Nectar)
   if (!text) return clubcard ? { text: "Clubcard Price", unit: null, multi: null, tiers: null, clubcard, id: null } : null;
   if (/meal deal/i.test(text)) return null;                                   // needs other products, can't plan for it
   const range = / - (?:selected|any|all|mix)\b/i.test(text);                   // "... - Selected Drinks 2 Litre": a mix-and-match range
@@ -184,7 +212,7 @@ function parseOffer(p) {
   if (tiers.length) { tiers.sort((x, y) => x.n - y.n); return { text, unit: null, multi: tiers[0], tiers, clubcard, id }; }
   m = /^£\s*(\d+(?:\.\d{1,2})?)\b/.exec(head) || /clubcard price[^£\d]*£\s*(\d+(?:\.\d{1,2})?)/.exec(head);   // "£1.75 Save 25% Clubcard Price"
   if (m && clubcard) return { text, unit: Number(m[1]), multi: null, tiers: null, clubcard: true, id };
-  m = /^(\d+)p\b/.exec(head) || /(\d+)p\s*clubcard/.exec(head);
+  m = /^(\d+)p\b/.exec(head) || /(\d+)p\s*(?:clubcard|nectar)/.exec(head);
   if (m && clubcard) return { text, unit: Number(m[1]) / 100, multi: null, tiers: null, clubcard: true, id };
   return clubcard ? { text, unit: null, multi: null, tiers: null, clubcard, id } : null;
 }
@@ -339,12 +367,18 @@ export function tidyNutrition(n) {
 export function shortName(s) {
   return String(s)
     .replace(/^(tesco|tesco finest|hearty food co\.?|grower'?s? harvest|creamfields|rosedene farms|stockwell & co\.?|boswell farms|h\.?w\.? nevill'?s)\s+/i, "")
+    .replace(/^(sainsbury'?s taste the difference|taste the difference|by sainsbury'?s|sainsbury'?s|stamford street co\.?|hubbard'?s foodstore|so organic)\s+/i, "")
     .replace(/\b(british|fresh|classic|original|large|medium|small|everyday|essentials)\b/gi, "")
     .replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|ltr|litre|pints?|pack|pk|x)\b/gi, "")
     .replace(/\b\d+\s*x\s*\d+(\.\d+)?\s*(g|ml)\b/gi, "")
     .replace(/[,()]/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40) || String(s).toLowerCase();
 }
-export const productLink = sku => `https://www.tesco.com/groceries/en-GB/products/${sku}`;
+// a product's page: Tesco's go by product number; Sainsbury's by the page address their search gave (else a search)
+export function productLink(sku, title = "", link = null, shopKey = "tesco") {
+  if (typeof link === "string" && /^https:\/\/www\.(tesco\.com|sainsburys\.co\.uk)\//.test(link)) return link;
+  if (shopId(shopKey) === "sainsburys") return SHOPS.sainsburys.search(shortName(title || String(sku)));
+  return `https://www.tesco.com/groceries/en-GB/products/${sku}`;
+}
 
 // ---------- small stores ----------
 export const ratings = () => readJSON(DATA + "ratings.json", { meals: {}, votes: {} });
@@ -393,6 +427,8 @@ export function essentials() {
   if (e && Array.isArray(e.buttons)) { e.wanted = e.wanted || {}; return e; }
   return { version: 1, buttons: ESSENTIAL_DEFAULTS.map(([id, label, group, search]) => ({ id, label, group, search, product: null })), wanted: {} };
 }
+// the button's product, if it was picked at the shop in use now (Tesco and Sainsbury's numbers differ)
+export const essProduct = b => (b && b.product && shopId(b.product.shop) === shop().id ? b.product : null);
 export const saveEssentials = e => writeJSON(DATA + "essentials.json", { ...e, updated: new Date().toISOString() });
 // At the weekly run: anything saved "for next week" moves into the new week; old weeks are dropped.
 export function essentialsPromote(weekStart) {

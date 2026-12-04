@@ -941,7 +941,7 @@
         <h3>Notifications</h3>
         <div id="pushState" class="push-state"></div>
         <div class="set-row"><span><b>Time to start tea</b><small>When it's time to start cooking, with the recipe a tap away</small></span><label class="sw"><input id="pStart" type="checkbox" aria-label="Start cooking notification"><i></i></label></div>
-        <div class="set-row"><span><b>Tesco delivery</b><small>30 minutes before it's due, then tap to unpack when it should be here</small></span><label class="sw"><input id="pDel" type="checkbox" aria-label="Delivery notifications"><i></i></label></div>
+        <div class="set-row"><span><b><span class="shopn">Tesco</span> delivery</b><small>30 minutes before it's due, then tap to unpack when it should be here</small></span><label class="sw"><input id="pDel" type="checkbox" aria-label="Delivery notifications"><i></i></label></div>
         <div class="set-row"><span><b>Saturday vote</b><small>Ask for or vote on next week's dinners before Sunday's plan</small></span><input id="pVoteTime" type="time" step="300" aria-label="Saturday reminder time"><label class="sw"><input id="pVote" type="checkbox" aria-label="Saturday vote reminder"><i></i></label></div>
       </section>
       <section class="set-group">
@@ -953,7 +953,7 @@
         <h3>Shopping checks</h3>
         <div class="set-row"><span><b>Waste check</b><small>Before the basket is filled: takes out doubles, things already in, and long-lasting things bought lately</small></span><label class="sw"><input id="sWaste" type="checkbox" aria-label="Waste check"><i></i></label></div>
         <div class="set-row"><span><b>Drinks a week</b><small>Squash, juice and pop from snacks &amp; drinks. Essentials you tap in yourself count first</small></span><span class="stepper"><button type="button" id="sDrinksDown" aria-label="One fewer">−</button><output id="sDrinks" class="num">1</output><button type="button" id="sDrinksUp" aria-label="One more">+</button></span></div>
-        <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on Clubcard. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
+        <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on <span class="cardn">Clubcard</span>. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
       </section>
       <section class="set-group">
         <h3>Allergies</h3>
@@ -967,7 +967,8 @@
         <div id="sRegular" class="reg-grid"></div>
       </section>
       <section class="set-group">
-        <h3>Tesco sign-in</h3>
+        <h3><span class="shopn">Tesco</span> sign-in</h3>
+        <div class="set-row"><span><b>Shop</b><small>Tesco or Sainsbury's, set by "shop" in config.json on the VM</small></span><b class="shopn shop-now">Tesco</b></div>
         <div class="set-row"><span><b>Check on Saturdays</b><small>Makes sure the bot is still signed in before Sunday's shop, and tells you if not</small></span><input id="sSigninTime" type="time" step="300" aria-label="Saturday sign-in check time"><label class="sw"><input id="sSignin" type="checkbox" aria-label="Saturday sign-in check"><i></i></label></div>
         <div class="signin-state" id="signinState"><span class="pdot"></span><p>Not checked yet</p><button id="signinNow" class="btn" type="button">Check now</button></div>
       </section>
@@ -1064,6 +1065,16 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return (n == null || isNaN(n)) ? '–' : '£' + Number(n).toFixed(2); }
+  // the shop this week was bought from (the receipt), else the one in use now (Settings); Tesco if neither is known yet
+  function SHOPN() { var d = state.data, s = state.settings; return (d && d.shop && d.shop.name) || (s && s.shop && s.shop.name) || 'Tesco'; }
+  function CARDN() { var d = state.data, s = state.settings; return (d && d.shop && d.shop.card) || (s && s.shop && s.shop.card) || 'Clubcard'; }
+  // the shop in use now (for Settings and things still to come)
+  function SHOPNOW() { var s = state.settings, d = state.data; return (s && s.shop && s.shop.name) || (d && d.shop && d.shop.name) || 'Tesco'; }
+  function CARDNOW() { var s = state.settings, d = state.data; return (s && s.shop && s.shop.card) || (d && d.shop && d.shop.card) || 'Clubcard'; }
+  function fillShopNames() {
+    document.querySelectorAll('.shopn').forEach(function (e) { e.textContent = SHOPNOW(); });
+    document.querySelectorAll('.cardn').forEach(function (e) { e.textContent = CARDNOW(); });
+  }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayISO() {
     if (FORCED_DATE) return FORCED_DATE;
@@ -1238,9 +1249,10 @@
   var drag = null;
   function render() {
     var d = state.data; if (!d || drag) return;
+    fillShopNames();
     var today = todayISO(), meals = d.meals || [], o = d.order || {};
     if (meals.length) $('week').textContent = 'Dinners ' + fmtDay(meals[0].date, { weekday: 'short', day: 'numeric', month: 'short' }) + ' – ' + fmtDay(meals[meals.length - 1].date, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (d.totals ? d.totals.item_count + ' items' : '');
-    var labels = { basket: 'Basket ready · check out on Tesco', list: 'Shopping list · add these on Tesco', ordered: 'Ordered' + (o.number ? ' #' + o.number : ''), delivered: 'Delivered' };
+    var labels = { basket: 'Basket ready · check out on ' + SHOPN(), list: 'Shopping list · add these on ' + SHOPN(), ordered: 'Ordered' + (o.number ? ' #' + o.number : ''), delivered: 'Delivered' };
     var st = $('status'); st.className = 'pill ' + (d.status || 'basket'); st.textContent = labels[d.status] || d.status; st.hidden = false;
     $('total').textContent = money(o.total != null ? o.total : (d.totals || {}).total);
     if (d.delivery && d.delivery.start) $('delivery').textContent = 'Delivery ' + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
@@ -1400,7 +1412,7 @@
     if (it.clubcard_text) meta += '<span class="tag cc">' + esc(it.offer || it.clubcard_text) + '</span>';
     if (it.allergy) meta += '<span class="tag allergy">Check label: ' + esc(andList(lowerList(it.allergy))) + '</span>';
     if (it.picked_instead_of) meta += '<span>instead of ' + esc(it.picked_instead_of) + '</span>';
-    if (listMode || it.status === 'not_added') meta += '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open in Tesco</a>';
+    if (listMode || it.status === 'not_added') meta += '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open in ' + esc(SHOPN()) + '</a>';
     var shelf = it.clubcard_price != null ? '<s class="num">' + money(it.qty * it.price) + '</s>' : '';
     return '<div class="' + cls + '">' + thumb(it) + '<div class="name"><span>' + esc(it.name) + '</span>' +
       ((tags || meta) ? '<div class="meta">' + tags + meta + '</div>' : '') + change + '</div><span class="line">' + shelf + '<b class="num">' + money(it.line_total) + '</b></span></div>';
@@ -1431,7 +1443,7 @@
       html += '<section class="group"><h3><span>' + esc(g.title) + '</span><span class="num">' + money(sub) + '</span></h3>' + g.items.map(function (it) { return itemRow(it, listMode); }).join('') + '</section>';
     });
     var missing = (d.missing || []).filter(function (m) { return !state.filter || (m.days || []).length; });
-    if (missing.length && !state.filter) html += '<section class="group"><h3><span>Couldn\'t find at Tesco</span></h3>' + missing.map(function (m) { return '<div class="row"><span class="thumb noimg">' + icon('basket') + '</span><div class="name"><span>' + esc(m.term) + '</span><div class="meta">' + (m.days || []).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '<span>add it by hand</span></div></div><span></span></div>'; }).join('') + '</section>';
+    if (missing.length && !state.filter) html += '<section class="group"><h3><span>Couldn\'t find at ' + esc(SHOPN()) + '</span></h3>' + missing.map(function (m) { return '<div class="row"><span class="thumb noimg">' + icon('basket') + '</span><div class="name"><span>' + esc(m.term) + '</span><div class="meta">' + (m.days || []).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '<span>add it by hand</span></div></div><span></span></div>'; }).join('') + '</section>';
     $('receipt').innerHTML = html || '<div class="empty">No items in this week\'s basket yet.</div>';
     if (state.filter) { var m = mealFor(d, state.filter); $('filterName').textContent = shortDay(state.filter) + (m ? ' · ' + m.name : ''); $('filter').hidden = false; }
     else $('filter').hidden = true;
@@ -1449,13 +1461,13 @@
     $('chCount').textContent = n ? String(n) : '';
     $('bnMore').textContent = n ? String(n) : '';
     var el = $('changes');
-    if (d.status === 'list') { el.innerHTML = '<div class="empty">List mode: the bot isn\'t filling your Tesco basket, so there\'s no order to check. Use the receipt\'s "Open in Tesco" links to add items.</div>'; return; }
-    if (d.status === 'basket') { el.innerHTML = '<div class="empty">The basket hasn\'t been checked out yet. Once you place the order on Tesco, the order number shows here, and any substitutions or missing items appear on delivery day.</div>'; return; }
+    if (d.status === 'list') { el.innerHTML = '<div class="empty">List mode: the bot isn\'t filling your ' + esc(SHOPN()) + ' basket, so there\'s no order to check. Use the receipt\'s "Open in ' + esc(SHOPN()) + '" links to add items.</div>'; return; }
+    if (d.status === 'basket') { el.innerHTML = '<div class="empty">The basket hasn\'t been checked out yet. Once you place the order on ' + esc(SHOPN()) + ', the order number shows here, and any substitutions or missing items appear on delivery day.</div>'; return; }
     var html = '';
-    if (!n) html = '<div class="empty">No changes to order' + (o.number ? ' #' + esc(o.number) : '') + (d.status === 'delivered' ? '. Everything arrived as ordered.' : ' so far. Tesco confirms substitutions on delivery day.') + '</div>';
+    if (!n) html = '<div class="empty">No changes to order' + (o.number ? ' #' + esc(o.number) : '') + (d.status === 'delivered' ? '. Everything arrived as ordered.' : ' so far. ' + esc(SHOPN()) + ' confirms substitutions on delivery day.') + '</div>';
     subs.forEach(function (s) { var diff = Number(s.price_diff || 0); html += '<div class="change-card is-sub"><div class="k">Substituted</div><div class="v">' + esc(s.substitute_name || s.substitute) + '</div><div class="s">Instead of ' + esc(s.ordered_name || s.ordered) + ' · ' + esc(s.qty || 1) + '×' + (s.price_diff != null ? ' · ' + (diff ? (diff > 0 ? '+' : '−') + money(Math.abs(diff)) + ' each' : 'same price') : '') + '</div></div>'; });
     unav.forEach(function (u) { html += '<div class="change-card is-unav"><div class="k">Not available</div><div class="v">' + esc(u.full_name || u.name) + '</div><div class="s">' + esc(u.qty || 1) + '×' + (u.refund != null ? ' · ' + money(u.refund) + ' refunded' : '') + '</div></div>'; });
-    if (o.checked_at) html += '<p class="sub" style="margin-top:1rem">Checked against Tesco ' + esc(fmtStamp(o.checked_at)) + '</p>';
+    if (o.checked_at) html += '<p class="sub" style="margin-top:1rem">Checked against ' + esc(SHOPN()) + ' ' + esc(fmtStamp(o.checked_at)) + '</p>';
     el.innerHTML = html;
   }
 
@@ -1498,7 +1510,7 @@
         var bits = [];
         if (t.essentials) bits.push('incl. ' + money(t.essentials) + ' essentials');
         if (o.total != null && Math.abs(o.total - t.total) > 0.004) bits.push('charged ' + money(o.total));
-        else if (t.guide_price) bits.push('Tesco says ' + money(t.guide_price));
+        else if (t.guide_price) bits.push(SHOPN() + ' says ' + money(t.guide_price));
         return bits.length ? '<div class="charged num">' + bits.join(' · ') + '</div>' : '';
       })() + '</div>';
     if (!ringsShown) {                                    // fill the rings once, on first load
@@ -1591,7 +1603,7 @@
   function closeModal() { $('modal').hidden = true; }
   function confirmSwap(m) {
     if (m.away) {
-      modal('<h4>Cook on ' + esc(fmtDay(m.date, { weekday: 'long' })) + ' instead?</h4><p>The bot picks a dinner for ' + esc(m.people || 'that day') + (state.data.mode === 'list' ? '.' : ' and adds it to your Tesco basket.') + ' It takes about a minute.</p>' +
+      modal('<h4>Cook on ' + esc(fmtDay(m.date, { weekday: 'long' })) + ' instead?</h4><p>The bot picks a dinner for ' + esc(m.people || 'that day') + (state.data.mode === 'list' ? '.' : ' and adds it to your ' + esc(SHOPN()) + ' basket.') + ' It takes about a minute.</p>' +
         '<div class="actions"><button class="btn solid" id="mSwap" type="button">Plan a dinner</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
       $('mCancel').onclick = closeModal;
       $('mSwap').onclick = function () {
@@ -1600,7 +1612,7 @@
       };
       return;
     }
-    modal('<h4>Swap ' + esc(fmtDay(m.date, { weekday: 'long' })) + '\'s dinner?</h4><p>' + esc(m.name) + ' goes, and the bot picks a different dinner for ' + esc(m.people || 'that day') + (state.data.mode === 'list' ? '.' : ', then updates your Tesco basket.') + ' It takes about a minute.</p>' +
+    modal('<h4>Swap ' + esc(fmtDay(m.date, { weekday: 'long' })) + '\'s dinner?</h4><p>' + esc(m.name) + ' goes, and the bot picks a different dinner for ' + esc(m.people || 'that day') + (state.data.mode === 'list' ? '.' : ', then updates your ' + esc(SHOPN()) + ' basket.') + ' It takes about a minute.</p>' +
       '<div class="actions"><button class="btn solid" id="mSwap" type="button">Swap it</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
     $('mCancel').onclick = closeModal;
     $('mSwap').onclick = function () {
@@ -1637,7 +1649,7 @@
     var awayT = tonight && tonight.away ? tonight : null; if (awayT) tonight = null;
     var del = d.delivery || {}, delDay = del.start ? del.start.slice(0, 10) : null;
     var greet = h < 12 * 60 ? 'Good morning' : h < 17 * 60 ? 'Good afternoon' : 'Good evening';
-    var sub = fmtDay(today, { weekday: 'long', day: 'numeric', month: 'long' }) + (delDay === today ? ' · Tesco delivery ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '') : tonight && tonight.theme_name ? ' · ' + tonight.theme_name + ' night' + (tonight.tea_at ? ', tea at ' + fmtHM(tonight.tea_at) : '') : tonight && tonight.tea_at ? ' · Tea at ' + fmtHM(tonight.tea_at) : awayT ? ' · ' + awayT.name : '');
+    var sub = fmtDay(today, { weekday: 'long', day: 'numeric', month: 'long' }) + (delDay === today ? ' · ' + SHOPN() + ' delivery ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '') : tonight && tonight.theme_name ? ' · ' + tonight.theme_name + ' night' + (tonight.tea_at ? ', tea at ' + fmtHM(tonight.tea_at) : '') : tonight && tonight.tea_at ? ' · Tea at ' + fmtHM(tonight.tea_at) : awayT ? ' · ' + awayT.name : '');
     $('hello').innerHTML = '<b class="hb">' + greet + '</b><span class="hs">' + esc(sub) + '</span><span class="ht"><button class="icon-btn" type="button" id="helloTotal" aria-label="This week\'s shop" style="width:auto;padding:0 .9rem;border-radius:999px;font-weight:800;font-size:1rem;color:var(--ink)">' + money((d.order || {}).total != null ? d.order.total : (d.totals || {}).total) + '</button></span>';
     $('helloTotal').onclick = function () { goView('receipt'); };
     // this week's shop
@@ -1668,7 +1680,7 @@
     $('hActions').onclick = function (e) { var q = e.target.closest('[data-qa]'); if (q) tiles[Number(q.getAttribute('data-qa'))][3](); };
     // coming up: today's reminders, then the next three dinners
     var ev = [];
-    if (delDay === today) ev.push([londonHM(del.start), 'Tesco delivery, ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '')]);
+    if (delDay === today) ev.push([londonHM(del.start), SHOPN() + ' delivery, ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '')]);
     if (tonight && tonight.start_at && st.start_nudge !== false) ev.push([tonight.start_at, (tonight.delivery_day ? 'Start tea once the shop\'s in: ' : 'Start cooking ') + tonight.name]);
     if (tonight && tonight.tea_at) ev.push([tonight.tea_at, 'Tea: ' + tonight.name + (tonight.theme_name ? ' (' + tonight.theme_name + ' night)' : '')]);
     var dow = function (iso) { return (isoToDate(iso).getUTCDay() + 6) % 7; };
@@ -1676,7 +1688,7 @@
       var hit = MEAT_RE.exec(tmr.name) || MEAT_RE.exec((tmr.ingredients || []).join(' '));
       if (hit) ev.push([st.freezer_time || '19:30', 'Defrost the ' + hit[1].toLowerCase() + ' for tomorrow\'s ' + tmr.name]);
     }
-    if (delDay === addDaysISO(today, 1) && d.status === 'basket' && st.checkout_reminder !== false) ev.push([st.checkout_time || '20:30', 'Check out the Tesco basket']);
+    if (delDay === addDaysISO(today, 1) && d.status === 'basket' && st.checkout_reminder !== false) ev.push([st.checkout_time || '20:30', 'Check out the ' + SHOPN() + ' basket']);
     ev.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
     var nextIdx = -1; ev.forEach(function (x, i) { if (nextIdx < 0 && x[0] > now) nextIdx = i; });
     var html = '';
@@ -1701,10 +1713,10 @@
     var total = (d.items || []).length, done = Object.keys(unp).filter(function (k) { return unp[k] === 'ok'; }).length;
     var html = '', btn = '';
     if (today === day && now < sHM) {
-      html = '<b>Tesco delivery today, ' + esc(win) + '</b><small>Arrives in about ' + esc(fmtDur(toMins(sHM) - toMins(now))) + '</small>';
+      html = '<b>' + esc(SHOPN()) + ' delivery today, ' + esc(win) + '</b><small>Arrives in about ' + esc(fmtDur(toMins(sHM) - toMins(now))) + '</small>';
     } else if ((today === day) || (today === addDaysISO(day, 1) && now < '12:00' && done < total)) {
       var pct = total ? Math.round(done / total * 100) : 0;
-      html = '<b>' + (done ? 'Unpacking: ' + done + ' of ' + total + ' put away' : today === day && now < eHM ? 'Tesco delivery due now, ' + esc(win) : 'The shopping\'s here') + '</b><small>' + (done >= total && total ? 'All put away' : 'Tick things off as you put them away') + '</small>' + (done ? '<div class="dbar"><i style="width:' + pct + '%"></i></div>' : '');
+      html = '<b>' + (done ? 'Unpacking: ' + done + ' of ' + total + ' put away' : today === day && now < eHM ? esc(SHOPN()) + ' delivery due now, ' + esc(win) : 'The shopping\'s here') + '</b><small>' + (done >= total && total ? 'All put away' : 'Tick things off as you put them away') + '</small>' + (done ? '<div class="dbar"><i style="width:' + pct + '%"></i></div>' : '');
       btn = '<button class="btn solid" id="dUnpack" type="button">' + (done ? 'Carry on' : 'Unpack') + '</button>';
     } else { el.hidden = true; return; }
     el.innerHTML = '<span class="dic">' + icon(btn ? 'box' : 'truck') + '</span><span class="dt">' + html + '</span>' + btn;
@@ -1721,7 +1733,7 @@
   function upCarried(it) { return (up.data && up.data.carry || []).some(function (c) { return String(c.sku) === String(it.id); }); }
   function upItem(it) {
     var s = upState(it), carried = upCarried(it);
-    var sub = it.status === 'substituted' ? 'Swapped for ' + (it.substitute || 'a substitute') : s === 'missing' ? (carried ? 'Missing · on next week\'s shop' : it.status === 'unavailable' ? 'Tesco said not available' : 'Missing') : it.qty > 1 ? it.qty + ' of these' : '';
+    var sub = it.status === 'substituted' ? 'Swapped for ' + (it.substitute || 'a substitute') : s === 'missing' ? (carried ? 'Missing · on next week\'s shop' : it.status === 'unavailable' ? SHOPN() + ' said not available' : 'Missing') : it.qty > 1 ? it.qty + ' of these' : '';
     return '<div class="up-item ' + s + '" data-up="' + esc(it.id) + '" role="button" tabindex="0" aria-pressed="' + (s === 'ok') + '">' + thumb(it) + '<span class="nm">' + esc(it.short || it.name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
       '<button type="button" class="up-miss" data-miss="' + esc(it.id) + '">' + (s === 'missing' ? 'Missing' : 'Missing?') + '</button></div>';
   }
@@ -1879,7 +1891,7 @@
     if (m && m.away) { main = m.name; sub = 'No cooking tonight'; }
     else if (m) { main = 'Tonight: ' + m.name; if (m.start_at) sub = m.delivery_day ? 'Start after the delivery' : 'Start by ' + fmtHM(m.start_at); if (m.theme_name) sub = m.theme_name + ' night' + (sub ? ' · ' + sub : ''); }
     else if (d.totals) main = "This week's shop " + money((d.order || {}).total != null ? d.order.total : d.totals.total);
-    if (del.start && del.start.slice(0, 10) === today) sub = 'Tesco delivery ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '');
+    if (del.start && del.start.slice(0, 10) === today) sub = SHOPN() + ' delivery ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '');
     if (!main && !sub) return;
     el.innerHTML = esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '');
     el.classList.add('on');
@@ -1904,10 +1916,10 @@
   }
   function tourStep(i) {
     var s = state.settings || {}, b = (state.data && state.data.budget) || {};
-    if (i === 0) return '<div class="wl-art"><img src="/icon-192.png" alt=""></div><h2>Welcome to Kitchen</h2><p>Your family\'s dinners, sorted. Every Sunday the bot plans the week, fills the Tesco basket within budget and writes every recipe. You just check out.</p>';
+    if (i === 0) return '<div class="wl-art"><img src="/icon-192.png" alt=""></div><h2>Welcome to Kitchen</h2><p>Your family\'s dinners, sorted. Every Sunday the bot plans the week, fills the ' + esc(SHOPNOW()) + ' basket within budget and writes every recipe. You just check out.</p>';
     if (i === 1) return '<div class="wl-art">' + icon('chef') + '</div><h2>Tea, without the thinking</h2>' + tourPoints([['plate', 'Tonight\'s dinner is always on Home'], ['chef', 'Step-by-step recipes with timers'], ['bell', 'A nudge when it\'s time to start'], ['vote', 'Ask and vote for next week\'s dinners']]);
-    if (i === 2) return '<div class="wl-art">' + icon('tag') + '</div><h2>Every penny counts</h2>' + tourPoints([['tag', 'Clubcard deals and multibuys come first'], ['basket', 'The waste check takes out doubles and things you\'ve got'], ['box', 'Unpack mode on delivery day'], ['list', 'Price watch spots rises and offers']]);
-    if (i === 3) return '<div class="wl-art">' + icon('bell') + '</div><h2>Notifications</h2><p>A nudge when it\'s time to start tea, when the Tesco delivery is due, and on Saturday to vote for next week.</p>' + tourPushBox();
+    if (i === 2) return '<div class="wl-art">' + icon('tag') + '</div><h2>Every penny counts</h2>' + tourPoints([['tag', CARDNOW() + ' deals and multibuys come first'], ['basket', 'The waste check takes out doubles and things you\'ve got'], ['box', 'Unpack mode on delivery day'], ['list', 'Price watch spots rises and offers']]);
+    if (i === 3) return '<div class="wl-art">' + icon('bell') + '</div><h2>Notifications</h2><p>A nudge when it\'s time to start tea, when the ' + esc(SHOPNOW()) + ' delivery is due, and on Saturday to vote for next week.</p>' + tourPushBox();
     if (i === 4) {
       var reg = s.regular_away || {}, names = { cook: 'Cooking', takeaway: 'Takeaway', out: 'Out' };
       return '<div class="wl-art">' + icon('takeaway') + '</div><h2>Nights off</h2><p>Any nights nobody cooks, every week? Tap a day to switch it between cooking, takeaway and out.</p><div class="wl-days">' +
@@ -2187,7 +2199,7 @@
   function essPrice(b) {
     if (!b.product) return '';
     var p = (ess.data.prices || {})[b.id];
-    return p && p.clubcard ? money(p.unit) + ' with Clubcard' : money(p ? p.shelf : b.product.price);
+    return p && p.clubcard ? money(p.unit) + ' with ' + CARDNOW() : money(p ? p.shelf : b.product.price);
   }
   function essSummary(map, lines) {
     var parts = [], tot = 0;
@@ -2227,7 +2239,7 @@
         else if (q && j.target === 'basket' && got !== q) badge = '<span class="ess-badge wait">' + q + ' · adding…</span>';
         else if (q) badge = '<span class="ess-badge">' + q + (j.target === 'list' ? ' on list' : ' in basket') + '</span>';
         else if (qn) badge = '<span class="ess-badge next">' + qn + ' next week</span>';
-        var body = pic('ess-pic', b.product && b.product.image, icon('basket')) + '<span class="ess-label">' + esc(b.label) + '</span>' + (b.product ? '<span class="ess-prod">' + esc(b.product.title) + '</span><span class="ess-price num">' + essPrice(b) + '</span>' : '<span class="ess-choose">Choose product</span>');
+        var body = pic('ess-pic', b.product && b.product.image, icon('basket')) + '<span class="ess-label">' + esc(b.label) + '</span>' + (b.product ? '<span class="ess-prod">' + esc(b.product.title) + '</span><span class="ess-price num">' + essPrice(b) + '</span>' : '<span class="ess-choose">' + (b.other_shop ? 'Choose its ' + esc(SHOPNOW()) + ' product' : 'Choose product') + '</span>');
         return '<div class="' + cls + '">' + badge + '<button class="ess-main" type="button" data-ess="' + esc(b.id) + '">' + body + '</button>' +
           '<button class="ess-more" type="button" data-more="' + esc(b.id) + '" aria-label="Options for ' + esc(b.label) + '">⋯</button></div>';
       }).join('') + '</div></section>';
@@ -2304,7 +2316,7 @@
   }
   function essNew() {
     var opts = (ess.data.groups || []).map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-    modal('<h4>Add an essentials button</h4><p>Name it, then pick the exact Tesco product.</p>' +
+    modal('<h4>Add an essentials button</h4><p>Name it, then pick the exact ' + esc(SHOPNOW()) + ' product.</p>' +
       '<div class="field"><label for="nbLabel">Name</label><input id="nbLabel" maxlength="30" placeholder="e.g. Calpol"></div>' +
       '<div class="field"><label for="nbGroup">Section</label><select id="nbGroup">' + opts + '</select></div>' +
       '<div class="actions"><button class="btn solid" id="mMake" type="button">Next: choose product</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
@@ -2344,7 +2356,7 @@
     else if (m.cook_minutes) meta.push('About <b>' + m.cook_minutes + ' min</b>');
     if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
     var kind = mealKind(m.name);
-    var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for Tesco\'s swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
+    var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for the ' + esc(SHOPN()) + ' swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
     return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
       '<button id="cookClose" class="btn ghost" type="button">Close</button></header>';
   }
@@ -2653,6 +2665,7 @@
   }
   function renderSettings() {
     var s = state.settings; if (!s) return;
+    fillShopNames();
     renderAllergy(s); renderPics(s);
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
@@ -2682,13 +2695,14 @@
   }
   function renderSignin() {
     var x = signin.data, el = $('signinState'), cls = '', msg;
-    if (signin.busy) msg = 'Checking Tesco…';
-    else if (!x || !x.state) msg = 'Not checked yet.';
+    var nm = (x && x.name) || SHOPNOW();
+    if (signin.busy) msg = 'Checking ' + nm + '…';
+    else if (!x || !x.state) msg = 'Not checked yet.' + (x && x.shop === 'sainsburys' && x.command ? ' First time? Sign in by hand on the VM: ' + x.command : '');
     else {
       var when = x.at ? new Date(x.at).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-      if (x.state === 'ok') { cls = 'ok'; msg = 'Signed in to Tesco · checked ' + when; }
-      else if (x.state === 'expired') { cls = 'bad'; msg = 'Sign-in needed (checked ' + when + '). On the VM: docker exec -it grocery-bot sh /app/tesco-signin.sh login'; }
-      else msg = 'Couldn\'t reach Tesco when it checked (' + when + '). It\'ll try again next Saturday, or tap Check now.';
+      if (x.state === 'ok') { cls = 'ok'; msg = 'Signed in to ' + nm + ' · checked ' + when; }
+      else if (x.state === 'expired') { cls = 'bad'; msg = 'Sign-in needed (checked ' + when + '). On the VM: ' + ((x && x.command) || 'docker exec -it grocery-bot sh /app/tesco-signin.sh login'); }
+      else msg = 'Couldn\'t reach ' + nm + ' when it checked (' + when + '). It\'ll try again next Saturday, or tap Check now.';
     }
     el.className = 'signin-state' + (cls ? ' ' + cls : '');
     el.innerHTML = '<span class="pdot"></span><p>' + esc(msg) + '</p><button id="signinNow" class="btn" type="button"' + (signin.busy ? ' disabled' : '') + '>Check now</button>';
@@ -2697,7 +2711,7 @@
   $('signinState').addEventListener('click', function (e) {
     if (!e.target.closest('#signinNow') || signin.busy) return;
     signin.busy = true; renderSignin();
-    post('/api/signin/check', {}).then(function (j) { signin.data = j; toast(j.state === 'ok' ? 'Signed in to Tesco' : j.state === 'expired' ? 'Tesco sign-in needed' : 'Couldn\'t reach Tesco'); })
+    post('/api/signin/check', {}).then(function (j) { signin.data = j; var nm = j.name || SHOPNOW(); toast(j.state === 'ok' ? 'Signed in to ' + nm : j.state === 'expired' ? nm + ' sign-in needed' : 'Couldn\'t reach ' + nm); })
       .catch(function (er) { toast('Could not check: ' + er.message); })
       .then(function () { signin.busy = false; renderSignin(); });
   });

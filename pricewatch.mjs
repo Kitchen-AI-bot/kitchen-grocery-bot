@@ -1,8 +1,8 @@
 // pricewatch.mjs - watches the prices of the things you usually buy.
 // Usage: node pricewatch.mjs     (server.mjs runs it after each weekly shop; also used as a module)
-// Reads data/basket-preview.json (this week's prices), data/favs-latest.json (your Tesco favourites)
+// Reads data/basket-preview.json (this week's prices), data/favs-latest.json (your shop favourites)
 // and data/bought.json (what was bought each week). Keeps data/prices.json (price history per product)
-// and writes data/pricewatch-latest.json: price rises and drops, new Clubcard prices, favourites on offer.
+// and writes data/pricewatch-latest.json: price rises and drops, new Clubcard or Nectar prices, favourites on offer.
 import { fileURLToPath } from "node:url";
 import { readJSON, writeJSON, DATA, r2, shortName, effectiveUnit } from "./lib.mjs";
 

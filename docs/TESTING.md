@@ -32,14 +32,26 @@ Tick these off as you go:
 - [ ] **AI (beta):** if you have a Gemini or OpenRouter key, or a local AI, try it in Settings → AI. Compare the plans.
 - [ ] **Home Assistant / Echo** (if you set it up): did you get the notifications, the calendar and the speech?
 
+## Sainsbury's testers (beta)
+
+If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how to switch):
+
+- [ ] **Sign-in:** did the by-hand sign-in work first time? How long until it asked again?
+- [ ] **The basket:** did everything land in your Sainsbury's basket, in the right quantities? Anything the bot said it added but isn't there?
+- [ ] **Nectar Prices and offers:** do the receipt's Nectar Prices and "Any 3 for £5" style savings match what Sainsbury's shows at checkout?
+- [ ] **Staples:** did it find sensible products for your staples by name?
+- [ ] **Order:** after checking out, does the app show the order number and total?
+- [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
+
 ## Known rough edges
 
 - **Tesco sign-in:** it lasts a few weeks, then needs doing again by hand (setup guide, step 6). The Saturday sign-in check warns you first.
 - **Tesco changes:** if Tesco changes its website, filling the basket can break until basketeer is updated.
+- **Sainsbury's (beta):** new in 0.11 and only tested against Sainsbury's real product data, not a real basket yet. Substitutions and missing items aren't read from Sainsbury's orders yet, and Home Assistant's messages still say Tesco.
 - **Local AI:** small local models often get the format wrong or go over budget. The bot retries, but it can fail.
 - **Phone app notifications:** these need https (Tailscale or similar), which isn't covered in this release. Home Assistant notifications work without it.
 - **Voice cook mode** ("Alexa, next step") is experimental.
-- **Prices** are Tesco's at the time of the run; the checkout total can differ slightly.
+- **Prices** are the shop's at the time of the run; the checkout total can differ slightly.
 - **Raspberry Pi** isn't supported.
 
 ## Reporting a problem
@@ -55,7 +67,7 @@ Use **Issues → New issue** on the GitHub repository and pick **Bug report** or
    ```
 5. **A screenshot,** if it's about the screen.
 
-**Issues are public. Before you post,** check the log and screenshot for your email, address, postcode, AI key and run token. Blank them out. Never post anything from the `basketeer` folder. See [Safety and privacy](SAFETY.md).
+**Issues are public. Before you post,** check the log and screenshot for your email, address, postcode, AI key and run token. Blank them out. Never post anything from the `basketeer` or `sainsburys` folders. See [Safety and privacy](SAFETY.md).
 
 ## Useful commands
 
@@ -66,4 +78,5 @@ Use **Issues → New issue** on the GitHub repository and pick **Bug report** or
 | Watch the log live | `docker logs -f grocery-bot` (Ctrl+C to stop watching) |
 | Restart | `docker compose restart` |
 | Is the AI working? | Settings → AI → **Test** |
-| Is the Tesco sign-in OK? | Settings → Tesco sign-in → **Check now** |
+| Is the shop sign-in OK? | Settings → Tesco (or Sainsbury's) sign-in → **Check now** |
+| Sign in to Sainsbury's | `docker exec -it grocery-bot sh /app/sainsburys-signin.sh` |

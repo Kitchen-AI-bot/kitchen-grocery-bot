@@ -1,8 +1,8 @@
-// images.mjs - finds a Tesco product picture for every item on this week's receipt, for the kitchen page.
+// images.mjs - finds a product picture (Tesco or Sainsbury's) for every item on this week's receipt, for the kitchen page.
 // Usage: node images.mjs        (safe to re-run; only looks up items it hasn't got a picture for)
 // Product lookups are anonymous (no Tesco sign-in needed) and basketeer keeps them to about one a second.
 import { fileURLToPath } from "node:url";
-import { readJSON, writeJSON, DATA, basketeer, productImage } from "./lib.mjs";
+import { readJSON, writeJSON, DATA, basketeer, productImage, shop } from "./lib.mjs";
 import { buildReceipt } from "./receipt.mjs";
 
 const RETRY_MS = 7 * 864e5;            // an item with no picture is looked up again after a week
@@ -27,8 +27,8 @@ export function findImages() {
       store.images[sku] = u || null; u ? found++ : none++;
     } catch (e) {
       failed++;
-      if (/RateLimited|429|403/i.test(String(e.stderr || e.message))) { console.error("Tesco asked us to slow down, stopping for now"); break; }
-      if (failed >= 3 && found === 0) { console.error("Tesco product lookups are failing, stopping for now"); break; }
+      if (/RateLimited|429|403/i.test(String(e.stderr || e.message))) { console.error(`${shop().name} asked us to slow down, stopping for now`); break; }
+      if (failed >= 3 && found === 0) { console.error(`${shop().name} product lookups are failing, stopping for now`); break; }
       continue;
     }
     store.tried[sku] = Date.now();

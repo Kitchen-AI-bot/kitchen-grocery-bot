@@ -7,11 +7,12 @@
 import { readFileSync, existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, nextWeekStart, r2,
-  basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings,
+  basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings, shop,
 } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
+const S = shop();                            // the shop the dinners are bought from (Tesco or Sainsbury's)
 const ALLERGY = allergyList(settings());   // whole household: never planned or bought
 const argv = process.argv.slice(2);
 const argAfter = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; };
@@ -116,13 +117,13 @@ function rules() {
     ALLERGY.length ? `ALLERGIES IN THE HOUSE - STRICT, SAFETY CRITICAL: someone in this house is allergic to ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}. No dinner may contain any of these, not even as a minor ingredient, sauce, seasoning, stock or topping. Choose dishes that are naturally free of them, or use a clearly labelled free-from version and say so in the search_term (e.g. "gluten free pasta", "dairy free cheese"). Avoid foods that commonly hide them (for gluten: sausages, burgers, breaded or battered foods, stock cubes, soy sauce; for milk: butter, cheese, cream sauces; for fish: Worcestershire sauce).` : "",
     `Do not use: ${c.dislikes.length ? c.dislikes.join(", ") : "(no restrictions)"}. Dietary notes: ${c.dietary_notes || "none"}.`,
     `Family notes: ${c.family_notes}`,
-    "RULES: (1) If a meal includes fish fingers (a kid meal), add an adult supplement as a separate ingredient in the same meal, e.g. breaded haddock fillets or scampi, plus chips and peas. (2) Burgers: buy at least one burger and one bun per person eating that day; Tesco buns come in 4 packs. (3) Chicken kievs, nuggets and dippers: everyone eating that day needs at least one piece, so state the pack size in the search_term (e.g. 'chicken kievs 2 pack') and choose the quantity so there are enough pieces. (4) Peas: always use 'garden peas 1kg', never 'frozen peas'. (5) Potatoes: only one potato side per meal, never combine mash with chips or other potatoes; one mashed potato pack is enough.",
-    deals.length ? `THIS WEEK'S TESCO CLUBCARD DEALS - build several dinners around these to save money, where they suit the family and the rules (use a short generic search_term for them): ${deals.slice(0, 25).map(d => `${d.title} (${d.deal})`).join("; ")}.` : "",
-    favNames.length ? `The family Tesco favourites (products they already buy): ${favNames.join("; ")}. Where it suits a meal, build dinners around ingredients like these, but keep every search_term short and generic.` : "",
+    `RULES: (1) If a meal includes fish fingers (a kid meal), add an adult supplement as a separate ingredient in the same meal, e.g. breaded haddock fillets or scampi, plus chips and peas. (2) Burgers: buy at least one burger and one bun per person eating that day; ${S.name} buns come in 4 packs. (3) Chicken kievs, nuggets and dippers: everyone eating that day needs at least one piece, so state the pack size in the search_term (e.g. 'chicken kievs 2 pack') and choose the quantity so there are enough pieces. (4) Peas: always use 'garden peas 1kg', never 'frozen peas'. (5) Potatoes: only one potato side per meal, never combine mash with chips or other potatoes; one mashed potato pack is enough.`,
+    deals.length ? `THIS WEEK'S ${S.name.toUpperCase()} ${S.card.toUpperCase()} DEALS - build several dinners around these to save money, where they suit the family and the rules (use a short generic search_term for them): ${deals.slice(0, 25).map(d => `${d.title} (${d.deal})`).join("; ")}.` : "",
+    favNames.length ? `The family ${S.name} favourites (products they already buy): ${favNames.join("; ")}. Where it suits a meal, build dinners around ingredients like these, but keep every search_term short and generic.` : "",
     cupItems.length ? `ALREADY IN THE CUPBOARD: ${[...new Set(cupItems.map(i => i.name))].join(", ")}. These are already in the house. Use these where they suit a dinner, and when you do, still list them as an ingredient but with quantity 0 so they are not bought.` : "",
     `DINNER INGREDIENTS ONLY. Never include milk, dairy drinks, yoghurts, fruit (bananas, apples, berries etc), juice, squash, drinks, snacks, crisps, biscuits, chocolate, sweets, desserts, cakes or household items. These are bought separately.`,
     `Meal names must be real meals. Never add a total or summary line as a meal.`,
-    `Use simple supermarket-pack ingredients. "search_term" must be a short Tesco search phrase (e.g. "beef mince 500g"). Share ingredients between meals where sensible to avoid waste. Leave out pantry basics (oil, salt, pepper) unless they need buying.`,
+    `Use simple supermarket-pack ingredients. "search_term" must be a short ${S.name} search phrase (e.g. "beef mince 500g"). Share ingredients between meals where sensible to avoid waste. Leave out pantry basics (oil, salt, pepper) unless they need buying.`,
     `QUANTITIES: "quantity" is the number of packs to buy for THAT day's eaters for ONE meal. Be realistic, do not over-buy: a 500g pack of mince feeds 3 to 5 with veg and pasta or rice; a 650g pack of chicken breast feeds 3 or 4 (use quantity 2 for 5 people). Use quantity 1 unless one pack clearly will not feed that day's eaters. Use quantity 0 only for cupboard items.`,
     `RECIPES: for each dinner give "steps": 3 to 6 short cooking steps (under 20 words each) with timings, written for a busy home cook, and "cook_minutes": total minutes from starting to eating.`,
     `Never list these (already bought as staples): ${c.pinned_staples.map(s => s.name).join("; ")}, or plain milk.`,
@@ -132,9 +133,9 @@ function rules() {
 function weekPrompt(feedback) {
   return [
     cookDays.length === 7
-      ? `Plan 7 different hearty family dinners for the week Monday to Sunday, one per day, to be bought from Tesco UK. Give each meal its "day" (Mon to Sun).`
-      : `Plan ${cookDays.length} different hearty family dinners, one for each of these days only: ${cookDays.map(d => DAY_NAMES[d]).join(", ")}, to be bought from Tesco UK. Give each meal its "day" (${cookDays.join(", ")}). No dinner is needed on ${awayDays.map(d => `${DAY_NAMES[d]} (${awayMap[d].mode === "takeaway" ? "takeaway night" : "eating out"})`).join(", ").replace(/, ([^,]*)$/, " or $1")}, so plan nothing for ${awayDays.length > 1 ? "those days" : "that day"}.`,
-    `Budget for ALL dinner ingredients combined: £${weekMealsBudget} (hard limit, estimate realistic Tesco prices). Vary cuisines and proteins across the week.`,
+      ? `Plan 7 different hearty family dinners for the week Monday to Sunday, one per day, to be bought from ${S.name} UK. Give each meal its "day" (Mon to Sun).`
+      : `Plan ${cookDays.length} different hearty family dinners, one for each of these days only: ${cookDays.map(d => DAY_NAMES[d]).join(", ")}, to be bought from ${S.name} UK. Give each meal its "day" (${cookDays.join(", ")}). No dinner is needed on ${awayDays.map(d => `${DAY_NAMES[d]} (${awayMap[d].mode === "takeaway" ? "takeaway night" : "eating out"})`).join(", ").replace(/, ([^,]*)$/, " or $1")}, so plan nothing for ${awayDays.length > 1 ? "those days" : "that day"}.`,
+    `Budget for ALL dinner ingredients combined: £${weekMealsBudget} (hard limit, estimate realistic ${S.name} prices). Vary cuisines and proteins across the week.`,
     wish.requests.length ? `FAMILY REQUESTS from the kitchen page: ${wish.requests.join("; ")}. Include these this week where they fit the rules and budget; a request that names a day goes on that day.` : "",
     wish.voted.length ? `FAMILY VOTES for this week's dinners: ${wish.voted.map(([n, v]) => `${n} (${v} vote${v > 1 ? "s" : ""})`).join("; ")}. Include the most-voted two or three where they fit the rules and budget.` : "",
     rules(),
@@ -144,7 +145,7 @@ function weekPrompt(feedback) {
 
 function swapPrompt(old, others, target, feedback) {
   return [
-    `Suggest ONE ${old.away ? "" : "replacement "}family dinner for ${DAY_NAMES[SWAP]} (day "${SWAP}"), to be bought from Tesco UK. Return a list with exactly one meal.`,
+    `Suggest ONE ${old.away ? "" : "replacement "}family dinner for ${DAY_NAMES[SWAP]} (day "${SWAP}"), to be bought from ${S.name} UK. Return a list with exactly one meal.`,
     old.away ? `It was going to be a ${old.away === "takeaway" ? "takeaway night" : "night out"}, but now the family is cooking.` : `It replaces "${old.name}", which the family does not fancy this week, so it must be clearly different from it.`,
     old.theme && THEMES[old.theme] ? `It is ${THEMES[old.theme].name} night, so it must be another ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}), medium spiced with a mild portion easy to keep back for the children, plus one or two cheap sides such as ${THEMES[old.theme].sides}.` : "",
     `The other dinners this week are: ${others.join("; ")}. Do not repeat any of them or their main protein two nights running.`,

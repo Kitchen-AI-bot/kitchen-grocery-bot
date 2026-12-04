@@ -7,6 +7,7 @@ import {
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
   settings, saveSettings, londonClock, hhmmToMins, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
+  shop, shopCmd, essProduct,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
@@ -22,6 +23,8 @@ const HOOK = process.env.HA_WEBHOOK_URL || "";
 // the same address with "-kitchen" on the end, handled by the kitchen_interactive.yaml package
 const KHOOK = process.env.HA_KITCHEN_WEBHOOK_URL || (HOOK ? HOOK.replace(/\/+$/, "") + "-kitchen" : "");
 const LOGIN = /AuthExpired|not signed in|sign-?in (incomplete|required|expired)|session (expired|invalid)|unauthori[sz]ed|\b401\b|\b403\b|login required/i;
+const SN = () => shop().name;                // "Tesco" or "Sainsbury's" ("shop" in config.json)
+const needSignin = () => `${SN()} sign-in needed before the basket can change.`;
 let running = false;
 let job = { task: null, started: null, finished: null, ok: null, message: null };
 let last = { status: "never run" };
@@ -55,10 +58,10 @@ async function afterRecipes() {
 setTimeout(() => { afterRecipes().catch(e => console.error("after recipes:", e.message)); }, 20000);   // after an update: fill in this week
 
 async function notify(payload) {
-  last = { ...payload, at: new Date().toISOString() };
+  last = { ...payload, shop: SN(), at: new Date().toISOString() };      // shop: "Tesco" or "Sainsbury's" for Home Assistant's messages
   console.log("RESULT", JSON.stringify(last).slice(0, 500));
   if (!HOOK) return;
-  try { await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }); }
+  try { await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, shop: last.shop }) }); }
   catch (e) { console.error("webhook failed:", e.message); }
 }
 function block(text, header) {
@@ -69,6 +72,7 @@ function block(text, header) {
   return lines;
 }
 async function ensureDisplay() {
+  if (shop().id !== "tesco") return;           // only Tesco's tool uses the virtual screen
   await run("sh", ["-c", "pgrep Xvfb >/dev/null || { rm -f /tmp/.X99-lock /tmp/.X11-unix/X99; nohup Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 2; }"]);
 }
 const NOISE = /^(Searching:|  retrying as:|Favourites (loaded|unavailable)|npm notice)/;
@@ -82,7 +86,7 @@ async function fail(step, r, checkLogin) {
   const login = checkLogin && LOGIN.test(text);
   await notify({
     status: login ? "login_expired" : "error", step,
-    detail: login ? "Tesco sign-in needed: sign in by hand in the bot's browser (runbook: Tesco sign-in). " + text.slice(-300) : text.slice(-600),
+    detail: login ? `${SN()} sign-in needed: sign in by hand (${shop().signin}). ` + text.slice(-300) : text.slice(-600),
   });
 }
 // One "use tonight" line per dinner, Monday first
@@ -105,12 +109,12 @@ async function weekly() {
   startJob("weekly");
   const c = cfg();
   try {
-    // Nothing is deleted or emptied until Tesco answers and a new menu is ready,
+    // Nothing is deleted or emptied until the shop answers and a new menu is ready,
     // so a failed run leaves the current week, basket and recipes as they were.
     await ensureDisplay();
     const listMode = c.fill_mode === "list";
     if (!listMode) {
-      const pre = await run("npx", ["basketeer", "basket", "get"]);   // still signed in? (signing in is always done by hand)
+      const pre = await run(...shopCmd(["basket", "get"]));   // still signed in? (signing in is always done by hand)
       if (pre.code !== 0) { endJob(false, "basket check failed"); return await fail("basket check", pre, true); }
     }
     fs.rmSync(DATA + "planner-feedback.txt", { force: true });
@@ -125,7 +129,7 @@ async function weekly() {
     catch (e) { console.error("essentials promote failed:", e.message); }
     fs.rmSync(DATA + "extras-latest.json", { force: true });     // new week, new snack picks
 
-    // Real Tesco prices: if the week is over the food budget, ask the planner for a cheaper week (twice at most)
+    // Real shop prices: if the week is over the food budget, ask the planner for a cheaper week (twice at most)
     const tolerance = c.budget_tolerance_gbp ?? 2;
     let pv = await run("node", ["tesco.mjs"]);
     if (pv.code !== 0) { endJob(false, "pricing failed"); return await fail("pricing", pv, true); }
@@ -134,7 +138,7 @@ async function weekly() {
       if (!pr || pr.overBy <= tolerance) break;
       const worst = Object.entries(pr.mealCosts).sort((a, b) => b[1] - a[1]).slice(0, 3)
         .map(([d, v]) => `${DAY_NAMES[d]} "${plan().meals.find(m => m.day === d)?.name}" £${v.toFixed(2)}`).join("; ");
-      const fb = `REAL TESCO PRICES for your last plan: dinners £${pr.totals.dinners.toFixed(2)} + staples £${pr.totals.staples.toFixed(2)} = £${pr.totals.food.toFixed(2)}, which is £${pr.overBy.toFixed(2)} over the £${pr.budget.food} food budget. The most expensive dinners were: ${worst}. Plan a week that costs at least £${(pr.overBy + 3).toFixed(2)} less, by choosing cheaper meals or cheaper cuts for those dinners, while keeping every other rule.`;
+      const fb = `REAL ${SN().toUpperCase()} PRICES for your last plan: dinners £${pr.totals.dinners.toFixed(2)} + staples £${pr.totals.staples.toFixed(2)} = £${pr.totals.food.toFixed(2)}, which is £${pr.overBy.toFixed(2)} over the £${pr.budget.food} food budget. The most expensive dinners were: ${worst}. Plan a week that costs at least £${(pr.overBy + 3).toFixed(2)} less, by choosing cheaper meals or cheaper cuts for those dinners, while keeping every other rule.`;
       fs.writeFileSync(DATA + "planner-feedback.txt", fb);
       console.log(`over budget by £${pr.overBy.toFixed(2)}, re-planning (round ${round})`);
       const rp = await run("node", ["planner.mjs", "--feedback-file", DATA + "planner-feedback.txt"]);
@@ -186,14 +190,14 @@ async function swapMeal(day) {
     const before = plan()?.meals.find(m => m.day === day)?.name;
     await ensureDisplay();
     const op = await orderPlaced();
-    if (op.placed) return endJob(false, "This week's order has already been placed, so change it in the Tesco app instead.");
-    if (op.placed === null) return endJob(false, op.login ? "Tesco sign-in needed before the basket can change." : "Couldn't check Tesco for an order, so nothing was changed. Try again in a minute.");
+    if (op.placed) return endJob(false, `This week's order has already been placed, so change it in ${shop().site} instead.`);
+    if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
     const sp = await run("node", ["planner.mjs", "--swap", day]);
     if (sp.code !== 0) return endJob(false, "No replacement found: " + (sp.err || "").trim().split("\n").at(-1));
     const f = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
     if (f.code !== 0) {
       const login = LOGIN.test((f.out || "") + (f.err || ""));
-      return endJob(false, login ? "Tesco sign-in needed before the basket can change." : "Basket update failed: " + (f.err || f.out).trim().split("\n").at(-1));
+      return endJob(false, login ? needSignin() : "Basket update failed: " + (f.err || f.out).trim().split("\n").at(-1));
     }
     await run("node", ["saveplan.mjs"]);
     const r = buildReceipt();
@@ -238,7 +242,7 @@ async function skip() {
 }
 
 // ---------- order check (shared by swaps and essentials) ----------
-// placed: true / false, or null when Tesco couldn't be checked
+// placed: true / false, or null when the shop couldn't be checked
 async function orderPlaced() {
   const r0 = readJSON(DATA + "receipt-latest.json");
   if (!r0 || r0.mode === "list") return { placed: false };
@@ -260,7 +264,7 @@ function essTarget() {
   if (["ordered", "delivered"].includes(r.status)) return { target: "next", week: "next", reason: "This week's order is placed, so these go into next week's shop." };
   if (r.delivery && r.delivery.end && Date.now() > Date.parse(r.delivery.end)) return { target: "next", week: "next", reason: "This week's delivery has been, so these go into next week's shop." };
   if (r.mode === "list") return { target: "list", week: r.week_start, reason: "These go on this week's shopping list." };
-  return { target: "basket", week: r.week_start, reason: "These go straight into this week's Tesco basket." };
+  return { target: "basket", week: r.week_start, reason: `These go straight into this week's ${SN()} basket.` };
 }
 function moveToNext(e, week, items) {
   const nx = e.wanted.next || (e.wanted.next = {});
@@ -278,7 +282,7 @@ async function essSync() {
     const t = essTarget();
     if (t.target === "basket") {
       const op = await orderPlaced();
-      if (op.placed === null) return endJob(false, op.login ? "Tesco sign-in needed before the basket can change." : "Couldn't check Tesco for an order, so the basket wasn't changed. Tap again in a minute.");
+      if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so the basket wasn't changed. Tap again in a minute.`);
       if (op.placed) {
         // Whatever was already in the basket went with the order; anything tapped since goes to next week.
         const e = essentials(), filled = readJSON(DATA + "essentials-filled.json", {});
@@ -295,7 +299,7 @@ async function essSync() {
     const f = await run("node", ["tesco.mjs", "--fill"]);        // list mode: refreshes the list only
     if (f.code !== 0) {
       const login = LOGIN.test((f.out || "") + (f.err || ""));
-      return endJob(false, login ? "Tesco sign-in needed before the basket can change." : "Basket update failed: " + reason(f).split("\n").at(-1));
+      return endJob(false, login ? needSignin() : "Basket update failed: " + reason(f).split("\n").at(-1));
     }
     const r = buildReceipt();
     const notAdded = (r.items || []).filter(i => i.group === "essential" && i.status === "not_added").map(i => i.short || i.name);
@@ -308,11 +312,11 @@ function essView() {
   const week = r && r.week_start;
   const filled = readJSON(DATA + "essentials-filled.json", {});
   const lineFor = id => (r && (r.items || []).find(i => i.group === "essential" && i.essential_id === id)) || null;
-  // latest known price per button: Tesco's price from the last basket update, else the price when it was picked
+  // latest known price per button: the shop's price from the last basket update, else the price when it was picked
   const cache = (readJSON(DATA + "pick-cache.json", {}) || {}).entries || {};
   const prices = {};
   for (const b of e.buttons) {
-    if (!b.product) continue;
+    if (!essProduct(b)) continue;
     const hit = cache["sku:" + b.product.sku];
     const shelf = hit && hit.prod && hit.prod.price && hit.prod.price.actual ? hit.prod.price.actual : Number(b.product.price) || 0;
     const cc = hit && hit.prod ? clubcardInfo(hit.prod.promotions) : b.product.clubcard ? clubcardInfo([{ attributes: ["CLUBCARD_PRICING"], description: b.product.clubcard }]) : null;
@@ -320,7 +324,7 @@ function essView() {
     prices[b.id] = { shelf, unit: r2(unit), clubcard: cc && unit < shelf ? cc.text : null };
   }
   return {
-    groups: ESSENTIAL_GROUPS, buttons: e.buttons, prices, target: t.target, reason: t.reason,
+    groups: ESSENTIAL_GROUPS, buttons: e.buttons.map(b => ({ ...b, product: essProduct(b), other_shop: !!b.product && !essProduct(b) })), prices, shop: shop().name, target: t.target, reason: t.reason,
     this_week: { week: week || null, items: (week && e.wanted[week]) || {}, in_basket: filled.week === week ? filled.items || {} : {},
       lines: Object.fromEntries(e.buttons.map(b => [b.id, lineFor(b.id)]).filter(([, l]) => l).map(([id, l]) => [id, { qty: l.qty, line_total: l.line_total, status: l.status }])) },
     next: e.wanted.next || {},
@@ -332,7 +336,7 @@ const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").replac
 function essAdd(body) {
   const e = essentials(), b = e.buttons.find(x => x.id === body.id);
   if (!b) return [404, { error: "no such button" }];
-  if (!b.product) return [409, { error: "choose a product first" }];
+  if (!essProduct(b)) return [409, { error: b.product ? `choose its ${SN()} product first` : "choose a product first" }];
   const t = essTarget();
   const where = body.where === "next" ? "next" : t.week;            // the page can edit next week's list directly
   const cur = e.wanted[where] || {};
@@ -348,10 +352,11 @@ function essPick(body) {
   const e = essentials(), b = e.buttons.find(x => x.id === body.id);
   if (!b) return [404, { error: "no such button" }];
   const pr = body.product || {};
-  if (!/^\d{5,14}$/.test(String(pr.sku || ""))) return [400, { error: "product needs a Tesco product number" }];
+  if (!/^\d{4,14}$/.test(String(pr.sku || ""))) return [400, { error: `product needs a ${SN()} product number` }];
   const old = b.product && String(b.product.sku);
   b.product = { sku: String(pr.sku), title: clean(pr.title, 120), price: Number(pr.price) || 0, clubcard: pr.clubcard ? clean(pr.clubcard, 60) : null,
-    image: /^https:\/\//.test(pr.image || "") ? String(pr.image).slice(0, 400) : null, picked: new Date().toISOString() };
+    image: /^https:\/\//.test(pr.image || "") ? String(pr.image).slice(0, 400) : null, link: /^https:\/\/www\.(tesco\.com|sainsburys\.co\.uk)\//.test(pr.link || "") ? String(pr.link).slice(0, 400) : null,
+    shop: shop().id, picked: new Date().toISOString() };
   saveEssentials(e);
   const t = essTarget();
   const inThisWeek = t.target !== "next" && (e.wanted[t.week] || {})[b.id];
@@ -395,14 +400,14 @@ async function essSearch(q) {
   if (searching) return [429, { error: "one search at a time" }];
   searching = true;
   try {
-    const r = await run("npx", ["basketeer", "search", q, "--limit", "16"]);
-    if (r.code !== 0) return [502, { error: LOGIN.test(r.err + r.out) ? "Tesco sign-in needed" : "Tesco search failed" }];
-    let j; try { j = JSON.parse(r.out); } catch { return [502, { error: "Tesco search failed" }]; }
+    const r = await run(...shopCmd(["search", q, "--limit", "16"]));
+    if (r.code !== 0) return [502, { error: LOGIN.test(r.err + r.out) ? `${SN()} sign-in needed` : `${SN()} search failed` }];
+    let j; try { j = JSON.parse(r.out); } catch { return [502, { error: `${SN()} search failed` }]; }
     const img = x => productImage(x);
     const results = (j.results || []).filter(x => x && x.sku && x.price).map(x => {
       const cc = clubcardInfo(x.promotions);
       const unit = x.price.unitPrice != null && x.price.unitOfMeasure ? `£${Number(x.price.unitPrice).toFixed(2)}/${x.price.unitOfMeasure}` : null;
-      return { sku: String(x.sku), title: x.title, price: x.price.actual, unit, clubcard: cc ? cc.text : null, available: x.available !== false, image: img(x) };
+      return { sku: String(x.sku), title: x.title, price: x.price.actual, unit, clubcard: cc ? cc.text : null, available: x.available !== false, image: img(x), link: x.link || null };
     });
     const body = { q, results };
     searchCache.set(q.toLowerCase(), { at: Date.now(), body });
@@ -554,7 +559,7 @@ async function sundaySummary(r, pw) {
     const bits = [];
     if (pw.rises.length) bits.push(pw.rises.slice(0, 2).map(x => `${x.short} up ${pence(x.diff)}`).join(", "));
     if (pw.drops.length) bits.push(pw.drops.slice(0, 2).map(x => `${x.short} down ${pence(x.diff)}`).join(", "));
-    if (pw.fav_offers.length) bits.push(`on Clubcard: ${pw.fav_offers.slice(0, 2).map(x => `${x.short} ${money(x.now)}`).join(", ")}`);
+    if (pw.fav_offers.length) bits.push(`on ${shop().card}: ${pw.fav_offers.slice(0, 2).map(x => `${x.short} ${money(x.now)}`).join(", ")}`);
     if (bits.length) parts.push("Prices: " + bits.join("; ") + ".");
   }
   if (!parts.length) return false;
@@ -562,22 +567,22 @@ async function sundaySummary(r, pw) {
   return phoneNotify({ title, body: parts.join(" ").slice(0, 290), url: w.length ? "/kitchen?app=1&view=receipt" : "/kitchen?app=1&view=more", tag: "summary-" + (r && r.week_start) });
 }
 
-// ---------- Tesco sign-in check (read-only: looks at the basket; never signs in by itself) ----------
+// ---------- shop sign-in check (read-only: looks at the basket; never signs in by itself) ----------
 async function signinCheck(why) {
   if (running) return { state: "busy" };
   startJob("sign-in check");
   let res;
   try {
     await ensureDisplay();
-    const r = await run("npx", ["basketeer", "basket", "get"]);
+    const r = await run(...shopCmd(["basket", "get"]));
     const text = (r.out || "") + (r.err || "");
     const state = r.code === 0 ? "ok" : LOGIN.test(text) ? "expired" : "unknown";
-    res = { at: new Date().toISOString(), state, why, detail: state === "unknown" ? reason(r).slice(-200) : null };
+    res = { at: new Date().toISOString(), shop: shop().id, state, why, detail: state === "unknown" ? reason(r).slice(-200) : null };
     writeJSON(DATA + "signin.json", res);
-    endJob(state !== "unknown", state === "ok" ? "Signed in to Tesco" : state === "expired" ? "Tesco sign-in needed" : "Couldn't reach Tesco");
+    endJob(state !== "unknown", state === "ok" ? `Signed in to ${SN()}` : state === "expired" ? `${SN()} sign-in needed` : `Couldn't reach ${SN()}`);
   } catch (e) { endJob(false, String(e).slice(0, 200)); return { state: "unknown", detail: String(e).slice(0, 200) }; }
   if (res.state === "expired") {
-    await phoneNotify({ title: "Tesco sign-in needed", body: `The grocery bot isn't signed in to Tesco, so ${why === "saturday" ? "tomorrow's" : "the next"} shop would fail. Sign in by hand: docker exec -it grocery-bot sh /app/tesco-signin.sh login`, url: "/kitchen?app=1&view=more", tag: "signin" });
+    await phoneNotify({ title: `${SN()} sign-in needed`, body: `The grocery bot isn't signed in to ${SN()}, so ${why === "saturday" ? "tomorrow's" : "the next"} shop would fail. Sign in by hand: ${shop().signin}`, url: "/kitchen?app=1&view=more", tag: "signin" });
   }
   return res;
 }
@@ -598,12 +603,12 @@ async function dailyChecks() {
     const prev = new Date(now.date + "T12:00:00Z"); prev.setUTCMonth(prev.getUTCMonth() - 1);
     const m = monthSummary(prev.toISOString().slice(0, 7));
     day.month = m ? "sent" : "nothing"; save();
-    if (m) await phoneNotify({ title: `${monthName(m.month)}: ${money(m.total)} on food shopping`, body: `${m.shops} shop${m.shops > 1 ? "s" : ""}, about ${money(m.average)} a week. Clubcard saved ${money(m.clubcard)}${m.waste ? `, the waste check ${money(m.waste)}` : ""}.`, url: "/kitchen?app=1&view=more", tag: "month-" + m.month });
+    if (m) await phoneNotify({ title: `${monthName(m.month)}: ${money(m.total)} on food shopping`, body: `${m.shops} shop${m.shops > 1 ? "s" : ""}, about ${money(m.average)} a week. ${shop().card} and offers saved ${money(m.clubcard)}${m.waste ? `, the waste check ${money(m.waste)}` : ""}.`, url: "/kitchen?app=1&view=more", tag: "month-" + m.month });
   }
 }
 setInterval(() => { dailyChecks().catch(e => console.error("daily checks:", e.message)); }, 60 * 1000);
 
-// ---------- Tesco substitutions: rewrite the affected dinners' recipes for what's actually coming ----------
+// ---------- shop substitutions: rewrite the affected dinners' recipes for what's actually coming ----------
 async function subsFollowUp() {
   const o = readJSON(DATA + "order-latest.json"), pl = plan(), pv = preview();
   if (!o || !pl || !pv || o.week_start !== pl.week_start || !(o.substitutions || []).length) return;
@@ -632,7 +637,7 @@ async function subsFollowUp() {
   try { buildReceipt(); } catch { /* keep */ }
   afterRecipes().catch(() => {});
   const list = [...affected.values()];
-  await phoneNotify({ title: "Tesco swapped something: recipe updated", body: list.map(a => `${DAY_NAMES[a.day]}'s ${a.meal}: ${a.swaps.join(", ")}`).join(". ") + ". The recipe now uses what's arriving.", url: "/kitchen?app=1", tag: "subs-" + o.week_start });
+  await phoneNotify({ title: `${SN()} swapped something: recipe updated`, body: list.map(a => `${DAY_NAMES[a.day]}'s ${a.meal}: ${a.swaps.join(", ")}`).join(". ") + ". The recipe now uses what's arriving.", url: "/kitchen?app=1", tag: "subs-" + o.week_start });
 }
 
 // ---------- away nights and guests for the next shop ----------
@@ -695,7 +700,7 @@ async function kitchenNudges() {
     const at = hhmmToMins(today.start_at);
     if (now.mins >= at && now.mins <= at + 10) {
       const msg = today.delivery_day
-        ? `Once the Tesco shop's in, tonight's ${today.name} takes about ${today.total_minutes} minutes.`
+        ? `Once the ${SN()} shop's in, tonight's ${today.name} takes about ${today.total_minutes} minutes.`
         : `Time to start tea. ${today.name} takes about ${today.total_minutes} minutes, ready for ${spoken(today.tea_at)}.`;
       if (!day.start) day.start = st.start_nudge && KHOOK ? ((await kitchenHook({ action: "say", message: msg })) ? "sent" : "failed") : "off";
       // on delivery day the start time is the end of the delivery slot: one notification ("has it arrived?") carries both
@@ -729,7 +734,7 @@ async function kitchenNudges() {
   if (st.push_delivery !== false && del.start && del.start.slice(0, 10) === now.date) {
     const sm = londonClock(new Date(del.start)).mins, em = londonClock(new Date(del.end || del.start)).mins;
     if (!day.push_del_pre && now.mins >= sm - 30 && now.mins <= sm - 20) {
-      day.push_del_pre = (await sendPush({ title: "Tesco delivery in 30 minutes", body: `Due between ${spoken(minsHHMM(sm))} and ${spoken(minsHHMM(em))}.`, url: "/kitchen?app=1", tag: "delivery-" + now.date, urgency: "high" })).sent ? "sent" : "failed"; save();
+      day.push_del_pre = (await sendPush({ title: `${SN()} delivery in 30 minutes`, body: `Due between ${spoken(minsHHMM(sm))} and ${spoken(minsHHMM(em))}.`, url: "/kitchen?app=1", tag: "delivery-" + now.date, urgency: "high" })).sent ? "sent" : "failed"; save();
     }
     if (!day.push_del_end && now.mins >= em && now.mins <= em + 10) {
       day.push_del_end = (await sendPush({ title: "Has the shop arrived?", body: "Tap to unpack: tick things off as they go away, and mark anything missing." + (day.push_del_dinner ? ` Then tea: ${day.push_del_dinner}.` : ""), url: "/kitchen?app=1&unpack=1", tag: "delivery-" + now.date })).sent ? "sent" : "failed"; save();
@@ -874,9 +879,9 @@ function carryUpdate(body) {
   else {
     const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).slice(0, 40);
     for (const it of (r.items || []).filter(i => ids.includes(String(i.id)))) {
-      if (!/^\d{5,14}$/.test(String(it.id))) continue;
+      if (!/^\d{4,14}$/.test(String(it.id))) continue;
       const have = c.items.find(x => String(x.sku) === String(it.id));
-      if (have) have.qty = it.qty; else c.items.push({ sku: String(it.id), title: it.name, qty: it.qty, price: it.price, image: it.image || null, for_week: forWeek, added: new Date().toISOString() });
+      if (have) have.qty = it.qty; else c.items.push({ sku: String(it.id), title: it.name, qty: it.qty, price: it.price, image: it.image || null, shop: (r.shop && r.shop.id) || "tesco", for_week: forWeek, added: new Date().toISOString() });
     }
   }
   writeJSON(DATA + "carry.json", c);
@@ -928,11 +933,16 @@ async function checkoutReminder() {
   if (now.mins < at || now.mins > at + 10) return;
   const done = readJSON(DATA + "nudges.json", {}), day = done[now.date] || {};
   if (day.checkout) return;
-  const ok = await kitchenHook({ action: "notify", title: "Tesco basket not checked out", message: `This week's shop (£${Number(r.totals.total).toFixed(2)}) is still in the basket. Check out tonight for tomorrow's delivery.` });
+  const ok = await kitchenHook({ action: "notify", title: `${SN()} basket not checked out`, message: `This week's shop (£${Number(r.totals.total).toFixed(2)}) is still in the basket. Check out tonight for tomorrow's delivery.` });
   day.checkout = ok ? "sent" : "failed"; done[now.date] = day; writeJSON(DATA + "nudges.json", done);
 }
 setInterval(() => { checkoutReminder().catch(e => console.error("checkout reminder:", e.message)); }, 60 * 1000);
 
+// what the Settings page reads (also sent back after every change)
+function settingsView() {
+  const c = cfg(), sh = shop();
+  return { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin } };
+}
 function settingsUpdate(body) {
   const s = settings(), out = {};
   const time = (v, lo, hi) => { const m = hhmmToMins(v); return m != null && m >= lo && m <= hi ? String(v).padStart(5, "0") : undefined; };
@@ -986,8 +996,7 @@ function settingsUpdate(body) {
   saveSettings({ ...keep, ...out });
   if (out.pictures === true && s.pictures === false) afterRecipes().catch(() => {});
   try { buildReceipt(); } catch { /* no week yet */ }
-  const c = cfg();
-  return [200, { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp }];
+  return [200, settingsView()];
 }
 
 function readBody(req) {
@@ -1005,7 +1014,7 @@ http.createServer(async (req, res) => {
   const lan = PRIVATE.test(req.socket.remoteAddress || "");
 
   // ---- open to the home network (kitchen page, Home Assistant sensors) ----
-  if (p === "/health") return send(200, { ok: true, version: VERSION, running, task: running ? job.task : null });
+  if (p === "/health") return send(200, { ok: true, version: VERSION, shop: shop().id, running, task: running ? job.task : null });
   if (req.method === "GET" && /^\/meal-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {
     const file = p.slice(11), type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
     try { const b = fs.readFileSync(DATA + "meal-pics/" + file); res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }); return res.end(b); }
@@ -1045,7 +1054,7 @@ http.createServer(async (req, res) => {
     return r ? send(200, r) : send(404, { error: "no receipt yet" });
   }
   if (req.method === "GET" && p === "/api/job") return send(200, { running, ...job });
-  if (req.method === "GET" && p === "/api/settings") { const c = cfg(); return send(200, { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp }); }
+  if (req.method === "GET" && p === "/api/settings") return send(200, settingsView());
   if (req.method === "GET" && p === "/api/wishlist") return send(200, wishView());
   if (req.method === "GET" && p === "/api/unpack") { const [code, out] = unpackView(); return send(code, out); }
   if (req.method === "GET" && p === "/api/history") return send(200, historyView());
@@ -1064,7 +1073,10 @@ http.createServer(async (req, res) => {
     if (!AI_PROVIDERS[id]) return send(400, { error: "unknown AI provider" });
     return send(200, await listModels(id));
   }
-  if (req.method === "GET" && p === "/api/signin") return send(200, readJSON(DATA + "signin.json", { state: null }));
+  if (req.method === "GET" && p === "/api/signin") {             // the last check, if it was for the shop in use now
+    const sh = shop(), last = readJSON(DATA + "signin.json", { state: null }) || {};
+    return send(200, { ...((last.shop || "tesco") === sh.id ? last : { state: null }), shop: sh.id, name: sh.name, command: sh.signin });
+  }
   if (req.method === "GET" && p === "/api/prices") {
     const months = [];
     const d = new Date(londonToday() + "T12:00:00Z");
@@ -1196,7 +1208,7 @@ http.createServer(async (req, res) => {
       const date = resolveDate(body.date || body.day);
       const r = readJSON(DATA + "receipt-latest.json");
       if (!r) return send(404, { error: "no receipt yet" });
-      if (!["basket", "list"].includes(r.status)) return send(409, { error: "already ordered - change it in the Tesco app instead" });
+      if (!["basket", "list"].includes(r.status)) return send(409, { error: `already ordered - change it in ${shop().site} instead` });
       const day = date && dayForDate(r.week_start, date);
       if (!day) return send(400, { error: "that day is not in this week's plan" });
       swapMeal(day);

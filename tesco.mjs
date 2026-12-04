@@ -1,15 +1,18 @@
-// tesco.mjs (v2) - matches data/plan-latest.json (+ staples + extras) to real Tesco products and prices.
+// tesco.mjs (v2) - matches data/plan-latest.json (+ staples + extras) to real products and prices at the shop
+// in use ("shop" in config.json: Tesco, the default, or Sainsbury's; the file name is from when it was Tesco only).
 // Usage: node tesco.mjs           preview only: writes data/basket-preview.json, never touches the basket
-//        node tesco.mjs --fill    preview, then makes the Tesco basket match it (adds, changes, removes our lines)
+//        node tesco.mjs --fill    preview, then makes the shop basket match it (adds, changes, removes our lines)
 // Never checks out or pays. In config "fill_mode": "list", --fill leaves the basket alone.
 import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
   cupboard, inCupboard, shortName, essentials, productImage, settings, applyMixedOffers, allergyList, allergyHits,
+  shop, essProduct,
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
 
 const c = cfg();
+const SHOP = shop();                       // Tesco or Sainsbury's
 const ALLERGY = allergyList(settings());   // whole household: products naming these are never picked
 const FILL = process.argv.includes("--fill");
 const planPath = DATA + "plan-latest.json";
@@ -66,16 +69,16 @@ for (const e of [...extrasPick.fixed, ...extrasPick.rotating]) {
   merged.set("extras:" + e.term.toLowerCase(), { term: e.term, qty: e.qty || 1, byDay: {}, meals: ["extras"] });
 }
 
-// ---------- 2. search Tesco (with a per-week cache so swaps only search new items) ----------
+// ---------- 2. search the shop (with a per-week cache so swaps only search new items) ----------
 const cachePath = DATA + "pick-cache.json";
 let cache = readJSON(cachePath, { weekKey: null, entries: {} });
-if (cache.weekKey !== (plan.week_start || null)) cache = { weekKey: plan.week_start || null, entries: {} };
+if (cache.weekKey !== (plan.week_start || null) || (cache.shop || "tesco") !== SHOP.id) cache = { weekKey: plan.week_start || null, shop: SHOP.id, entries: {} };
 const CACHE_MS = 3 * 864e5;
 
 let FAVS = [];
 try {
   FAVS = basketeer("favourites", "--limit", "200").results || []; process.stderr.write("Favourites loaded: " + FAVS.length + "\n");
-  writeJSON(DATA + "favs-latest.json", { at: new Date().toISOString(), items: FAVS.filter(f => f && f.sku && f.price).map(f => ({ sku: String(f.sku), title: f.title, price: f.price.actual, available: !!f.available, cc: clubcardInfo(f.promotions) })) });   // for the price watch
+  writeJSON(DATA + "favs-latest.json", { at: new Date().toISOString(), shop: SHOP.id, items: FAVS.filter(f => f && f.sku && f.price).map(f => ({ sku: String(f.sku), title: f.title, price: f.price.actual, available: !!f.available, cc: clubcardInfo(f.promotions) })) });   // for the price watch
 }
 catch { process.stderr.write("Favourites unavailable, using search only\n"); }
 
@@ -120,9 +123,9 @@ function pickSearch(term) {
   if (!scored.length) return [];
   if (brandOK(term)) { const cheapest = Math.min(...scored.map(x => eff(x.r))); scored = scored.filter(x => eff(x.r) <= Math.max(cheapest * 2, cheapest + 1.5)); }
   const best = Math.max(...scored.map(x => x.hit));
-  const OWN = /^(tesco|hearty food co|grower'?s? harvest|creamfields|h\.?w\.? nevills|rosedene|stockwell|boswell|euro shopper|everyday essentials)\b/i;
+  const OWN = /^(tesco|hearty food co|grower'?s? harvest|creamfields|h\.?w\.? nevills|rosedene|stockwell|boswell|euro shopper|everyday essentials|sainsbury'?s|by sainsbury'?s|stamford street|hubbard'?s)\b/i;
   const isOwn = x => (OWN.test(x.r.brand || "") || OWN.test(x.r.title)) ? 1 : 0;
-  // Clubcard deals first: compare on the price actually paid with Clubcard
+  // Clubcard (or Nectar) deals first: compare on the price actually paid with the card
   const byPrice = (x, y) => brandOK(term) ? (isOwn(x) - isOwn(y)) || (eff(x.r) - eff(y.r)) || (x.i - y.i) : eff(x.r) - eff(y.r);
   const top = scored.filter(x => x.hit >= best - 0.01).sort(byPrice);
   const rest = scored.filter(x => x.hit < best - 0.01).sort(byPrice);
@@ -140,7 +143,7 @@ function favMatches(term) {
     return core.every(w => { const s = w.replace(/s$/, ""); return t.some(x => x.startsWith(s)); }) && size.every(w => t.includes(w));
   }).sort((a, b) => eff(a) - eff(b));
 }
-const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r) });
+const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r), link: r.link || null });
 function pickAll(term) {
   const key = term.toLowerCase().trim();
   const hitC = cache.entries[key];
@@ -178,7 +181,7 @@ for (const m of merged.values()) {
   if (!cands.length) { missing.push({ term: m.term, days: extra ? [] : [...new Set(m.meals)], extra }); continue; }
   const p = cands[0];
   lines.push({
-    fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null,
+    fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null, link: p.link || null,
     days: extra ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : [...new Set(m.meals)].join(", "),
     term: m.term, extra, rotating: rotTerms.has(m.term), cands,
   });
@@ -186,20 +189,34 @@ for (const m of merged.values()) {
 writeJSON(cachePath, cache);
 
 // ---------- 3. staples: real price for the pinned products (falls back to the config estimate) ----------
-const staples = c.pinned_staples.map(s => {
-  let price = s.est_price_gbp, cc = null, title = s.name, real = false, image = null;
+// A staple's product number is for one shop: "sku" is Tesco's, "sainsburys_sku" Sainsbury's. With no number
+// for the shop in use, it's found by name like any other item ("sainsburys_search" or "search" to say how).
+const BRANDS = /^(tesco finest|tesco|rosedene farms|hearty food co\.?|grower'?s? harvest|creamfields|stockwell & co\.?|boswell farms|h\.?w\.? nevill'?s|sainsbury'?s|by sainsbury'?s)\s+/i;
+const staples = [];
+for (const s of c.pinned_staples || []) {
+  const sku = SHOP.id === "tesco" ? s.sku : s[SHOP.id + "_sku"];
+  if (!sku) {
+    const terms = [s[SHOP.id + "_search"] || s.search || String(s.name).replace(BRANDS, "").replace(/[,()]/g, " ").replace(/\s+/g, " ").trim(), shortName(s.name)];
+    let cands = [];
+    for (const t of [...new Set(terms)]) { if (cands.length) break; process.stderr.write(`Searching (staple): ${t}\n`); try { cands = pickAll(t); } catch { /* next */ } }
+    if (!cands.length) { missing.push({ term: s.name, days: [], extra: false, staple: true }); continue; }
+    const p = cands[0];
+    staples.push({ sku: p.sku, title: p.title, qty: s.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, for: "staple", days: [], term: s.name, staple: true, real_price: true, image: p.image || null, link: p.link || null, cands });
+    continue;
+  }
+  let price = s.est_price_gbp, cc = null, title = s.name, real = false, image = null, link = null;
   try {
-    const key = "sku:" + s.sku;
+    const key = "sku:" + sku;
     const hitC = cache.entries[key];
-    const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", s.sku);
+    const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", String(sku));
     const p0 = prod.product || prod.result || prod;
     if (p0 && p0.price && p0.price.actual) {
-      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); title = p0.title || title; real = true; image = p0.image || productImage(p0);
-      cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image } };
+      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); title = p0.title || title; real = true; image = p0.image || productImage(p0); link = p0.link || null;
+      cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image, link } };
     }
   } catch { /* keep estimate */ }
-  return { sku: s.sku, title, qty: s.qty, price, cc, clubcard: cc ? cc.text : null, for: "staple", days: [], term: s.name, staple: true, real_price: real, image };
-});
+  staples.push({ sku: String(sku), title, qty: s.qty, price, cc, clubcard: cc ? cc.text : null, for: "staple", days: [], term: s.name, staple: true, real_price: real, image, link });
+}
 writeJSON(cachePath, cache);
 
 // ---------- 3b. essentials: household add-ons tapped on the kitchen page (exact product, outside the budget) ----------
@@ -208,25 +225,27 @@ const essWanted = (plan.week_start && ess.wanted[plan.week_start]) || {};
 const essentialLines = [];
 for (const [id, qty] of Object.entries(essWanted)) {
   const b = ess.buttons.find(x => x.id === id);
-  if (!b || !b.product || !b.product.sku || !(qty > 0)) continue;
-  let price = Number(b.product.price) || 0, cc = null, title = b.product.title || b.label, image = b.product.image || null;
+  if (!b || !(qty > 0)) continue;
+  if (b.product && !essProduct(b)) { missing.push({ term: `${b.label} (choose its ${SHOP.name} product in Essentials)`, days: [], extra: true, essential: true }); continue; }
+  if (!b.product || !b.product.sku) continue;
+  let price = Number(b.product.price) || 0, cc = null, title = b.product.title || b.label, image = b.product.image || null, link = b.product.link || null;
   try {
     const key = "sku:" + b.product.sku;
     const hitC = cache.entries[key];
     const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", String(b.product.sku));
     const p0 = prod.product || prod.result || prod;
     if (p0 && p0.price && p0.price.actual) {
-      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); image = image || p0.image || productImage(p0);
-      cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image } };
+      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); image = image || p0.image || productImage(p0); link = link || p0.link || null;
+      cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image, link } };
     }
   } catch { /* keep the price from when it was picked */ }
-  essentialLines.push({ sku: b.product.sku, title, qty: Math.min(20, qty), price, cc, clubcard: cc ? cc.text : null, for: "essentials", days: [], term: b.label, essential: true, essential_id: id, image });
+  essentialLines.push({ sku: b.product.sku, title, qty: Math.min(20, qty), price, cc, clubcard: cc ? cc.text : null, for: "essentials", days: [], term: b.label, essential: true, essential_id: id, image, link });
 }
 // ---------- 3c. carried over: items missing from last week's delivery, same product again (outside the budget) ----------
 const carry = readJSON(DATA + "carry.json", { items: [] });
 const buying = new Set([...lines, ...staples, ...essentialLines].map(l => String(l.sku)));   // already in this week's shop: no need to carry it
-for (const it of (carry.items || []).filter(i => i.for_week === plan.week_start)) {
-  if (!/^\d{5,14}$/.test(String(it.sku)) || buying.has(String(it.sku))) continue;
+for (const it of (carry.items || []).filter(i => i.for_week === plan.week_start && (i.shop || "tesco") === SHOP.id)) {
+  if (!/^\d{4,14}$/.test(String(it.sku)) || buying.has(String(it.sku))) continue;
   let price = Number(it.price) || 0, cc = null, image = it.image || null;
   try {
     const key = "sku:" + it.sku;
@@ -284,8 +303,8 @@ const foodBudget = c.weekly_budget_gbp - c.extras_allowance_gbp;
 const food = r2(dinners + stp), budgeted = r2(food + extrasTotal), total = r2(budgeted + essTotal);   // essentials sit outside the budget
 const shelf = r2(shelfSum(dinnerLines) + shelfSum(extraLines) + shelfSum(staples) + shelfSum(essentialLines));
 
-console.log("\n=== DINNER INGREDIENTS ===");
-for (const l of dinnerLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]" : ""}  £${l.line_total.toFixed(2)}${l.clubcard ? "   [Clubcard: " + l.clubcard + "]" : ""}\n      for: ${l.for}   (searched: ${l.term})`);
+console.log(`\n(shop: ${SHOP.name})\n=== DINNER INGREDIENTS ===`);
+for (const l of dinnerLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]" : ""}  £${l.line_total.toFixed(2)}${l.clubcard ? `   [${l.cc && l.cc.clubcard ? SHOP.card : "Offer"}: ` + l.clubcard + "]" : ""}\n      for: ${l.for}   (searched: ${l.term})`);
 console.log("\n=== EXTRAS (snacks & drinks) ===");
 for (const l of extraLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]" : ""}  £${l.line_total.toFixed(2)}${l.rotating ? "   (this week's pick)" : "   (every week)"}`);
 if (dropped.length) console.log(`  (dropped to stay within £${allowance}: ${dropped.join("; ")})`);
@@ -299,7 +318,7 @@ console.log(`Offers save £${r2(shelf - total).toFixed(2)} (shelf price £${shel
 console.log("Per dinner: " + DAYS.map(d => `${d} £${mealCosts[d].toFixed(2)}`).join(", "));
 
 const preview = {
-  version: 2, week_start: plan.week_start || null, weekKey, generated_at: new Date().toISOString(),
+  version: 2, shop: SHOP.id, week_start: plan.week_start || null, weekKey, generated_at: new Date().toISOString(),
   dinnerLines, extraLines, staples, essentialLines, missing, cupboardUsed, dropped, mealCosts, waste,
   totals: { dinners, staples: stp, food, extras: extrasTotal, budgeted, essentials: essTotal, total, shelf, savings: r2(shelf - total), waste_saved: wasteSaved },
   budget: { food: foodBudget, extras: allowance }, overBy: r2(food - foodBudget),
@@ -308,7 +327,7 @@ writeJSON(DATA + "basket-preview.json", preview);
 
 // ---------- 5. make the basket match (only with --fill) ----------
 if (!FILL) { console.log("\n(Preview only. Nothing was added to your basket. Add --fill to fill it.)"); process.exit(0); }
-if (c.fill_mode === "list") { console.log("\nList mode: the Tesco basket was not touched."); process.exit(0); }
+if (c.fill_mode === "list") { console.log(`\nList mode: the ${SHOP.name} basket was not touched.`); process.exit(0); }
 
 // Safety limits cover the planned shop; essentials have their own cap because they're tapped in by hand.
 const items = all.filter(l => !l.essential).reduce((t, l) => t + l.qty, 0);
@@ -320,15 +339,16 @@ if (budgeted > c.weekly_budget_gbp * 1.15) { console.error(`\nSTOP: £${budgeted
 if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not found and will be skipped.`);
 
 const ownedPath = DATA + "basket-owned.json";
-const owned = new Set((readJSON(ownedPath, { skus: [] }).skus || []).map(String));
+const ownedFile = readJSON(ownedPath, { skus: [] }) || {};
+const owned = new Set((shop().id === (ownedFile.shop || "tesco") ? ownedFile.skus || [] : []).map(String));   // lines we put in this shop's basket
 const ours = new Set([...owned, ...all.flatMap(l => (l.cands || [l]).map(x => String(x.sku)))]);
 const before = basketeer("basket", "get");
 const inBasket = new Map((before.items || []).map(i => [String(i.sku), Number(i.quantity)]));
 const foreign = (before.items || []).filter(i => !ours.has(String(i.sku)));
 if (foreign.length) {
-  console.error("\nSTOP: your Tesco basket contains items that are not part of this plan:");
-  foreign.forEach(i => console.error(`  ${i.quantity} x sku ${i.sku}`));
-  console.error("Remove them first (npx basketeer basket remove <sku>) and run again.");
+  console.error(`\nSTOP: your ${SHOP.name} basket contains items that are not part of this plan:`);
+  foreign.forEach(i => console.error(`  ${i.quantity} x ${i.title || "product " + i.sku}`));
+  console.error(`Remove them in ${SHOP.site} first and run again.`);
   process.exit(1);
 }
 
@@ -368,8 +388,8 @@ for (const sku of owned) {
     try { basketeer("basket", "remove", sku); console.log(`  removed sku ${sku} (no longer needed)`); } catch (e) { console.log(`  could not remove sku ${sku}`); }
   }
 }
-writeJSON(ownedPath, { skus: [...chosen.keys()], at: new Date().toISOString() });
-// essentials Tesco wouldn't take don't count towards what you'll pay
+writeJSON(ownedPath, { shop: SHOP.id, skus: [...chosen.keys()], at: new Date().toISOString() });
+// essentials the shop wouldn't take don't count towards what you'll pay
 const essMissed = essentialLines.filter(l => l.fill_status === "not_added");
 if (essMissed.length) {
   preview.totals.essentials = sum(essentialLines.filter(l => l.fill_status !== "not_added"));
@@ -390,11 +410,11 @@ if (plan.week_start) {                                  // what this week's shop
   bought.weeks = [...(bought.weeks || []).filter(w => w.week_start !== plan.week_start), entry].sort((a, b) => (a.week_start < b.week_start ? -1 : 1)).slice(-16);
   writeJSON(DATA + "bought.json", bought);
 }
-console.log(`\nBasket now has ${(after.items || []).length} lines, Tesco guide price £${after.guidePrice} (our estimate £${total.toFixed(2)})`);
+console.log(`\nBasket now has ${(after.items || []).length} lines, ${SHOP.name} guide price £${after.guidePrice} (our estimate £${total.toFixed(2)})`);
 if (swapped.length) { console.log("\nSubstituted because first choice was unavailable:"); swapped.forEach(x => console.log("  " + x)); }
 if (skipped.length) { console.log("\nNOT ADDED (check these by hand):"); skipped.forEach(x => console.log("  " + x)); }
 const hist2 = readJSON(exHistPath, { weeks: [] });
 const entry = { date: new Date().toISOString().slice(0, 10), weekKey, items: extraLines.filter(l => l.rotating).map(l => l.term), fixedItems: extraLines.filter(l => !l.rotating).map(l => l.term) };
 if (hist2.weeks.length && (hist2.weeks.at(-1).weekKey === weekKey || hist2.weeks.at(-1).planStamp === weekKey)) hist2.weeks[hist2.weeks.length - 1] = entry; else hist2.weeks.push(entry);
 writeJSON(exHistPath, hist2);
-console.log("\nNOT checked out - open the Tesco app or website to choose a slot and pay.");
+console.log(`\nNOT checked out - open ${SHOP.site} to choose a slot and pay.`);

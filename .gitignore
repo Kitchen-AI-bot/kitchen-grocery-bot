@@ -3,6 +3,7 @@
 config.json
 data/
 basketeer/
+sainsburys/
 *.tgz
 *.zip
 *.bak*
