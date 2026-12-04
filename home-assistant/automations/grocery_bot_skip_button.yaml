@@ -1,0 +1,17 @@
+# To add it: Settings > Automations & scenes > + Create automation > Create new automation >
+# three dots (top right) > Edit in YAML > replace everything with the lines below > Save.
+alias: Grocery bot skip button
+description: Clears the Tesco basket when Skip is tapped on the notification
+triggers:
+- trigger: event
+  event_type: mobile_app_notification_action
+  event_data:
+    action: GROCERY_SKIP
+conditions: []
+actions:
+- action: rest_command.grocery_skip
+- action: notify.mobile_app_YOUR_PHONE
+  data:
+    title: Shop skipped
+    message: The Tesco basket has been cleared for this week.
+mode: single

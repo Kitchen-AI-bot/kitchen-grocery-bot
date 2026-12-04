@@ -1,0 +1,154 @@
+# To add it: Settings > Automations & scenes > + Create automation > Create new automation >
+# three dots (top right) > Edit in YAML > replace everything with the lines below > Save.
+alias: Grocery bot result
+description: Phone notification, plan helpers and Meals calendar when the weekly
+  run finishes or a dinner is swapped. Dates come from the bot's week_start (Monday),
+  so the week runs Mon-Sun.
+triggers:
+- trigger: webhook
+  webhook_id: grocery-CHANGE-ME-random-id
+  allowed_methods:
+  - POST
+  local_only: true
+conditions: []
+actions:
+- variables:
+    dow_index: '{{ {''Mon'': 0, ''Tue'': 1, ''Wed'': 2, ''Thu'': 3, ''Fri'': 4,
+      ''Sat'': 5, ''Sun'': 6} }}'
+    week_start: "{{ trigger.json.week_start\n   | default(state_attr('sensor.grocery_shop',
+      'week_start'), true)\n   | default(states('input_text.grocery_start'), true)
+      }}"
+    menu: '{{ trigger.json.menu | default([], true) }}'
+    days: '{{ trigger.json.days | default([], true) }}'
+    use: '{{ trigger.json.use | default([], true) }}'
+- choose:
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger.json.status == ''ok'' }}'
+    sequence:
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: 'Tesco basket ready: £{{ ''%.2f'' | format(trigger.json.total | default(0)
+          | float(0)) }}'
+        message: 'Food £{{ ''%.2f'' | format(trigger.json.food | default(0) | float(0))
+          }}, snacks £{{ ''%.2f'' | format(trigger.json.extras | default(0) | float(0))
+          }}{% if trigger.json.over_budget_by | default(0) | float(0) > 0 %} (£{{
+          ''%.2f'' | format(trigger.json.over_budget_by | default(0) | float(0))
+          }} over the food budget){% endif %}. {{ menu | join('', '') }}.{% if trigger.json.notFound
+          %} Not found: {{ trigger.json.notFound | join('', '') }}.{% endif %}'
+        data:
+          url: https://www.tesco.com/groceries/en-GB/trolley
+          actions:
+          - action: GROCERY_SKIP
+            title: Skip this week
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_total
+      data:
+        value: '{{ trigger.json.total | default('''') }}'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_start
+      data:
+        value: '{{ week_start }}'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_not_found
+      data:
+        value: '{{ ((trigger.json.notFound | default([], true)) | join('', ''))[:250]
+          }}'
+    - repeat:
+        for_each: '{{ menu }}'
+        sequence:
+        - variables:
+            offset: '{% set d = days[repeat.index - 1] if days | count >= repeat.index
+              else '''' %} {{ dow_index[d] if d in dow_index else repeat.index -
+              1 }}'
+            day_date: '{{ (strptime(week_start, ''%Y-%m-%d'').date() + timedelta(days=offset
+              | int)).isoformat() }}'
+            next_date: '{{ (strptime(week_start, ''%Y-%m-%d'').date() + timedelta(days=(offset
+              | int) + 1)).isoformat() }}'
+            use_text: '{{ (use[repeat.index - 1] if use | count >= repeat.index
+              else '''')[:255] }}'
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.grocery_tea_{{ (offset | int) + 1 }}
+          data:
+            value: '{{ repeat.item[:100] }}'
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.grocery_use_{{ (offset | int) + 1 }}
+          data:
+            value: '{{ use_text }}'
+        - action: calendar.create_event
+          target:
+            entity_id: calendar.meals
+          data:
+            summary: 'Tea: {{ repeat.item }}'
+            description: '{{ use_text }}'
+            start_date: '{{ day_date }}'
+            end_date: '{{ next_date }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger.json.status == ''swapped'' }}'
+    sequence:
+    - variables:
+        offset: '{{ dow_index[trigger.json.day] if trigger.json.day in dow_index
+          else 0 }}'
+        pos: '{% set ns = namespace(i=-1) %} {% for d in days %}{% if d == trigger.json.day
+          %}{% set ns.i = loop.index0 %}{% endif %}{% endfor %} {{ ns.i }}'
+        new_meal: '{{ trigger.json.to | default(menu[pos | int] if (pos | int) >=
+          0 else '''', true) }}'
+        use_text: '{{ (use[pos | int] if (pos | int) >= 0 and use | count > (pos
+          | int) else '''')[:255] }}'
+        day_date: '{{ (strptime(week_start, ''%Y-%m-%d'').date() + timedelta(days=offset
+          | int)).isoformat() }}'
+        next_date: '{{ (strptime(week_start, ''%Y-%m-%d'').date() + timedelta(days=(offset
+          | int) + 1)).isoformat() }}'
+        nice_date: '{% set dt = strptime(day_date, ''%Y-%m-%d'') %}{{ dt.strftime(''%a'')
+          }} {{ dt.day }} {{ dt.strftime(''%b'') }}'
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: 'Dinner swapped: {{ nice_date }}'
+        message: '{{ trigger.json.from }} → {{ new_meal }}. Basket now £{{ ''%.2f''
+          | format(trigger.json.total | default(0) | float(0)) }}. Delete the old
+          "Tea: {{ trigger.json.from }}" entry from the Meals calendar.'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_total
+      data:
+        value: '{{ trigger.json.total | default('''') }}'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_tea_{{ (offset | int) + 1 }}
+      data:
+        value: '{{ new_meal[:100] }}'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.grocery_use_{{ (offset | int) + 1 }}
+      data:
+        value: '{{ use_text }}'
+    - action: calendar.create_event
+      target:
+        entity_id: calendar.meals
+      data:
+        summary: 'Tea: {{ new_meal }}'
+        description: '{{ use_text }}'
+        start_date: '{{ day_date }}'
+        end_date: '{{ next_date }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ trigger.json.status == ''login_expired'' }}'
+    sequence:
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: Tesco login expired
+        message: The grocery bot needs a fresh Tesco login before it can shop.
+  default:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: Grocery bot error
+      message: 'Step: {{ trigger.json.step | default(''unknown'') }}. {{ trigger.json.detail
+        | default('''') }}'
+mode: queued
+max: 10

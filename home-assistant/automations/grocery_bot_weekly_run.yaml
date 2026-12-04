@@ -1,0 +1,24 @@
+# To add it: Settings > Automations & scenes > + Create automation > Create new automation >
+# three dots (top right) > Edit in YAML > replace everything with the lines below > Save.
+alias: Grocery bot weekly run
+description: Start the Tesco shopping bot every Sunday at 13:00
+triggers:
+- trigger: time
+  at: '13:00:00'
+conditions:
+- condition: time
+  weekday:
+  - sun
+actions:
+- action: rest_command.grocery_run_weekly
+  response_variable: bot
+  continue_on_error: true
+- if:
+  - condition: template
+    value_template: '{{ bot is not defined or bot.status != 202 }}'
+  then:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: Grocery bot did not start
+      message: Home Assistant could not reach the bot on the Docker VM.
+mode: single

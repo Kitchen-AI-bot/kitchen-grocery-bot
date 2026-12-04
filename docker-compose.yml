@@ -1,0 +1,32 @@
+# Kitchen grocery bot. Start it with:  docker compose up -d --build
+services:
+  grocery-bot:
+    build: .
+    container_name: grocery-bot
+    init: true
+    restart: unless-stopped
+    env_file: .env                     # your secrets (copy .env.example to .env)
+    volumes:
+      - ./data:/app/data               # the bot's memory: plans, receipts, ratings, history (stays on this computer)
+      - ./config.json:/app/config.json # your household (copy config.example.json to config.json)
+      - ./basketeer:/root/.basketeer   # your Tesco sign-in (stays on this computer)
+    ports:
+      - "8787:8787"                    # the kitchen page and the bot's API: http://THIS-COMPUTER:8787/kitchen
+      - "5900:5900"                    # screen sharing, only switched on while you sign in to Tesco
+
+# Advanced (optional): give the bot its own address on your network instead of using ports.
+# Delete the "ports:" block above and use this instead. Change parent, subnet, gateway and the
+# address to suit your network, and pick an address your router won't hand out to anything else.
+#    networks:
+#      lan:
+#        ipv4_address: 192.168.1.90
+# networks:
+#   lan:
+#     driver: macvlan
+#     driver_opts:
+#       parent: eth0
+#     ipam:
+#       config:
+#         - subnet: 192.168.1.0/24
+#           gateway: 192.168.1.1
+#           ip_range: 192.168.1.90/32

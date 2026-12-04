@@ -1,0 +1,16 @@
+# To add it: Settings > Automations & scenes > + Create automation > Create new automation >
+# three dots (top right) > Edit in YAML > replace everything with the lines below > Save.
+alias: Kitchen tea and menu (6:30am and 6pm)
+description: At 06:30 and 18:00 the kitchen Echo Show says tonight's tea, then
+  opens the kitchen page. Runs from Home Assistant, so it doesn't need HA Cloud.
+triggers:
+- trigger: time
+  at: '06:30:00'
+- trigger: time
+  at: '18:00:00'
+conditions: []
+actions:
+- action: script.kitchen_tea_tonight
+- delay: '00:00:30'
+- action: script.kitchen_show_shop
+mode: single

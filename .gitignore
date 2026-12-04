@@ -1,0 +1,17 @@
+# Personal and secret: never commit these
+.env
+config.json
+data/
+basketeer/
+*.tgz
+*.zip
+*.bak*
+*.orig
+
+# Build and system files
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Your own list of private words for scripts/check-before-push (never shared)
+scripts/private-words.txt

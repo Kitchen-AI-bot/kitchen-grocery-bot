@@ -1,0 +1,87 @@
+# kitchen_interactive.yaml - extras for the grocery bot's kitchen page.
+#  - The bot can make the kitchen Echo talk ("time to start tea", defrost reminders) and set or
+#    cancel Alexa timers when you start one in cook mode. It calls the webhook below, which is the
+#    bot's usual webhook id with "-kitchen" on the end.
+#  - Scripts for cook mode by voice. Expose them to Alexa (Settings > Voice assistants > Expose) and
+#    make a routine for each phrase, e.g. "Alexa, next step" > Kitchen next step.
+# Goes in /config/packages/ next to grocery_kitchen.yaml (uses its script.kitchen_say).
+
+automation:
+  - id: grocery_kitchen_actions
+    alias: Grocery bot kitchen actions
+    description: Speech, Alexa timers and phone reminders sent by the grocery bot's kitchen page.
+    triggers:
+      - trigger: webhook
+        webhook_id: grocery-CHANGE-ME-random-id-kitchen
+        allowed_methods:
+          - POST
+        local_only: true
+    actions:
+      - variables:
+          what: "{{ trigger.json.action | default('') }}"
+          # timers only take a short plain name and a number of minutes, nothing else gets through to Alexa
+          label: "{{ (trigger.json.label | default('tea') | string | lower | regex_replace('[^a-z ]', ''))[:24] | trim or 'tea' }}"
+          minutes: "{{ [[trigger.json.minutes | default(0) | int(0), 0] | max, 240] | min }}"
+      - choose:
+          - conditions: "{{ what == 'say' }}"
+            sequence:
+              - action: script.kitchen_say
+                data:
+                  message: "{{ (trigger.json.message | default('') | string)[:400] }}"
+          - conditions: "{{ what == 'timer' and minutes > 0 }}"
+            sequence:
+              - action: alexa_devices.send_text_command
+                data:
+                  device_id: YOUR_ECHO_DEVICE_ID   # kitchen Echo Show
+                  text_command: "set a {{ label }} timer for {{ minutes }} minutes"
+          - conditions: "{{ what == 'cancel_timer' }}"
+            sequence:
+              - action: alexa_devices.send_text_command
+                data:
+                  device_id: YOUR_ECHO_DEVICE_ID
+                  text_command: "cancel the {{ label }} timer"
+          - conditions: "{{ what == 'notify' }}"
+            sequence:
+              - action: notify.mobile_app_YOUR_PHONE
+                data:
+                  title: "{{ (trigger.json.title | default('Kitchen') | string)[:60] }}"
+                  message: "{{ (trigger.json.message | default('') | string)[:300] }}"
+    mode: queued
+    max: 10
+
+rest_command:
+  grocery_cook:
+    url: http://BOT_ADDRESS:8787/api/cook/remote
+    method: POST
+    content_type: application/json
+    payload: '{"command": "{{ command }}"}'
+
+script:
+  kitchen_cook_start:
+    alias: Kitchen start cooking
+    icon: mdi:chef-hat
+    sequence:
+      - action: rest_command.grocery_cook
+        data:
+          command: open
+  kitchen_cook_next:
+    alias: Kitchen next step
+    icon: mdi:skip-next
+    sequence:
+      - action: rest_command.grocery_cook
+        data:
+          command: next
+  kitchen_cook_back:
+    alias: Kitchen previous step
+    icon: mdi:skip-previous
+    sequence:
+      - action: rest_command.grocery_cook
+        data:
+          command: back
+  kitchen_cook_timer:
+    alias: Kitchen start the step timer
+    icon: mdi:timer-outline
+    sequence:
+      - action: rest_command.grocery_cook
+        data:
+          command: timer

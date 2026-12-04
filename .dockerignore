@@ -1,0 +1,14 @@
+basketeer
+data
+.env
+config.json
+.git
+docs
+home-assistant
+screenshots
+scripts
+*.md
+*.orig
+*.bak*
+*.tgz
+node_modules

@@ -1,0 +1,61 @@
+# Safety and privacy
+
+Please read this before you set the bot up.
+
+## What stays on your computer
+
+These things live only in the bot's folder on your bot computer:
+
+- **`.env`:** your AI key(s), the run token and the Home Assistant address.
+- **`config.json`:** your household, budget, delivery slot and staples.
+- **`data/`:**
+  - plans, recipes, receipts and spending history
+  - ratings, photos and cupboard lists
+  - phone notification details
+- **`basketeer/`:** the Tesco sign-in (browser cookies). Treat this folder like a password.
+
+None of it is sent to the developer or to anyone else. The repository's `.gitignore` stops these files from being uploaded to GitHub by mistake.
+
+## What goes to the AI company
+
+To plan dinners and write recipes, the bot sends the AI company you chose:
+
+- The number of adults and children each night, the budget, quick-dinner nights and the delivery day.
+- **Dislikes, `family_notes` and `dietary_notes` from `config.json`:** these are sent as written. So don't put names, health details or anything else you'd rather keep private in them. "No mushrooms", "one child is vegetarian" and "mild spice" are all fine.
+- Recent dinners, ratings and requests, so it doesn't repeat itself.
+- The current Clubcard deals and the products in your basket.
+- **Cupboard photos,** when you use that feature. Take photos of the cupboard only, with no people, letters or screens in shot.
+
+The bot never sends the AI your Tesco sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
+
+## Tesco
+
+- **This is not a Tesco product,** and it isn't endorsed by Tesco. It uses [basketeer](https://www.npmjs.com/package/basketeer), an unofficial tool.
+- Tesco's terms may not allow automated use of your account. You use it at your own risk, and Tesco could block or change things at any time.
+- **You sign in by hand,** in a browser window on your own screen (setup guide, step 6). The bot never asks for, stores or types your password. Don't try to automate the sign-in.
+- **It never checks out or pays.** It only fills the basket. Always look over the basket before you check out.
+- If you stop testing, follow "Remove everything" in the setup guide, step 11. Changing your Tesco password then signs the bot out for good.
+
+## Keep it on your home network
+
+- **Ports:** don't forward port **8787** (the kitchen page) or **5900** (screen sharing) on your router. The kitchen page has no password: anyone who can reach it can see your plans and change next week's dinners.
+- **Kitchen actions:** these only work from home network addresses. The weekly run and Skip need the run token as well.
+- **Screen sharing (port 5900):** only runs while you're signing in to Tesco (setup guide, step 6). It stops afterwards.
+- **Away from home:** use a VPN such as Tailscale or WireGuard, not port forwarding.
+
+## Your AI key
+
+- **Set a monthly spending limit** on your AI account (on OpenAI, it's under Billing). A normal week costs pennies.
+- **Never paste your key** into an issue, a chat or a screenshot.
+- **If a key leaks:** delete it on the AI company's website, make a new one, put it in `.env`, then run `docker compose up -d`.
+
+## Reporting problems safely
+
+When you share logs or screenshots, blank out:
+
+- your email, address and postcode
+- your AI key and run token
+- your home network addresses, if you'd rather keep them private
+- anything from the `basketeer` folder (never share this)
+
+`docker logs` output doesn't contain your keys or Tesco password. Still give it a quick read before you post it.

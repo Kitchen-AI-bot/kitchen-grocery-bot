@@ -1,0 +1,409 @@
+# ---------------------------------------------------------------------------
+# Grocery bot -> kitchen Echo Show (voice answers + data for dashboards)
+#
+# Put this file in /config/packages/ and make sure configuration.yaml has:
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# Before you use it, change these to your own (search this file for them):
+#   1. Speak entity: notify.kitchen_speak  - comes from naming your Echo "kitchen" in the
+#      Alexa Devices integration. If your Echo has another name, use notify.<name>_speak.
+#   2. YOUR_ECHO_DEVICE_ID - your Echo's device id (Settings > Devices > your Echo; it's the
+#      long code in the page address). Only used by script.kitchen_show_shop.
+#   3. notify.mobile_app_YOUR_PHONE - your phone in the Home Assistant app
+#      (Developer tools > Actions, type "notify.mobile_app" to see yours).
+#   4. BOT_ADDRESS - the address of the computer running the bot (e.g. 192.168.1.50).
+# and add the bot's token to /config/secrets.yaml (same value as RUN_TOKEN in the bot's .env):
+#   grocery_bot_token: "the-token"
+# ---------------------------------------------------------------------------
+
+rest:
+  - resource: http://BOT_ADDRESS:8787/api/receipt
+    scan_interval: 600          # every 10 minutes; the bot data only changes a few times a week
+    timeout: 20
+    sensor:
+      # State = what you'll pay (the Tesco order total once checked out, otherwise the basket total)
+      - name: Grocery shop
+        unique_id: grocery_shop
+        icon: mdi:cart
+        device_class: monetary
+        unit_of_measurement: GBP
+        value_template: >-
+          {{ value_json.order.total if value_json.order.total is not none else value_json.totals.total }}
+        json_attributes:
+          - status
+          - week_start
+          - delivery
+          - budget
+          - totals
+
+      # State = number of dinners planned; attributes hold the meals and their ingredients
+      - name: Grocery meals
+        unique_id: grocery_meals
+        icon: mdi:silverware-fork-knife
+        value_template: "{{ value_json.meals | count }}"
+        json_attributes:
+          - meals
+          - previous_meals
+
+      # State = basket / ordered / delivered; attributes hold the Tesco order details
+      - name: Grocery order
+        unique_id: grocery_order
+        icon: mdi:truck-delivery
+        value_template: "{{ value_json.status }}"
+        json_attributes_path: "$.order"
+        json_attributes:
+          - number
+          - placed_at
+          - checked_at
+          - total
+          - substitutions
+          - unavailable
+
+template:
+  - sensor:
+      - name: Tea tonight
+        unique_id: tea_tonight
+        icon: mdi:food
+        state: >-
+          {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                       + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+          {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+          {{ m[-1].name if m else 'Nothing planned' }}
+        attributes:
+          ingredients: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].ingredients if m else [] }}
+          people: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].people if m and m[-1].people else '' }}
+          cook_minutes: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].cook_minutes if m and m[-1].cook_minutes else 0 }}
+          steps: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].steps if m and m[-1].steps else [] }}
+
+      - name: Grocery order changes
+        unique_id: grocery_order_changes
+        icon: mdi:swap-horizontal
+        state: >-
+          {{ (state_attr('sensor.grocery_order', 'substitutions') or []) | count
+             + (state_attr('sensor.grocery_order', 'unavailable') or []) | count }}
+
+script:
+  # --- building blocks (not exposed to Alexa) -------------------------------
+
+  kitchen_say:
+    alias: Kitchen Echo - say
+    description: Speaks a message on the kitchen Echo Show.
+    mode: queued
+    fields:
+      message:
+        description: What to say
+        required: true
+        example: Tea's ready
+        selector:
+          text:
+            multiline: true
+    sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.kitchen_speak   # kitchen Echo Show (Alexa Devices)
+        data:
+          message: "{{ message.split() | join(' ') }}"
+      # Using Alexa Media Player (HACS) instead of the built-in Alexa Devices integration?
+      # Swap the action above for:
+      # - action: notify.alexa_media_YOUR_ECHO
+      #   data:
+      #     message: "{{ message.split() | join(' ') }}"
+      #     data:
+      #       type: tts
+
+  kitchen_say_meal:
+    alias: Kitchen - say a day's meal
+    description: Says the dinner and its ingredients for today + offset days.
+    mode: queued
+    fields:
+      offset:
+        description: 0 = tonight, 1 = tomorrow
+        required: true
+        example: 0
+        selector:
+          number:
+            min: 0
+            max: 6
+    sequence:
+      - variables:
+          ahead: "{{ offset | int(0) }}"
+          day: "{{ (now() + timedelta(days=ahead)).strftime('%Y-%m-%d') }}"
+          when: >-
+            {{ 'Tonight' if ahead == 0 else 'Tomorrow' if ahead == 1
+               else (now() + timedelta(days=ahead)).strftime('%A') }}
+          meals: >-
+            {{ (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+               + (state_attr('sensor.grocery_meals', 'meals') or []) }}
+          matches: "{{ meals | selectattr('date', 'eq', day) | list }}"
+          meal: "{{ matches[-1] if matches else {} }}"
+      - action: script.kitchen_say
+        data:
+          message: >-
+            {% if meal %}
+              {{ when }} it's {{ meal.name }}{% if meal.people %}, for {{ meal.people }}{% endif %}{% if meal.cook_minutes %}, about {{ meal.cook_minutes }} minutes{% endif %}.
+              {% set ing = meal.ingredients | default([], true) | map('replace', ' (cupboard)', ' from the cupboard') | list %}
+              {% if ing %}You'll need {{ ing[:-1] | join(', ') }}{{ ' and ' if ing | count > 1 else '' }}{{ ing[-1] }}.{% endif %}
+            {% elif states('sensor.grocery_meals') in ['unknown', 'unavailable'] %}
+              I can't reach the shopping bot right now.
+            {% else %}
+              There's nothing planned for {{ when | lower }}.
+            {% endif %}
+
+  # --- exposed to Alexa (each becomes a "scene" you can use in a routine) -----
+
+  kitchen_tea_tonight:
+    alias: Kitchen what's for tea
+    icon: mdi:silverware-fork-knife
+    sequence:
+      - action: script.kitchen_say_meal
+        data:
+          offset: 0
+
+  kitchen_tea_tomorrow:
+    alias: Kitchen tea tomorrow
+    icon: mdi:calendar-arrow-right
+    sequence:
+      - action: script.kitchen_say_meal
+        data:
+          offset: 1
+
+  kitchen_shop_total:
+    alias: Kitchen shop total
+    icon: mdi:cash
+    sequence:
+      - variables:
+          t: "{{ state_attr('sensor.grocery_shop', 'totals') or {} }}"
+          b: "{{ state_attr('sensor.grocery_shop', 'budget') or {} }}"
+          status: "{{ state_attr('sensor.grocery_shop', 'status') }}"
+          pay: "{{ states('sensor.grocery_shop') | float(0) }}"
+      - action: script.kitchen_say
+        data:
+          message: >-
+            {% if not t %}
+              I can't reach the shopping bot right now.
+            {% else %}
+              {{ "This week's basket comes to" if status == 'basket' else "This week's shopping list comes to" if status == 'list' else "This week's order came to" }}
+              £{{ '%.2f' | format(pay) }} for {{ t.item_count }} items{% if t.clubcard_savings | float(0) > 0 %},
+              with £{{ '%.2f' | format(t.clubcard_savings | float(0)) }} of Clubcard savings{% endif %}.
+              Food is £{{ '%.2f' | format(t.food | float(0)) }} of the £{{ b.food | int(0) }} budget,
+              and snacks and drinks are £{{ '%.2f' | format(t.extras | float(0)) }} of £{{ b.extras | int(0) }}.
+              {% if t.over_budget_by | float(0) > 0 %}That's £{{ '%.2f' | format(t.over_budget_by | float(0)) }} over the food budget.{% endif %}
+              {% if status == 'basket' %}It's still in the basket, so remember to check out on Tesco.{% endif %}
+            {% endif %}
+
+  kitchen_order_changes:
+    alias: Kitchen order changes
+    icon: mdi:swap-horizontal
+    sequence:
+      - variables:
+          status: "{{ states('sensor.grocery_order') }}"
+          subs: "{{ state_attr('sensor.grocery_order', 'substitutions') or [] }}"
+          unav: "{{ state_attr('sensor.grocery_order', 'unavailable') or [] }}"
+      - action: script.kitchen_say
+        data:
+          message: >-
+            {% if status in ['unknown', 'unavailable'] %}
+              I can't reach the shopping bot right now.
+            {% elif status == 'basket' %}
+              This week's basket hasn't been checked out yet, so there are no order changes.
+            {% elif status == 'list' %}
+              The bot is in list mode this week, so there's no Tesco order to check.
+            {% elif not subs and not unav %}
+              No changes to this week's order{% if status == 'ordered' %} so far. Tesco confirms substitutions on delivery day{% endif %}.
+            {% else %}
+              {% if subs %}
+                {{ subs | count }} substitution{{ 's' if subs | count != 1 else '' }}:
+                {% for s in subs %}{{ s.substitute }} instead of {{ s.ordered }}{{ '; ' if not loop.last else '.' }} {% endfor %}
+              {% endif %}
+              {% if unav %}
+                Not available: {{ unav | map(attribute='name') | join(', ') }}.
+              {% endif %}
+            {% endif %}
+
+  kitchen_recipe_tonight:
+    alias: Kitchen how to make tonight's tea
+    icon: mdi:chef-hat
+    sequence:
+      - variables:
+          name: "{{ states('sensor.tea_tonight') }}"
+          steps: "{{ state_attr('sensor.tea_tonight', 'steps') or [] }}"
+      - action: script.kitchen_say
+        data:
+          message: >-
+            {% if not steps %}
+              I haven't got a recipe for tonight.
+            {% else %}
+              Here's how to make {{ name }}.
+              {% for s in steps %}Step {{ loop.index }}: {{ s }} {% endfor %}
+            {% endif %}
+
+  kitchen_rate_up:
+    alias: Kitchen tonight's tea was lovely
+    icon: mdi:thumb-up
+    sequence:
+      - action: rest_command.grocery_rate
+        data:
+          date: "{{ now().strftime('%Y-%m-%d') }}"
+          vote: up
+      - action: script.kitchen_say
+        data:
+          message: "Great, I'll bring {{ states('sensor.tea_tonight') }} back again soon."
+
+  kitchen_rate_down:
+    alias: Kitchen tonight's tea wasn't great
+    icon: mdi:thumb-down
+    sequence:
+      - action: rest_command.grocery_rate
+        data:
+          date: "{{ now().strftime('%Y-%m-%d') }}"
+          vote: down
+      - action: script.kitchen_say
+        data:
+          message: "Noted. I won't plan {{ states('sensor.tea_tonight') }} again."
+
+  kitchen_swap_tomorrow:
+    alias: Kitchen swap tomorrow's tea
+    icon: mdi:swap-horizontal-circle
+    sequence:
+      - variables:
+          tomorrow: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%d') }}"
+          status: "{{ state_attr('sensor.grocery_shop', 'status') }}"
+          planned: "{{ (state_attr('sensor.grocery_meals', 'meals') or []) | selectattr('date', 'eq', tomorrow) | list | count > 0 }}"
+      - if:
+          - condition: template
+            value_template: "{{ planned and status in ['basket', 'list'] }}"
+        then:
+          - action: rest_command.grocery_swap
+            data:
+              date: "{{ tomorrow }}"
+          - action: script.kitchen_say
+            data:
+              message: "OK, I'm finding a different dinner for tomorrow. The kitchen screen will show it in about a minute."
+        else:
+          - action: script.kitchen_say
+            data:
+              message: >-
+                {% if not planned %}There's nothing planned for tomorrow in this week's shop.
+                {% else %}This week's order has already been placed, so change it in the Tesco app instead.{% endif %}
+
+  # Opens the kitchen page on the Echo from Home Assistant (dashboard button / automations).
+  # Same effect as saying "Alexa, open Silk" once Silk's last page is the kitchen page.
+  kitchen_show_shop:
+    alias: Kitchen show the shop
+    icon: mdi:monitor-dashboard
+    sequence:
+      - action: alexa_devices.send_text_command
+        data:
+          device_id: YOUR_ECHO_DEVICE_ID   # kitchen Echo Show
+          text_command: open silk
+
+# --- Tesco order checks ------------------------------------------------------
+# The bot reads this week's Tesco order: the order number after you check out on Sunday,
+# then substitutions and missing items on Monday as Tesco picks the order.
+
+rest_command:
+  grocery_order_refresh:
+    url: http://BOT_ADDRESS:8787/api/order/refresh
+    method: POST
+    headers:
+      X-Token: !secret grocery_bot_token
+    timeout: 120
+  grocery_swap:
+    url: http://BOT_ADDRESS:8787/api/swap
+    method: POST
+    content_type: application/json
+    payload: '{"date": "{{ date }}"}'
+    timeout: 20
+  grocery_rate:
+    url: http://BOT_ADDRESS:8787/api/rate
+    method: POST
+    content_type: application/json
+    payload: '{"date": "{{ date }}", "vote": "{{ vote }}"}'
+    timeout: 20
+
+automation:
+  - id: grocery_order_check
+    alias: Grocery - check the Tesco order
+    description: Sunday evening after checkout; Monday afternoon, just before and just after the 6-7pm slot.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "20:00:00"
+        id: sunday
+      - trigger: time
+        at: "15:00:00"
+        id: monday
+      - trigger: time
+        at: "17:45:00"
+        id: monday
+      - trigger: time
+        at: "19:30:00"
+        id: monday
+    conditions:
+      - condition: or
+        conditions:
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: sunday
+              - condition: time
+                weekday: sun
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: monday
+              - condition: time
+                weekday: mon
+    actions:
+      - action: rest_command.grocery_order_refresh
+        continue_on_error: true
+      - delay: "00:00:30"
+      # all four REST sensors share one fetch, so refreshing one refreshes them all
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.grocery_order
+
+  - id: grocery_order_changes_alert
+    alias: Grocery - Tesco swapped or missed items
+    description: Phone alert and Echo announcement when substitutions or missing items appear.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.grocery_order_changes
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}
+    actions:
+      - variables:
+          subs: "{{ state_attr('sensor.grocery_order', 'substitutions') or [] }}"
+          unav: "{{ state_attr('sensor.grocery_order', 'unavailable') or [] }}"
+          summary: >-
+            {% set ns = namespace(parts=[]) %}
+            {% for s in subs %}{% set ns.parts = ns.parts + [s.substitute ~ ' instead of ' ~ s.ordered] %}{% endfor %}
+            {% for u in unav %}{% set ns.parts = ns.parts + [u.name ~ ' not available'] %}{% endfor %}
+            {{ ns.parts | join('; ') }}
+      - action: notify.mobile_app_YOUR_PHONE          # your phone
+        data:
+          title: "Tesco changed {{ subs | count + unav | count }} item{{ 's' if (subs | count + unav | count) != 1 else '' }}"
+          message: "{{ summary }}"
+      - action: script.kitchen_order_changes

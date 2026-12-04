@@ -1,0 +1,65 @@
+# Testing guide
+
+Thanks for testing! This is what to try, what's still rough, and how to report problems.
+
+## Week 1: the basics
+
+Tick these off as you go:
+
+- [ ] **Setup:** got through the [setup guide](SETUP.md) to a filled basket. Note anything confusing or wrong in the guide.
+- [ ] **The basket:** do the products make sense? Are any wrong sizes, odd brands or missing items?
+- [ ] **The plan:** are the dinners suitable for your household? Is the budget respected?
+- [ ] **Swap:** swap one dinner. Did the basket update?
+- [ ] **Kitchen page:** open it on a tablet or Echo Show and leave it open for a day. Did it keep up to date?
+- [ ] **Phone app:** add it to your Home Screen. Did the welcome tour and the Home page make sense?
+- [ ] **Cook mode:** cook at least one dinner with it. Were the steps clear and the timers right?
+- [ ] **Check out:** check out on Tesco as normal. Within a few hours the app should show the order (if you set up the order check in setup step 8, or Home Assistant).
+
+## Week 2 onwards: the extras
+
+- [ ] **Who's eating:** on Week, mark a takeaway night and add a guest. Was nothing bought for the takeaway night, and was there more food for the guest?
+- [ ] **Theme night:** pick one (Mexican, Indian and so on). Was the dinner on theme, with a mild option for children?
+- [ ] **Delivery day:** use unpack mode. Did missing items go onto next week's shop?
+- [ ] **Substitutions:** if Tesco substitutes something, was the recipe rewritten?
+- [ ] **Cupboard:** photograph a cupboard. How accurate was the list?
+- [ ] **Waste check:** did it remove anything? Was it right to? (**Put it back** undoes it.)
+- [ ] **Price watch:** anything useful in More → Price watch?
+- [ ] **Votes and requests:** did the family's requests show up in the next plan?
+- [ ] **AI (beta):** if you have a Gemini or OpenRouter key, or a local AI, try it in Settings → AI. Compare the plans.
+- [ ] **Home Assistant / Echo** (if you set it up): did you get the notifications, the calendar and the speech?
+
+## Known rough edges
+
+- **Tesco sign-in:** it lasts a few weeks, then needs doing again by hand (setup guide, step 6). The Saturday sign-in check warns you first.
+- **Tesco changes:** if Tesco changes its website, filling the basket can break until basketeer is updated.
+- **Local AI:** small local models often get the format wrong or go over budget. The bot retries, but it can fail.
+- **Phone app notifications:** these need https (Tailscale or similar), which isn't covered in this release. Home Assistant notifications work without it.
+- **Voice cook mode** ("Alexa, next step") is experimental.
+- **Prices** are Tesco's at the time of the run; the checkout total can differ slightly.
+- **Raspberry Pi** isn't supported.
+
+## Reporting a problem
+
+Use **Issues → New issue** on the GitHub repository and pick **Bug report** or **Idea**. Please include:
+
+1. **What you did** and **what happened.**
+2. **What you expected.**
+3. **The version:** the top entry of [CHANGELOG.md](../CHANGELOG.md), or `git log -1 --oneline` in the bot folder.
+4. **The last part of the log:**
+   ```
+   docker logs --tail 80 grocery-bot
+   ```
+5. **A screenshot,** if it's about the screen.
+
+**Before you post,** check the log and screenshot for your email, address, postcode, AI key and run token. Blank them out. Never post anything from the `basketeer` folder. See [Safety and privacy](SAFETY.md).
+
+## Useful commands
+
+| What | Command |
+|---|---|
+| Is it running? | `docker ps` |
+| Recent log | `docker logs --tail 80 grocery-bot` |
+| Watch the log live | `docker logs -f grocery-bot` (Ctrl+C to stop watching) |
+| Restart | `docker compose restart` |
+| Is the AI working? | Settings → AI → **Test** |
+| Is the Tesco sign-in OK? | Settings → Tesco sign-in → **Check now** |

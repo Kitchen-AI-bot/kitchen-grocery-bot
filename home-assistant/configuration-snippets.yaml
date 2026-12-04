@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------------------------
+# Home Assistant bits that live OUTSIDE the two package files.
+# Replace BOT_ADDRESS with the address of the computer running the bot (e.g. 192.168.1.50).
+# ---------------------------------------------------------------------------------------------
+
+# 1) configuration.yaml - turn on packages (so /config/packages/*.yaml are loaded)
+homeassistant:
+  packages: !include_dir_named packages
+
+# 2) configuration.yaml - how Home Assistant starts the weekly run and the Skip button
+rest_command:
+  grocery_run_weekly:
+    url: http://BOT_ADDRESS:8787/run-weekly
+    method: POST
+    headers:
+      X-Token: !secret grocery_bot_token
+    timeout: 30
+  grocery_skip:
+    url: http://BOT_ADDRESS:8787/skip
+    method: POST
+    headers:
+      X-Token: !secret grocery_bot_token
+    timeout: 120
+
+# 3) secrets.yaml (NOT configuration.yaml) - same value as RUN_TOKEN in the bot's .env
+# grocery_bot_token: "the-same-long-random-string"
+
+# 4) Helpers the "Grocery bot result" automation fills in. Either make them in
+#    Settings > Devices & services > Helpers > Create helper > Text (max length 255),
+#    or paste this into configuration.yaml:
+input_text:
+  grocery_total: { name: Grocery total, max: 255 }
+  grocery_start: { name: Grocery week start, max: 255 }
+  grocery_not_found: { name: Grocery not found, max: 255 }
+  grocery_tea_1: { name: Tea Monday, max: 255 }
+  grocery_tea_2: { name: Tea Tuesday, max: 255 }
+  grocery_tea_3: { name: Tea Wednesday, max: 255 }
+  grocery_tea_4: { name: Tea Thursday, max: 255 }
+  grocery_tea_5: { name: Tea Friday, max: 255 }
+  grocery_tea_6: { name: Tea Saturday, max: 255 }
+  grocery_tea_7: { name: Tea Sunday, max: 255 }
+  grocery_use_1: { name: Use Monday, max: 255 }
+  grocery_use_2: { name: Use Tuesday, max: 255 }
+  grocery_use_3: { name: Use Wednesday, max: 255 }
+  grocery_use_4: { name: Use Thursday, max: 255 }
+  grocery_use_5: { name: Use Friday, max: 255 }
+  grocery_use_6: { name: Use Saturday, max: 255 }
+  grocery_use_7: { name: Use Sunday, max: 255 }
+
+# 5) Meals calendar: Settings > Devices & services > Add integration > Local Calendar > name it "Meals"
+#    (gives calendar.meals, which the result automation writes the 7 dinners into).
+
+# 6) Integrations used: Alexa Devices (your Echo Show named "kitchen" -> notify.kitchen_speak),
+#    Home Assistant companion app on your phone (notify.mobile_app_YOUR_PHONE),
+#    Home Assistant Cloud (only for "Alexa, ..." voice phrases).
