@@ -1,4 +1,4 @@
-# Kitchen grocery bot (private test release)
+# Kitchen grocery bot
 
 A home assistant for the weekly food shop. Every week it:
 
@@ -9,7 +9,13 @@ A home assistant for the weekly food shop. Every week it:
 
 **It never pays.** It fills the basket and stops. You check out on Tesco yourself.
 
-> This is a private test release for invited testers. Please don't share the code or this repository outside the test group.
+> [!IMPORTANT]
+> **This is an unofficial hobby project.** It isn't made, endorsed or supported by Tesco.
+>
+> - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), an unofficial third-party tool. Automating your account may not be allowed by Tesco's terms, and Tesco can change its website at any time and break it.
+> - **Your own risk:** always check the basket before you check out.
+>
+> It's a **test release (0.9)**, so expect rough edges.
 
 ![Kitchen screen](screenshots/kitchen-screen.png)
 
@@ -44,11 +50,11 @@ A home assistant for the weekly food shop. Every week it:
 
 ## Get started
 
-1. **[Setup guide](docs/SETUP.md):** from nothing to your first basket, step by step.
-2. **[Home Assistant and Echo](docs/HOME-ASSISTANT.md):** optional extras.
-3. **[Testing](docs/TESTING.md):** what to try, and how to report problems.
-4. **[Safety and privacy](docs/SAFETY.md):** please read before you start.
-5. **[Changes](CHANGELOG.md):** what's in this release.
+1. **[Safety and privacy](docs/SAFETY.md):** please read this first.
+2. **[Setup guide](docs/SETUP.md):** from nothing to your first basket, step by step.
+3. **[Home Assistant and Echo](docs/HOME-ASSISTANT.md):** optional extras.
+4. **[Testing](docs/TESTING.md):** what to try, and how to report problems.
+5. **[Changes](CHANGELOG.md):** what's new in each release.
 
 ## Important
 
@@ -56,3 +62,13 @@ A home assistant for the weekly food shop. Every week it:
 - **You sign in to Tesco by hand,** in a browser window you control. The bot never stores or types your Tesco password.
 - **Your data stays on your computer:** your plans, history, sign-in and keys. The AI company sees the dinner-planning requests (see [Safety and privacy](docs/SAFETY.md)).
 - **Keep it on your home network.** Don't open ports 8787 or 5900 to the internet.
+
+## Help, ideas and problems
+
+- **Something not working, or an idea:** open an [issue](https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/issues/new/choose). Issues are public, so blank out your email, address, AI key and run token in anything you paste.
+- **A security problem:** please report it privately (see [SECURITY.md](SECURITY.md)), not in a public issue.
+- **Code changes:** pull requests are welcome. Please open an issue first for anything big, so we can agree on it before you spend time on it.
+
+## Licence
+
+[MIT](LICENSE): free to use, change and share, with no warranty. Tesco is a trademark of Tesco Stores Limited. This project isn't connected to Tesco.

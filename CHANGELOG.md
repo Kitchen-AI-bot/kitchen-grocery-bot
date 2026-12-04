@@ -1,8 +1,16 @@
 # Changes
 
+## 0.9.1 (December 2026)
+
+- Ready for a public repository:
+  - a clearer "unofficial, at your own risk" note
+  - an MIT licence and a security policy
+  - simpler download steps (`git clone`, no GitHub sign-in needed)
+- Issue forms remind you that issues are public.
+
 ## 0.9.0 (test release, December 2026)
 
-This is the first release for testers.
+The first test release.
 
 ### Weekly shop
 

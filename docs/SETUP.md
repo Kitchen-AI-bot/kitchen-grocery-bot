@@ -33,7 +33,7 @@ Throughout this guide, `ADDRESS` means your bot computer's address on your home 
   - Docker Desktop on Windows or Mac may work, but hasn't been tested.
 - **A Tesco account** with home delivery to your address.
 - **An AI account and key.** OpenAI is the default: make a key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys) and add a few pounds of credit. A normal week costs pennies. Set a monthly limit under Billing so there are no surprises. Other AIs can be chosen later in Settings (beta).
-- **A GitHub account,** accepted as a tester on this private repository. Check your email for the invite and click **Accept**.
+- **A GitHub account** (free) is only needed if you want to report problems or ideas. You don't need one to download the bot.
 - **A way to type commands on the bot computer:** its own keyboard and screen, or SSH from your PC (`ssh you@ADDRESS` in Windows Terminal, Mac Terminal or PuTTY).
 
 ---
@@ -63,27 +63,15 @@ You should see `Hello from Docker!`. If it says "permission denied", you haven't
 
 ## 3. Get the code
 
-The repository is private, so you sign in to GitHub once on the bot computer with the GitHub command-line tool:
+On the bot computer:
 
 ```
-sudo apt update && sudo apt install -y gh git
-gh auth login
-```
-
-Answer the questions:
-
-1. Choose **GitHub.com**, then **HTTPS**.
-2. Answer **Yes** to "Authenticate Git with your GitHub credentials".
-3. Choose **Login with a web browser**.
-
-It shows a one-time code. Open [github.com/login/device](https://github.com/login/device) on any phone or PC, sign in, and type the code.
-
-Then download the bot. Use the repository name from your invite (`OWNER` is the person who invited you):
-
-```
-gh repo clone OWNER/kitchen-grocery-bot ~/kitchen-grocery-bot
+sudo apt update && sudo apt install -y git
+git clone https://github.com/Kitchen-AI-bot/kitchen-grocery-bot.git ~/kitchen-grocery-bot
 cd ~/kitchen-grocery-bot
 ```
+
+> **Asked for a username and password?** The repository is still private, so only invited testers can download it. Accept the invite in your email, then sign in once with the GitHub tool: install it from [cli.github.com](https://cli.github.com), run `gh auth login`, and choose GitHub.com → HTTPS → Yes → Login with a web browser. Then run the `git clone` line again.
 
 **Check:** `ls` shows files like `docker-compose.yml`, `server.mjs` and `README.md`.
 

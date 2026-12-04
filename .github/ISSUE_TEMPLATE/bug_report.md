@@ -5,8 +5,10 @@ title: "[Bug] "
 labels: bug
 ---
 
-<!-- Before posting: blank out your email, address, postcode, AI key and run token.
-     Never paste anything from the basketeer folder. -->
+<!-- Issues are PUBLIC: anyone can read them.
+     Before posting, blank out your email, address, postcode, AI key and run token.
+     Never paste anything from the basketeer folder.
+     Security problems: please report them privately instead (see SECURITY.md). -->
 
 **What did you do?**
 

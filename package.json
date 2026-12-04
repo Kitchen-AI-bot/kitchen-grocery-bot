@@ -1,4 +1,9 @@
 {
+  "name": "kitchen-grocery-bot",
+  "version": "0.9.1",
+  "private": true,
+  "license": "MIT",
+  "description": "Plans a week of family dinners with AI and fills your Tesco basket (unofficial).",
   "dependencies": {
     "basketeer": "^0.2.0",
     "playwright": "^1.63.0"

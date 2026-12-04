@@ -1,6 +1,6 @@
 # Testing guide
 
-Thanks for testing! This is what to try, what's still rough, and how to report problems.
+Thanks for trying it! This is what to try, what's still rough, and how to report problems.
 
 ## Week 1: the basics
 
@@ -51,7 +51,7 @@ Use **Issues → New issue** on the GitHub repository and pick **Bug report** or
    ```
 5. **A screenshot,** if it's about the screen.
 
-**Before you post,** check the log and screenshot for your email, address, postcode, AI key and run token. Blank them out. Never post anything from the `basketeer` folder. See [Safety and privacy](SAFETY.md).
+**Issues are public. Before you post,** check the log and screenshot for your email, address, postcode, AI key and run token. Blank them out. Never post anything from the `basketeer` folder. See [Safety and privacy](SAFETY.md).
 
 ## Useful commands
 

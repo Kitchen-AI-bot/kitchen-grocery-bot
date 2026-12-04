@@ -51,7 +51,7 @@ The bot never sends the AI your Tesco sign-in, your address, your phone details 
 
 ## Reporting problems safely
 
-When you share logs or screenshots, blank out:
+**GitHub issues are public:** anyone on the internet can read them. When you share logs or screenshots, blank out:
 
 - your email, address and postcode
 - your AI key and run token
@@ -59,3 +59,5 @@ When you share logs or screenshots, blank out:
 - anything from the `basketeer` folder (never share this)
 
 `docker logs` output doesn't contain your keys or Tesco password. Still give it a quick read before you post it.
+
+Found a security problem? Please report it privately, as [SECURITY.md](../SECURITY.md) explains.

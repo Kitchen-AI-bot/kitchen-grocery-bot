@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/security/advisories/new
+    about: Please don't post security problems as public issues.
+  - name: Setup guide
+    url: https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/blob/main/docs/SETUP.md
+    about: Most setup questions are answered in the guide, including its Troubleshooting section.
