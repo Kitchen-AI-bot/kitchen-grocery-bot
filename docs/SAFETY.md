@@ -26,7 +26,7 @@ To plan dinners and write recipes, the bot sends the AI company you chose:
 - The current Clubcard deals and the products in your basket.
 - **Cupboard photos,** when you use that feature. Take photos of the cupboard only, with no people, letters or screens in shot.
 - **Your allergy list,** so the plans and recipes leave those foods out.
-- **For dinner pictures:** each dinner's name and main ingredients go to OpenAI's image service. Nothing else is sent.
+- **For dinner pictures:** each dinner's name and main ingredients go to whichever company makes the pictures (Settings → Dinner pictures). Nothing else is sent.
 
 The bot never sends the AI your Tesco sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
 

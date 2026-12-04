@@ -10,7 +10,7 @@ import {
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
-import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig } from "./ai.mjs";
+import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
 import { vapidKeys, addSubscription, removeSubscription, hasSubscriptions, subscriptions, sendPush } from "./push.mjs";
@@ -962,7 +962,14 @@ function settingsUpdate(body) {
   if (body.allergy_other !== undefined) out.allergy_other = String(body.allergy_other || "").replace(/[^\w ,;'-]/g, "").slice(0, 200);
   if (body.pictures !== undefined) out.pictures = !!body.pictures;
   if (body.pic_quality !== undefined) { if (!["low", "medium", "high"].includes(body.pic_quality)) return [400, { error: "picture quality: low, medium or high" }]; out.pic_quality = body.pic_quality; }
-  if (body.pic_model !== undefined) { const m = String(body.pic_model || "").trim(); if (!/^[\w.:/@+-]{1,60}$/.test(m)) return [400, { error: "that doesn't look like a model name" }]; out.pic_model = m; }
+  if (body.pic_provider !== undefined) { if (body.pic_provider !== "auto" && !PIC_PROVIDERS[body.pic_provider]) return [400, { error: "pictures: auto, openai, gemini, openrouter or local" }]; out.pic_provider = body.pic_provider; }
+  if (body.pic_model !== undefined) {                    // remembered per picture company
+    const m = String(body.pic_model || "").trim();
+    if (m && !/^[\w.:/@+-]{1,80}$/.test(m)) return [400, { error: "that doesn't look like a model name" }];
+    const pid = picConfig({ ...s, ...out }).id;
+    if (!pid) return [400, { error: "no picture company to set a model for yet" }];
+    out.pic_models = { ...(s.pic_models || {}) }; if (m) out.pic_models[pid] = m; else delete out.pic_models[pid];
+  }
   if (body.drinks_per_week !== undefined) { const n = Math.round(Number(body.drinks_per_week)); if (!(n >= 0 && n <= 6)) return [400, { error: "drinks a week must be 0 to 6" }]; out.drinks_per_week = n; }
   if (body.regular_away !== undefined) {
     if (!body.regular_away || typeof body.regular_away !== "object") return [400, { error: "regular nights must be a list of days" }];
@@ -1047,7 +1054,8 @@ http.createServer(async (req, res) => {
     const ai = aiConfig(), st = settings();
     const pc = picConfig(st);
     return send(200, { beta: true, provider: ai.id, name: ai.name, model: ai.model, local_url: st.ai_local_url || "", problem: aiReady(), usage: aiUsage(),
-      pictures: { on: pc.on, model: pc.model, quality: pc.quality, key_set: !!pc.key, busy: picsBusy },
+      pictures: { on: pc.on, chosen: pc.chosen, auto: pc.auto, provider: pc.id, name: pc.name, model: pc.model, default_model: pc.id ? PIC_PROVIDERS[pc.id].model : "", quality: pc.quality, key_env: pc.keyEnv, problem: pc.problem, busy: picsBusy,
+        providers: Object.entries(PIC_PROVIDERS).map(([id, x]) => ({ id, name: x.name, key_env: x.keyEnv, key_set: x.keyEnv ? !!process.env[x.keyEnv] : true })) },
       providers: Object.entries(AI_PROVIDERS).map(([id, x]) => ({ id, name: x.name, key_env: x.keyEnv, key_set: x.keyEnv ? !!process.env[x.keyEnv] : true, keys_url: x.keysUrl, default_model: x.model, model: (st.ai_models || {})[id] || (id === "openai" ? cfg().openai_model : "") || x.model })) });
   }
   if (req.method === "GET" && p === "/api/ai/models") {
@@ -1073,7 +1081,7 @@ http.createServer(async (req, res) => {
     const r = readJSON(DATA + "receipt-latest.json");
     const m = r && (r.meals || []).find(x => x.date === String(body.date || ""));
     if (!m || m.away) return send(400, { error: "that dinner isn't in this week's plan" });
-    if (!picConfig().key) return send(400, { error: "pictures need an OpenAI key in the bot's .env file" });
+    { const pcx = picConfig(); if (pcx.problem) return send(400, { error: pcx.problem }); }
     if (picsBusy) return send(409, { error: "already making pictures, try again in a minute" });
     picsBusy = true;
     const mp = await run("node", ["mealpics.mjs", "--redo", m.name]);

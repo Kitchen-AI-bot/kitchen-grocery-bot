@@ -17,9 +17,9 @@ A home assistant for the weekly food shop. Every week it:
 >
 > It's a **test release (0.10)**, so expect rough edges.
 
-## What's new in 0.10.1
+## What's new in 0.10
 
-- **Dinner pictures:** an AI picture of every dinner, behind tonight's card, on the week list and in the recipe. It costs about half a penny a picture, and you can switch it off in Settings.
+- **Dinner pictures:** an AI picture of every dinner, behind tonight's card, on the week list and in the recipe. They're made by OpenAI, Google Gemini, OpenRouter (the same key as Claude) or your own picture server, whichever you have. They cost a few pence a week, and you can switch them off in Settings.
 - **Nutrition:**
   - calories, protein, fat, sugar, salt and fibre for every dinner
   - red/amber/green traffic-light labels
@@ -29,7 +29,7 @@ A home assistant for the weekly food shop. Every week it:
 - **Home Assistant:** a nutrition sensor, the dinner picture in the 4pm notification, and a dashboard card.
 - **Version number** at the bottom of the app.
 
-**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Allergies** and **Settings → Dinner pictures**. Pictures need `OPENAI_API_KEY` in `.env`.
+**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Allergies** and **Settings → Dinner pictures**.
 
 Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/releases) page.
 

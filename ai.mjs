@@ -125,43 +125,100 @@ export async function testAI() {
   return { ok: out.ok !== false, provider: ai.name, model: ai.model, ms: Date.now() - t0, sample: String(out.dinner || "").slice(0, 60) };
 }
 
-// ---------- pictures of each dinner (Settings > Pictures) ----------
-// Always OpenAI's image API (OPENAI_API_KEY), whichever company plans the dinners.
+// ---------- pictures of each dinner (Settings > Dinner pictures) ----------
+// Who can make pictures. Claude can't make pictures itself, but an OpenRouter key (often used for Claude)
+// can, with an image model on OpenRouter. "auto" uses the planning AI's company if it can make pictures,
+// otherwise the first company with a key.
+export const PIC_PROVIDERS = {
+  openai: { name: "OpenAI", model: "gpt-image-2", keyEnv: "OPENAI_API_KEY", style: "images" },
+  gemini: { name: "Google Gemini", model: "gemini-2.5-flash-image", keyEnv: "GEMINI_API_KEY", style: "gemini" },
+  openrouter: { name: "OpenRouter", model: "google/gemini-2.5-flash-image", keyEnv: "OPENROUTER_API_KEY", style: "openrouter" },
+  local: { name: "Local picture server", model: "", keyEnv: null, style: "images" },
+};
+const picBase = id => ({
+  openai: process.env.OPENAI_BASE_URL || AI_PROVIDERS.openai.base,
+  gemini: process.env.GEMINI_NATIVE_BASE_URL || "https://generativelanguage.googleapis.com/v1beta",
+  openrouter: process.env.OPENROUTER_BASE_URL || AI_PROVIDERS.openrouter.base,
+  local: settings().ai_local_url || AI_PROVIDERS.local.base,
+}[id]);
+const picKey = id => (PIC_PROVIDERS[id].keyEnv ? process.env[PIC_PROVIDERS[id].keyEnv] || "" : process.env.LOCAL_AI_KEY || "");
 export function picConfig(st = settings()) {
-  const base = String(process.env.OPENAI_BASE_URL || AI_PROVIDERS.openai.base).replace(/\/+$/, "");
-  return { on: st.pictures !== false, model: st.pic_model || "gpt-image-2", quality: st.pic_quality || "low", base, key: process.env.OPENAI_API_KEY || "", name: "OpenAI" };
+  const chosen = PIC_PROVIDERS[st.pic_provider] ? st.pic_provider : "auto";
+  let id = chosen, auto = chosen === "auto";
+  if (auto) {
+    const ai = AI_PROVIDERS[st.ai_provider] ? st.ai_provider : "openai";
+    id = ai !== "local" && picKey(ai) ? ai : ["openai", "gemini", "openrouter"].find(x => picKey(x)) || null;
+  }
+  const p = id ? PIC_PROVIDERS[id] : null;
+  const model = p ? ((st.pic_models || {})[id] || (id === "openai" && st.pic_model) || p.model) : "";
+  const key = id ? picKey(id) : "";
+  let problem = null;
+  if (st.pictures === false) problem = "Pictures are switched off.";
+  else if (!id) problem = "No AI company that can make pictures has a key. Add OPENAI_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY to the bot's .env file (Claude can't make pictures itself, but the same OpenRouter key can), then restart the bot.";
+  else if (p.keyEnv && !key) problem = `Pictures by ${p.name} need ${p.keyEnv} in the bot's .env file (then restart the bot).`;
+  else if (!model) problem = `Type a picture model for ${p.name} in Settings.`;
+  return { on: st.pictures !== false, chosen, auto, id, name: p ? p.name : null, model, quality: st.pic_quality || "low", base: id ? String(picBase(id)).replace(/\/+$/, "") : "", key, keyEnv: p ? p.keyEnv : null, problem };
+}
+const sniff = buf => (buf[0] === 0xff && buf[1] === 0xd8 ? "jpg" : buf[0] === 0x89 && buf[1] === 0x50 ? "png" : buf.slice(8, 12).toString() === "WEBP" ? "webp" : "jpg");
+const fromDataUrl = u => { const m = /^data:image\/[\w+.-]+;base64,(.+)$/.exec(String(u || "")); return m ? Buffer.from(m[1], "base64") : null; };
+async function postJSON(url, headers, body, timeoutMs) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  const text = await r.text();
+  return { ok: r.ok, status: r.status, text, json: (() => { try { return JSON.parse(text); } catch { return null; } })() };
+}
+// OpenAI-style /images/generations (OpenAI, local servers such as LocalAI)
+async function viaImagesApi(pc, prompt, timeoutMs) {
+  const auth = pc.key ? { Authorization: `Bearer ${pc.key}` } : {};
+  const tries = pc.id === "openai" ? [{ output_format: "jpeg", output_compression: 80, quality: pc.quality }, { quality: pc.quality }, {}] : [{}];
+  let lastErr = null;
+  for (const extra of tries) {
+    const r = await postJSON(`${pc.base}/images/generations`, auth, { model: pc.model, prompt, n: 1, size: "1024x1024", ...extra }, timeoutMs);
+    if (!r.ok) {
+      lastErr = new Error(`${pc.name} pictures ${r.status}: ${r.text.slice(0, 300)}`);
+      if (r.status === 400 && /output_format|output_compression|quality|unknown|unsupported|not supported|invalid/i.test(r.text)) continue;
+      throw lastErr;
+    }
+    const d = ((r.json && r.json.data) || [])[0] || {};
+    if (d.b64_json) return Buffer.from(d.b64_json, "base64");
+    if (d.url) { const im = await fetch(d.url, { signal: AbortSignal.timeout(60000) }); if (im.ok) return Buffer.from(await im.arrayBuffer()); }
+    throw new Error(`${pc.name} sent no picture`);
+  }
+  throw lastErr || new Error("no picture");
+}
+// Google Gemini image models ("Nano Banana") through Gemini's own API
+async function viaGemini(pc, prompt, timeoutMs) {
+  const r = await postJSON(`${pc.base}/models/${encodeURIComponent(pc.model)}:generateContent`, { "x-goog-api-key": pc.key },
+    { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1" } } }, timeoutMs);
+  if (!r.ok) throw new Error(`Google Gemini pictures ${r.status}: ${r.text.slice(0, 300)}`);
+  for (const c of (r.json && r.json.candidates) || []) for (const part of (c.content && c.content.parts) || []) {
+    const d = part.inlineData || part.inline_data;
+    if (d && d.data) return Buffer.from(d.data, "base64");
+  }
+  throw new Error("Google Gemini sent no picture (the model may not make images; try gemini-2.5-flash-image)");
+}
+// OpenRouter: the Image API, or chat completions with image output for older setups
+async function viaOpenRouter(pc, prompt, timeoutMs) {
+  const auth = { Authorization: `Bearer ${pc.key}`, "X-Title": "Kitchen grocery bot" };
+  const r = await postJSON(`${pc.base}/images`, auth, { model: pc.model, prompt, n: 1, aspect_ratio: "1:1" }, timeoutMs);
+  if (r.ok) {
+    const d = ((r.json && r.json.data) || [])[0] || {};
+    if (d.b64_json) return Buffer.from(d.b64_json, "base64");
+  } else if (r.status !== 404 && r.status !== 405) throw new Error(`OpenRouter pictures ${r.status}: ${r.text.slice(0, 300)}`);
+  const c = await postJSON(`${pc.base}/chat/completions`, auth, { model: pc.model, messages: [{ role: "user", content: prompt }], modalities: ["image", "text"] }, timeoutMs);
+  if (!c.ok) throw new Error(`OpenRouter pictures ${c.status}: ${c.text.slice(0, 300)}`);
+  const msg = (((c.json && c.json.choices) || [])[0] || {}).message || {};
+  for (const im of msg.images || []) { const b = fromDataUrl(im.image_url && im.image_url.url); if (b) return b; }
+  throw new Error(`OpenRouter sent no picture (is ${pc.model} an image model?)`);
 }
 export async function makeImage(prompt, { timeoutMs = 120000 } = {}) {
   const pc = picConfig(), t0 = Date.now();
-  const ai = { id: "openai", name: "OpenAI", model: pc.model };
-  if (!pc.key) throw new Error("Pictures need an OpenAI key: add OPENAI_API_KEY to the bot's .env file and restart it.");
-  // newest models first take jpeg + compression (small files for the Echo); older ones don't, so drop extras on a 400
-  const tries = [
-    { output_format: "jpeg", output_compression: 80, quality: pc.quality },
-    { quality: pc.quality },
-    {},
-  ];
-  let lastErr = null;
+  const ai = { id: pc.id || "none", name: pc.name || "none", model: pc.model };
   try {
-    for (const extra of tries) {
-      const body = { model: pc.model, prompt, n: 1, size: "1024x1024", ...extra };
-      const r = await fetch(`${pc.base}/images/generations`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${pc.key}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
-      if (!r.ok) {
-        const t = (await r.text()).slice(0, 300);
-        lastErr = new Error(`OpenAI pictures ${r.status}: ${t}`);
-        if (r.status === 400 && /output_format|output_compression|quality|unknown|unsupported|not supported|invalid/i.test(t)) continue;
-        throw lastErr;
-      }
-      const j = await r.json();
-      const d = (j.data || [])[0] || {};
-      let buf = null;
-      if (d.b64_json) buf = Buffer.from(d.b64_json, "base64");
-      else if (d.url) { const im = await fetch(d.url, { signal: AbortSignal.timeout(60000) }); if (im.ok) buf = Buffer.from(await im.arrayBuffer()); }
-      if (!buf || buf.length < 100) { lastErr = new Error("OpenAI sent no picture"); break; }
-      const type = buf[0] === 0xff && buf[1] === 0xd8 ? "jpg" : buf[0] === 0x89 && buf[1] === 0x50 ? "png" : buf.slice(8, 12).toString() === "WEBP" ? "webp" : "jpg";
-      noteUse(ai, "picture", true, Date.now() - t0);
-      return { buf, type, model: pc.model };
-    }
-    throw lastErr || new Error("no picture");
+    if (pc.problem) throw new Error(pc.problem);
+    const style = PIC_PROVIDERS[pc.id].style;
+    const buf = style === "gemini" ? await viaGemini(pc, prompt, timeoutMs) : style === "openrouter" ? await viaOpenRouter(pc, prompt, timeoutMs) : await viaImagesApi(pc, prompt, timeoutMs);
+    if (!buf || buf.length < 100) throw new Error(`${pc.name} sent no picture`);
+    noteUse(ai, "picture", true, Date.now() - t0);
+    return { buf, type: sniff(buf), model: pc.model, provider: pc.id };
   } catch (e) { noteUse(ai, "picture", false, Date.now() - t0, e.message); throw e; }
 }

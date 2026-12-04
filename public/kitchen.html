@@ -983,9 +983,10 @@
       </section>
       <section class="set-group">
         <h3>Dinner pictures</h3>
-        <div class="set-row"><span><b>AI picture of each dinner</b><small id="picNote">Made by OpenAI when a new dinner is planned. A dinner keeps its picture when it comes round again</small></span><label class="sw"><input id="sPics" type="checkbox" aria-label="AI pictures of each dinner"><i></i></label></div>
+        <div class="set-row"><span><b>AI picture of each dinner</b><small>Made when a new dinner is planned. A dinner keeps its picture when it comes round again</small></span><label class="sw"><input id="sPics" type="checkbox" aria-label="AI pictures of each dinner"><i></i></label></div>
+        <div class="set-row" id="picMakerRow"><span><b>Made by</b><small id="picNote"></small></span><select id="sPicProvider" class="set-select" aria-label="Who makes the pictures"></select></div>
         <div class="set-row" id="picQualRow"><span><b>Picture quality</b><small id="picCost"></small></span><select id="sPicQuality" class="set-select" aria-label="Picture quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
-        <div class="set-row" id="picModelRow"><span><b>Picture model</b><small>OpenAI's image model, if you want a different one</small></span><input id="sPicModel" class="set-input" autocomplete="off" placeholder="gpt-image-2" aria-label="Picture model"></div>
+        <div class="set-row" id="picModelRow"><span><b>Picture model</b><small id="picModelNote">Leave it as it is unless you want a different one</small></span><input id="sPicModel" class="set-input" autocomplete="off" placeholder="gpt-image-2" aria-label="Picture model"></div>
       </section>
       <section class="set-group">
       <h3>Appearance</h3>
@@ -2635,11 +2636,20 @@
   function renderPics(s) {
     var pc = aiv.data && aiv.data.pictures, on = s.pictures !== false;
     $('sPics').checked = on;
-    $('picQualRow').hidden = !on; $('picModelRow').hidden = !on;
+    $('picMakerRow').hidden = !on; $('picModelRow').hidden = !on;
+    if (pc && document.activeElement !== $('sPicProvider')) {
+      var auto = pc.auto && pc.name ? 'Automatic (' + pc.name + ')' : 'Automatic';
+      $('sPicProvider').innerHTML = '<option value="auto"' + (pc.chosen === 'auto' ? ' selected' : '') + '>' + esc(auto) + '</option>' +
+        pc.providers.map(function (p) { return '<option value="' + esc(p.id) + '"' + (pc.chosen === p.id ? ' selected' : '') + '>' + esc(p.name) + (p.key_env && !p.key_set ? ' (no key yet)' : '') + '</option>'; }).join('');
+    }
+    var openai = pc && pc.provider === 'openai';
+    $('picQualRow').hidden = !on || !openai;
     $('sPicQuality').value = s.pic_quality || 'low';
-    if (document.activeElement !== $('sPicModel')) $('sPicModel').value = s.pic_model || 'gpt-image-2';
+    if (pc && document.activeElement !== $('sPicModel')) { $('sPicModel').value = pc.model || ''; $('sPicModel').placeholder = pc.default_model || 'model name'; }
     $('picCost').textContent = { low: 'About half a penny a picture, so a few pence a week', medium: 'About 4p a picture, up to about 30p a week', high: 'Sharper, about 15p a picture' }[s.pic_quality || 'low'];
-    $('picNote').textContent = pc && !pc.key_set ? 'Needs an OpenAI key: add OPENAI_API_KEY to the bot’s .env file, then restart it' : 'Made by OpenAI when a new dinner is planned. A dinner keeps its picture when it comes round again';
+    $('picNote').textContent = !pc ? '' : pc.problem && on ? pc.problem
+      : (pc.name ? 'Using ' + pc.name + '. ' : '') + (pc.provider === 'gemini' ? 'Google’s image model, a few pence a picture.' : pc.provider === 'openrouter' ? 'An image model on OpenRouter, using your OpenRouter key (the same one Claude uses), a few pence a picture.' : pc.provider === 'local' ? 'Your own picture server at the local AI address, free.' : pc.provider === 'openai' ? '' : '');
+    $('picModelNote').textContent = pc && pc.provider === 'openrouter' ? 'Any OpenRouter model that makes images, e.g. google/gemini-2.5-flash-image' : pc && pc.provider === 'local' ? 'The model name your picture server uses' : 'Leave it as it is unless you want a different one';
   }
   function renderSettings() {
     var s = state.settings; if (!s) return;
@@ -2701,7 +2711,8 @@
   $('sAllergyOther').addEventListener('change', function () { saveSetting({ allergy_other: this.value.trim() }, this.value.trim() ? 'Kept out from the next plan: ' + this.value.trim() : 'Cleared'); });
   $('sPics').addEventListener('change', function () { saveSetting({ pictures: this.checked }, this.checked ? 'Dinner pictures on: this week’s are being made' : 'No more dinner pictures'); });
   $('sPicQuality').addEventListener('change', function () { saveSetting({ pic_quality: this.value }, 'Picture quality: ' + this.value + ' (from the next new dinner)'); });
-  $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); if (v) saveSetting({ pic_model: v }, 'Picture model: ' + v); });
+  $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); this.blur(); post('/api/settings', { pic_model: v }).then(function (st) { state.settings = st; toast(v ? 'Picture model: ' + v : 'Picture model back to the usual one'); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
+  $('sPicProvider').addEventListener('change', function () { var v = this.value, t = this.options[this.selectedIndex].text; this.blur(); post('/api/settings', { pic_provider: v }).then(function (st) { state.settings = st; toast('Pictures: ' + t); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
   $('sWaste').addEventListener('change', function () { saveSetting({ waste_check: this.checked }, this.checked ? 'Waste check on' : 'Waste check off: the basket keeps everything'); });
   $('sPrice').addEventListener('change', function () { saveSetting({ price_watch: this.checked }, this.checked ? 'Price watch on' : 'Price watch off'); });
   $('sSignin').addEventListener('change', function () { saveSetting({ signin_check: this.checked }, this.checked ? 'Saturday sign-in check on' : 'Saturday sign-in check off'); });

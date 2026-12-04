@@ -30,7 +30,7 @@ export const cfg = () => {
 // ---------- kitchen page settings (data/settings.json) ----------
 export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_reminder: true, freezer_time: "19:30", alexa_timers: true, checkout_reminder: true, checkout_time: "20:30", push_start: true, push_delivery: true, push_vote: true, vote_time: "10:00",
   waste_check: true, drinks_per_week: 1, regular_away: {}, signin_check: true, signin_time: "09:30", price_watch: true,
-  allergies: [], allergy_other: "", pictures: true, pic_model: "gpt-image-2", pic_quality: "low" };
+  allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low" };
 export function settings() { return { ...SETTING_DEFAULTS, ...(readJSON(DATA + "settings.json", {}) || {}) }; }
 export function saveSettings(s) { writeJSON(DATA + "settings.json", { ...s, updated: new Date().toISOString() }); }
 export const hhmmToMins = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };

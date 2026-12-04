@@ -274,7 +274,13 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
 
   A local AI (Ollama or LM Studio) is free but needs a powerful computer, and it plans less reliably. Cupboard photos need a model that can read images.
 - **Allergies:** tap any of the 14 UK allergens, or type others under **Anything else**. They apply to the whole house from the next plan. Any dinner this week that contains one gets a red dot, so swap it. **Always check product labels**: the bot can only go by product names and recipes.
-- **Dinner pictures:** switch the AI pictures on or off and choose the quality. Pictures always use OpenAI, so they need `OPENAI_API_KEY` in `.env` even if another AI plans the dinners. Low quality costs about half a penny a picture, and each dinner keeps its picture when it comes round again.
+- **Dinner pictures:** switch the AI pictures on or off and choose who makes them under **Made by**. **Automatic** uses whichever company you have a key for:
+  - **OpenAI** (`OPENAI_API_KEY`): about half a penny a picture on low quality.
+  - **Google Gemini** (`GEMINI_API_KEY`): Google's image model.
+  - **OpenRouter** (`OPENROUTER_API_KEY`): an image model on OpenRouter. If you use Claude through OpenRouter, the same key makes the pictures, because Claude can't make pictures itself.
+  - **A local picture server:** free, if you run one with an OpenAI-style images API at the local AI address.
+
+  Each dinner keeps its picture when it comes round again, so it's only paid for once.
 - **Appearance:** light, dark or auto.
 
 One-off changes for next week (takeaway nights, guests, theme nights, requests and votes) are on **Week**, under next week's dinners.

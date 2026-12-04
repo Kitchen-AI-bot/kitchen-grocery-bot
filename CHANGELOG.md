@@ -1,5 +1,16 @@
 # Changes
 
+## 0.10.2 (December 2026)
+
+- **Dinner pictures from more companies:** Settings → Dinner pictures → **Made by** offers:
+  - **Automatic** (the default): uses the AI company you already have a key for
+  - **OpenAI**
+  - **Google Gemini**: Google's image model, with a `GEMINI_API_KEY`
+  - **OpenRouter**: an image model on OpenRouter, so the same key people use for Claude can make pictures
+  - **a local picture server**: anything with an OpenAI-style images API, at the local AI address
+- Claude can't make pictures itself; through OpenRouter, the same key can.
+- Each company remembers its own picture model. Settings explains what's missing if no company can make pictures.
+
 ## 0.10.1 (December 2026)
 
 - Offers now match Tesco's real wording:
