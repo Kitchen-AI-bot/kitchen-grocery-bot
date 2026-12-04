@@ -15,9 +15,9 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> It's a **test release (0.12)**, so expect rough edges.
+> This is **version 1.1**. It's still a young hobby project, so expect the odd rough edge.
 
-## What's new in 0.12
+## What's new in 1.1
 
 - **Diet:** choose clean eating, keto, low carb, coeliac (gluten free), vegetarian, vegan, pescatarian, halal, kosher style, dairy free, high protein, low calorie, low fat, low sugar, Mediterranean, paleo or low FODMAP for the whole house (Settings → Diet). Every dinner, recipe and product follows it.
 - **Spice dial:** No spice, Mild, Medium, Hot or Extra hot for the grown-ups, with a mild portion kept back for the children (Settings → Spice).

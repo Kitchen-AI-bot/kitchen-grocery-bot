@@ -1,6 +1,8 @@
 # Changes
 
-## 0.12.0 (December 2026)
+## 1.1.0 (December 2026)
+
+Version numbers now start at 1: this release follows 0.11.0 and includes everything in it.
 
 ### Diet (Settings → Diet)
 
