@@ -15,14 +15,22 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> It's a **test release (0.11)**, so expect rough edges.
+> It's a **test release (0.12)**, so expect rough edges.
+
+## What's new in 0.12
+
+- **Diet:** choose clean eating, keto, low carb, coeliac (gluten free), vegetarian, vegan, pescatarian, halal, kosher style, dairy free, high protein, low calorie, low fat, low sugar, Mediterranean, paleo or low FODMAP for the whole house (Settings → Diet). Every dinner, recipe and product follows it.
+- **Spice dial:** No spice, Mild, Medium, Hot or Extra hot for the grown-ups, with a mild portion kept back for the children (Settings → Spice).
+- **Step pictures:** cook mode shows an AI picture for the 3 or 4 key steps of each recipe, so you can see what it should look like. About 15p a week; switch it off in Settings → Dinner pictures.
+
+**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Diet** and **Settings → Spice**.
 
 ## What's new in 0.11
 
 - **Sainsbury's (beta):** set `"shop": "sainsburys"` in `config.json` and the bot fills a Sainsbury's basket instead, with Nectar Prices and Sainsbury's offers (including mix-and-match). You sign in by hand on Sainsbury's own page: [setup guide, step 6](docs/SETUP.md#or-shop-at-sainsburys-instead-beta). Tesco stays the default, and nothing changes if you shop there.
 - The app, notifications and recipes say which shop you use, and Clubcard or Nectar to match.
 
-**Already running it?** Update with `git pull` and then `docker compose up -d --build` (the build adds a small Python part for Sainsbury's).
+Updating to 0.11 adds a small Python part for Sainsbury's to the build.
 
 ## What's new in 0.10
 
@@ -51,13 +59,14 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 - **Weekly plan:** Monday to Sunday, portions for who's actually eating each night, quick dinners on busy nights, no repeats of recent weeks.
 - **Budget:** real Tesco and Clubcard prices (or Sainsbury's and Nectar); it re-plans if the week goes over.
 - **Who's eating:** mark takeaway or out nights (nothing is bought for them), add guests, and pick **theme nights** (Indian, Mexican, Italian, Chinese, Thai and more).
-- **Cooking:** step-by-step cook mode with timers, a reminder when it's time to start, and recipes rewritten if Tesco substitutes an ingredient.
+- **Cooking:** step-by-step cook mode with timers and pictures of the key steps, a reminder when it's time to start, and recipes rewritten if the shop substitutes an ingredient.
 - **Saving money:**
   - Clubcard deals and multibuys ("Any 3 for £5", "3 for 2") come first, including mix-and-match offers across products.
   - A **waste check** takes out doubles, things already in your cupboard and long-lasting things you bought recently.
   - A **price watch** spots price rises and offers.
 - **Nutrition:** calories, protein, fat, sugar, salt and fibre for every dinner, with traffic-light labels, the week's totals per adult and child, and a history.
 - **Allergies:** mark any of the 14 UK allergens (or anything else) for the whole house. Nothing with them is planned or picked, and products that name them get a "check label" tag.
+- **Diet and spice:** 17 diets (keto, vegetarian, halal, coeliac and more) and a spice dial from no spice to extra hot.
 - **Dinner pictures:** an AI picture of each dinner on the kitchen screen and phone (OpenAI, a few pence a week; can be switched off).
 - **Cupboard:** keep a list of what you've got, or **photograph a cupboard** and the AI lists it.
 - **Delivery day:** unpack mode to tick things off. Anything missing goes on next week's shop.

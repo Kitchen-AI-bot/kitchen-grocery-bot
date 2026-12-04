@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
   r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES,
-  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId,
+  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 
@@ -142,6 +142,8 @@ export function buildReceipt() {
     app_version: VERSION,
     meals, previous_meals, items, nutrition,
     allergies: ALLERGY.map(a => a.name),
+    diets: dietList().map(d => d.name),
+    spice: spiceLevel() != null ? SPICE[spiceLevel()].name : null,
     settings: { tea_time: st.tea_time, start_nudge: st.start_nudge, freezer_reminder: st.freezer_reminder, freezer_time: st.freezer_time, alexa_timers: st.alexa_timers },
     missing: preview.missing || [],
     location: c.home_location && Number.isFinite(Number(c.home_location.lat)) ? { lat: Number(c.home_location.lat), lng: Number(c.home_location.lng) } : null,   // for the Auto theme's sunset

@@ -8,12 +8,16 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, nextWeekStart, r2,
   basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings, shop,
+  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, SPICE, spiceLevel,
 } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
 const S = shop();                            // the shop the dinners are bought from (Tesco or Sainsbury's)
 const ALLERGY = allergyList(settings());   // whole household: never planned or bought
+const DIET = dietList(), DIETX = dietCheckers();   // the house diets (Settings → Diet) and their word checks
+const SPICE_L = spiceLevel();                 // how hot the adults like it (null: not set, the AI decides)
+const THEME_HEAT = SPICE_L == null ? "medium spiced" : SPICE_L === 0 ? "not spicy at all" : SPICE[SPICE_L].name.toLowerCase() + " spiced";
 const argv = process.argv.slice(2);
 const argAfter = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; };
 const SWAP = argAfter("--swap");
@@ -103,6 +107,11 @@ const whoLine = d => {
   return `- ${DAY_NAMES[d]}: cooking for ${h.text}${guestsText(d)} (${h.eaters} eating${h.toddlers ? "; the toddler eats a small portion" : ""}).`;
 };
 
+function spiceText() {
+  if (SPICE_L == null) return "";
+  const kids = cookDays.some(d => { const h = headcount(c, d); return h.kids || h.toddlers; });
+  return `SPICE: the adults like their food ${SPICE[SPICE_L].rule}.${kids && SPICE_L >= 2 ? " Choose dishes where a mild portion can easily be kept back for the children (the heat goes in at the end, or chilli and hot sauce served on the side)." : ""}`;
+}
 function rules() {
   return [
     `WHO IS EATING (portions change day to day - buy for that day's people only, never for the whole household every night):`,
@@ -113,8 +122,10 @@ function rules() {
     loved.length ? `The family LOVED these: ${loved.join("; ")}. Bring back one of them this week if it is not in the recent list.` : "",
     kidsLoved.length ? `The children loved these: ${kidsLoved.join("; ")}. Good choices for the children.` : "",
     kidsNo.length ? `The children would not eat these: ${kidsNo.join("; ")}. Avoid them, or only plan them when the side dishes are things children eat.` : "",
-    themeDays.length ? [`THEME NIGHTS - these dinners must fit their theme:`, ...themeDays.map(themeLine), `Theme nights are medium spiced for the adults, using a dish where a mild portion can easily be kept back for the children. The sides are normal ingredients inside the budget.`].join("\n") : "",
+    themeDays.length ? [`THEME NIGHTS - these dinners must fit their theme:`, ...themeDays.map(themeLine), `Theme nights are ${THEME_HEAT} for the adults, using a dish where a mild portion can easily be kept back for the children. The sides are normal ingredients inside the budget.`].join("\n") : "",
     ALLERGY.length ? `ALLERGIES IN THE HOUSE - STRICT, SAFETY CRITICAL: someone in this house is allergic to ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}. No dinner may contain any of these, not even as a minor ingredient, sauce, seasoning, stock or topping. Choose dishes that are naturally free of them, or use a clearly labelled free-from version and say so in the search_term (e.g. "gluten free pasta", "dairy free cheese"). Avoid foods that commonly hide them (for gluten: sausages, burgers, breaded or battered foods, stock cubes, soy sauce; for milk: butter, cheese, cream sauces; for fish: Worcestershire sauce).` : "",
+    dietPrompt(DIET),
+    spiceText(),
     `Do not use: ${c.dislikes.length ? c.dislikes.join(", ") : "(no restrictions)"}. Dietary notes: ${c.dietary_notes || "none"}.`,
     `Family notes: ${c.family_notes}`,
     `RULES: (1) If a meal includes fish fingers (a kid meal), add an adult supplement as a separate ingredient in the same meal, e.g. breaded haddock fillets or scampi, plus chips and peas. (2) Burgers: buy at least one burger and one bun per person eating that day; ${S.name} buns come in 4 packs. (3) Chicken kievs, nuggets and dippers: everyone eating that day needs at least one piece, so state the pack size in the search_term (e.g. 'chicken kievs 2 pack') and choose the quantity so there are enough pieces. (4) Peas: always use 'garden peas 1kg', never 'frozen peas'. (5) Potatoes: only one potato side per meal, never combine mash with chips or other potatoes; one mashed potato pack is enough.`,
@@ -147,7 +158,7 @@ function swapPrompt(old, others, target, feedback) {
   return [
     `Suggest ONE ${old.away ? "" : "replacement "}family dinner for ${DAY_NAMES[SWAP]} (day "${SWAP}"), to be bought from ${S.name} UK. Return a list with exactly one meal.`,
     old.away ? `It was going to be a ${old.away === "takeaway" ? "takeaway night" : "night out"}, but now the family is cooking.` : `It replaces "${old.name}", which the family does not fancy this week, so it must be clearly different from it.`,
-    old.theme && THEMES[old.theme] ? `It is ${THEMES[old.theme].name} night, so it must be another ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}), medium spiced with a mild portion easy to keep back for the children, plus one or two cheap sides such as ${THEMES[old.theme].sides}.` : "",
+    old.theme && THEMES[old.theme] ? `It is ${THEMES[old.theme].name} night, so it must be another ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}), ${THEME_HEAT} with a mild portion easy to keep back for the children, plus one or two cheap sides such as ${THEMES[old.theme].sides}.` : "",
     `The other dinners this week are: ${others.join("; ")}. Do not repeat any of them or their main protein two nights running.`,
     `Keep the ingredients for this one dinner to about £${target.toFixed(2)} or less.`,
     rules(),
@@ -236,17 +247,21 @@ function checkMeal(pm) {
   if (/total|estimated|summary|cost/i.test(name)) p.push(`"${name}" is not a meal; remove it.`);
   if (DIS && DIS.test(name)) p.push(`"${name}" contains a disliked food.`);
   for (const a of allergyHits(name, ALLERGY)) p.push(`"${name}" contains ${a.toLowerCase()}, which someone in the house is allergic to. Choose a different dinner.`);
+  for (const d of new Set(allergyHits(name, DIETX))) p.push(`"${name}" doesn't fit the house's ${d} diet. Choose a different dinner.`);
   if (QUICK_DAYS.includes(pm.day) && Number(pm.cook_minutes) > QUICK_MAX) p.push(`${DAY_NAMES[pm.day]} must be ready in ${QUICK_MAX} minutes or less; "${name}" takes ${pm.cook_minutes}. Choose a quicker dinner for ${DAY_NAMES[pm.day]}.`);
   if (!Array.isArray(pm.steps) || pm.steps.length < 3 || pm.steps.length > 8) p.push(`Give 3 to 6 cooking steps for ${name}.`);
   for (const i of ings) {
     if (BANNED.test(term(i))) p.push(`Remove "${term(i)}" (not a dinner ingredient).`);
     if (DIS && DIS.test(term(i))) p.push(`Remove "${term(i)}" (disliked).`);
     for (const a of allergyHits(term(i), ALLERGY)) p.push(`"${term(i)}" in ${name} contains ${a.toLowerCase()} (allergy). Remove it, or use a labelled free-from version in the search_term.`);
+    for (const d of new Set(allergyHits(term(i), DIETX))) p.push(`"${term(i)}" in ${name} doesn't fit the ${d} diet. Swap it for something that does, or choose a different dinner.`);
+    for (const d of dietNeedsHits(term(i), DIET)) p.push(`"${term(i)}" in ${name}: the ${d} diet needs ${d.toLowerCase()} meat, so put "${d.toLowerCase()}" in the search_term (e.g. "${d.toLowerCase()} ${term(i)}").`);
     if (qty(i) === 0 && !inCupboard(term(i), cupItems)) p.push(`"${term(i)}" has quantity 0 but is not in the cupboard; give it a real quantity.`);
     if (qty(i) < 0) p.push(`"${term(i)}" has a negative quantity.`);
     if (/kiev|nugget|dipper|goujon/i.test(term(i)) && packOf(i) * qty(i) < h.eaters) p.push(`In ${name}, ${h.eaters} people eat on ${DAY_NAMES[pm.day]} so they need at least ${h.eaters} pieces of ${term(i)}; state the pack size in the search_term and raise the quantity.`);
     if (/\bfrozen peas\b|^peas\b/i.test(term(i))) p.push(`Use garden peas 1kg instead of ${term(i)}.`);
   }
+  if (DIET.some(d => d.noMeatWithDairy) && meatWithDairy([name, ...ings.map(term)])) p.push(`${name} has meat and dairy together, which the Kosher style diet doesn't allow. Drop the dairy (cheese, butter, cream, milk) or the meat.`);
   if (/garlic bulb|garlic clove|garlic head/.test(blob)) p.push(`Use the search term garlic, not garlic bulb, in ${name}.`);
   const cb = blob.match(/chicken breast[^"]*/);
   if (cb && !/650g|1kg/.test(cb[0])) p.push(`Chicken breast must say 650g, use chicken breast fillets 650g in ${name}.`);
@@ -264,9 +279,10 @@ function checkMeal(pm) {
   if (burgers.length) {
     const nB = burgers.reduce((s, i) => s + packOf(i, 4) * qty(i), 0);
     const nU = buns.reduce((s, i) => s + packOf(i, 4) * qty(i), 0);
-    if (!buns.length) p.push(`Burger meal ${name} needs burger buns.`);
+    const bunsBreakDiet = allergyHits("burger buns", DIETX).length > 0;   // keto, paleo: bunless burgers are fine
+    if (!buns.length && !bunsBreakDiet) p.push(`Burger meal ${name} needs burger buns.`);
     if (nB < h.eaters) p.push(`${name}: ${h.eaters} people eat on ${DAY_NAMES[pm.day]}, so buy at least ${h.eaters} burgers (state the pack size, e.g. beef burgers 4 pack).`);
-    if (buns.length && nU < Math.min(nB, h.eaters)) p.push(`${name}: buy at least as many buns as burgers eaten (burger buns 4 pack, raise the quantity).`);
+    if (buns.length && !bunsBreakDiet && nU < Math.min(nB, h.eaters)) p.push(`${name}: buy at least as many buns as burgers eaten (burger buns 4 pack, raise the quantity).`);
   }
   if (ings.some(i => /mash/i.test(term(i))) && ings.some(i => /chips|wedges|roast potato|potatoes/i.test(term(i)))) p.push(`Meal ${name} has mash plus another potato side, use only one.`);
   if (ings.filter(i => /mash/i.test(term(i))).reduce((a, i) => a + qty(i), 0) > 1) p.push(`Only 1 mashed potato pack is needed in ${name}.`);

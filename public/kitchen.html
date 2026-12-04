@@ -848,6 +848,25 @@
   .newpic { margin-top: .6rem; }
   .app-ver { text-align: center; font-size: .78rem; color: var(--ink-3); margin: 1.2rem 0 .4rem; }
   .nchart .bar { fill: var(--accent); } .nchart .bar.hi { fill: #d4563f; }
+  /* 0.12.0: diet, spice dial, step pictures */
+  .diet-grid button[aria-pressed=true] { background: #dcefe6; color: #1d6b4f; box-shadow: inset 0 0 0 2px #6fb596; }
+  [data-theme=dark] .diet-grid button[aria-pressed=true] { background: #173a2d; color: #8fd3b2; box-shadow: inset 0 0 0 2px #2f7357; }
+  .wk-diet { font-size: .7rem; font-weight: 750; letter-spacing: .02em; text-transform: none; color: #1d6b4f; background: #dcefe6; border-radius: 999px; padding: .1rem .55rem; margin-left: .4rem; vertical-align: middle; }
+  [data-theme=dark] .wk-diet { background: #173a2d; color: #8fd3b2; }
+  .spice-dial { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; margin: .6rem 0 .3rem; }
+  .spice-dial button { border: 0; font: inherit; font-weight: 650; font-size: .85rem; line-height: 1.15; background: var(--chip); color: var(--ink); border-radius: 12px; padding: .55rem .25rem; min-height: 3.7rem; box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; text-align: center; }
+  .spice-dial .heat { display: flex; gap: 3px; height: 8px; }
+  .spice-dial .heat i { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); }
+  .spice-dial .heat i.on { background: var(--sp); }
+  .spice-dial button[aria-pressed=true] { background: var(--sp-bg); color: var(--sp-ink); box-shadow: inset 0 0 0 2px var(--sp); }
+  [data-theme=dark] .spice-dial button[aria-pressed=true] { background: rgba(255,255,255,.06); color: var(--ink); }
+  .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--accent, #1f6f5c); text-decoration: underline; cursor: pointer; }
+  .step-pic { margin: .9rem 0 0; }
+  .step-pic img { display: block; width: 100%; max-height: 42vh; object-fit: cover; border-radius: 14px; background: var(--chip); }
+  .step-pic figcaption { font-size: .85rem; color: var(--sub, #6b6b6b); margin-top: .35rem; }
+  @media (orientation: landscape) and (min-width: 700px) { .step-pic { margin-top: .6rem; } .step-pic img { max-height: 25vh; } }
+  .cstep .cam { display: inline-flex; width: 1rem; height: 1rem; margin-right: .35rem; vertical-align: -2px; opacity: .7; }
+  .cstep .cam svg { width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -900,7 +919,7 @@
       <div id="hActions" class="qa-grid"></div>
       <article id="hNext" class="card hcard hnext"></article>
     </div>
-    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekNutri" class="week-nutri" hidden></div></article>
+    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekNutri" class="week-nutri" hidden></div></article>
   </section>
 
   <section class="col-right card">
@@ -962,6 +981,18 @@
         <div class="set-row"><span><b>Anything else</b><small>Other foods to keep out completely, separated by commas</small></span><input id="sAllergyOther" class="set-input" autocomplete="off" placeholder="e.g. kiwi, sweetcorn" aria-label="Other foods to keep out"></div>
       </section>
       <section class="set-group">
+        <h3>Diet</h3>
+        <p class="hint">For the whole house: every dinner and its recipe follows the diets you pick. Vegetarian, vegan, pescatarian, halal, kosher style, coeliac, dairy free and low FODMAP also keep snacks and deals in line. <b>Always check labels</b>: the bot reads product names, not ingredient lists.</p>
+        <div id="sDiets" class="allergy-grid diet-grid"></div>
+        <p class="hint" id="dietNote"></p>
+      </section>
+      <section class="set-group">
+        <h3>Spice</h3>
+        <p class="hint">How hot the grown-ups like their dinners. When children are eating, the recipe keeps a mild portion back for them.</p>
+        <div id="sSpice" class="spice-dial" role="radiogroup" aria-label="Spice level"></div>
+        <p class="hint" id="spiceNote"></p>
+      </section>
+      <section class="set-group">
         <h3>Regular nights</h3>
         <p class="hint">Nights nobody cooks every week. You can still change a single week on Week, under next week's dinners.</p>
         <div id="sRegular" class="reg-grid"></div>
@@ -985,6 +1016,7 @@
       <section class="set-group">
         <h3>Dinner pictures</h3>
         <div class="set-row"><span><b>AI picture of each dinner</b><small>Made when a new dinner is planned. A dinner keeps its picture when it comes round again</small></span><label class="sw"><input id="sPics" type="checkbox" aria-label="AI pictures of each dinner"><i></i></label></div>
+        <div class="set-row" id="stepPicRow"><span><b>Pictures of the key steps</b><small>3 or 4 per recipe, shown with those steps in cook mode. About 25 a week, roughly 15p at low quality</small></span><label class="sw"><input id="sStepPics" type="checkbox" aria-label="Pictures of the key steps"><i></i></label></div>
         <div class="set-row" id="picMakerRow"><span><b>Made by</b><small id="picNote"></small></span><select id="sPicProvider" class="set-select" aria-label="Who makes the pictures"></select></div>
         <div class="set-row" id="picQualRow"><span><b>Picture quality</b><small id="picCost"></small></span><select id="sPicQuality" class="set-select" aria-label="Picture quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
         <div class="set-row" id="picModelRow"><span><b>Picture model</b><small id="picModelNote">Leave it as it is unless you want a different one</small></span><input id="sPicModel" class="set-input" autocomplete="off" placeholder="gpt-image-2" aria-label="Picture model"></div>
@@ -1355,6 +1387,10 @@
     var al = d.allergies || [], wa = $('weekAllergy');
     wa.hidden = !al.length; wa.textContent = al.length ? 'No ' + andList(lowerList(al)) : '';
     wa.title = al.length ? 'Planned without these. Always check the labels.' : '';
+    var dl = (d.diets || []).slice(), wd = $('weekDiet');
+    if (d.spice) dl.push(d.spice + (d.spice === 'No spice' ? '' : ' spice'));
+    wd.hidden = !dl.length; wd.textContent = dl.join(' · ');
+    wd.title = dl.length ? 'The house diet and spice level (Settings)' : '';
     var wn = $('weekNutri');
     wn.hidden = !(PHONE && d.nutrition && d.nutrition.adult);
     wn.innerHTML = wn.hidden ? '' : weekNutriHtml(d.nutrition);
@@ -2344,7 +2380,7 @@
     $('cook').hidden = false; document.body.classList.add('cooking');
     $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-wait"><div class="spinner"></div><div>Loading the recipe…</div></div>';
     wireCookHeader();
-    essGet('/api/recipe?date=' + m.date).then(function (j) { cook.data = j; renderCook(); })
+    essGet('/api/recipe?date=' + m.date).then(function (j) { cook.data = j; (j.step_pics || []).forEach(function (x) { var im = new Image(); im.src = x.picture; }); renderCook(); })
       .catch(function () { cookMissing(m); });
   }
   function closeCook() { $('cook').hidden = true; $('cook').innerHTML = ''; document.body.classList.remove('cooking'); cook.go = null; cook.startCur = null; }
@@ -2392,9 +2428,12 @@
     if (r.little_ones) side += '<section><h3>For the little ones</h3><p style="margin:0">' + esc(r.little_ones) + '</p></section>';
     if (r.tips && r.tips.length) side += '<section><h3>Tips</h3><ul class="plain">' + r.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
     var cur = r.steps[cook.step];
-    var main = '<div class="cook-progress"><i style="width:' + Math.round((cook.step + 1) / n * 100) + '%"></i></div><div class="cook-now"><div class="eyebrow">Step ' + (cook.step + 1) + ' of ' + n + (cur.minutes ? ' · ' + cur.minutes + ' min' : '') + '</div><p>' + esc(cur.text) + '</p></div>' +
+    var spics = {}; (j.step_pics || []).forEach(function (x) { spics[x.index] = x; });
+    var sp = spics[cook.step];
+    var main = '<div class="cook-progress"><i style="width:' + Math.round((cook.step + 1) / n * 100) + '%"></i></div><div class="cook-now"><div class="eyebrow">Step ' + (cook.step + 1) + ' of ' + n + (cur.minutes ? ' · ' + cur.minutes + ' min' : '') + '</div><p>' + esc(cur.text) + '</p>' +
+      (sp ? '<figure class="step-pic"><img src="' + esc(sp.picture) + '" alt="' + esc(sp.shows) + '" loading="lazy"><figcaption>' + esc(sp.shows) + '</figcaption></figure>' : '') + '</div>' +
       '<div class="cook-list">' + r.steps.map(function (st, i) {
-        return '<button type="button" class="cstep' + (i === cook.step ? ' cur' : i < cook.step ? ' done' : '') + '" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span>' + esc(st.text) + '</span><span class="tm">' + (st.minutes ? '⏱ ' + st.minutes + ' min' : '') + '</span></button>';
+        return '<button type="button" class="cstep' + (i === cook.step ? ' cur' : i < cook.step ? ' done' : '') + '" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span>' + esc(st.text) + '</span><span class="tm">' + (spics[i] ? '<span class="cam" title="Has a picture">' + icon('camera') + '</span>' : '') + (st.minutes ? '⏱ ' + st.minutes + ' min' : '') + '</span></button>';
       }).join('') + '</div>' +
       '<div class="cook-nav"><button id="cBack" class="btn ghost" type="button"' + (cook.step ? '' : ' disabled') + '>Back</button>' +
       '<span class="pos">' + (cur.minutes ? '<button id="cTimer" class="btn warn" type="button">Start ' + cur.minutes + ' min timer' + (cur.timer ? ': ' + esc(cur.timer) : '') + '</button>' : '') + '</span>' +
@@ -2645,9 +2684,26 @@
     $('sAllergies').innerHTML = ALLERGEN_LIST.map(function (a) { return '<button type="button" data-al="' + a[0] + '" aria-pressed="' + (on.indexOf(a[0]) >= 0) + '">' + a[1] + '</button>'; }).join('');
     if (document.activeElement !== $('sAllergyOther')) $('sAllergyOther').value = s.allergy_other || '';
   }
+  var SPICE_COL = [['#6f9c86', '#e3efe9', '#2c5a46'], ['#d6a536', '#fbf1d6', '#7a5a10'], ['#e0852c', '#fbe5cf', '#8a4a10'], ['#d4502b', '#f9dbd1', '#8f2a12'], ['#b3221b', '#f6d0cc', '#7d1510']];
+  function renderDiet(s) {
+    var list = s.diet_list || [], on = s.diets || [];
+    $('sDiets').innerHTML = list.map(function (d) { return '<button type="button" data-diet="' + esc(d.key) + '" aria-pressed="' + (on.indexOf(d.key) >= 0) + '">' + esc(d.name) + '</button>'; }).join('');
+    var names = list.filter(function (d) { return on.indexOf(d.key) >= 0; }).map(function (d) { return d.name; });
+    $('dietNote').textContent = names.length ? 'From the next plan, every dinner is ' + andList(names) + '. Swap a dinner to change one this week.' : 'No diet chosen: the bot plans as usual.';
+  }
+  function renderSpice(s) {
+    var names = s.spice_list || ['No spice', 'Mild', 'Medium', 'Hot', 'Extra hot'], cur = (typeof s.spice === 'number') ? s.spice : null;
+    $('sSpice').innerHTML = names.map(function (n, i) {
+      var c = SPICE_COL[i] || SPICE_COL[2], dots = '';
+      for (var k = 1; k <= 4; k++) dots += '<i class="' + (k <= i ? 'on' : '') + '"></i>';
+      return '<button type="button" role="radio" data-sp="' + i + '" aria-checked="' + (cur === i) + '" aria-pressed="' + (cur === i) + '" style="--sp:' + c[0] + ';--sp-bg:' + c[1] + ';--sp-ink:' + c[2] + '"><span class="heat">' + dots + '</span>' + esc(n) + '</button>';
+    }).join('');
+    $('spiceNote').innerHTML = cur === null ? 'Not set: the AI picks, usually mild to medium. Tap a level.' : esc(names[cur]) + ' from the next plan and recipe. <button type="button" class="linkish" id="spiceClear">Let the AI pick</button>';
+  }
   function renderPics(s) {
     var pc = aiv.data && aiv.data.pictures, on = s.pictures !== false;
     $('sPics').checked = on;
+    $('stepPicRow').hidden = !on; $('sStepPics').checked = s.step_pictures !== false;
     $('picMakerRow').hidden = !on; $('picModelRow').hidden = !on;
     if (pc && document.activeElement !== $('sPicProvider')) {
       var auto = pc.auto && pc.name ? 'Automatic (' + pc.name + ')' : 'Automatic';
@@ -2666,7 +2722,7 @@
   function renderSettings() {
     var s = state.settings; if (!s) return;
     fillShopNames();
-    renderAllergy(s); renderPics(s);
+    renderAllergy(s); renderPics(s); renderDiet(s); renderSpice(s);
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
     $('sCheckout').checked = s.checkout_reminder !== false;
@@ -2723,6 +2779,20 @@
     saveSetting({ allergies: cur }, i < 0 ? name + ': kept out from the next plan. Swap any dinner that’s flagged this week' : name + ' removed from allergies');
   });
   $('sAllergyOther').addEventListener('change', function () { saveSetting({ allergy_other: this.value.trim() }, this.value.trim() ? 'Kept out from the next plan: ' + this.value.trim() : 'Cleared'); });
+  $('sDiets').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-diet]'); if (!b || !state.settings) return;
+    var k = b.getAttribute('data-diet'), cur = (state.settings.diets || []).slice(), i = cur.indexOf(k), name = b.textContent;
+    if (i >= 0) cur.splice(i, 1); else cur.push(k);
+    b.setAttribute('aria-pressed', String(i < 0));
+    saveSetting({ diets: cur }, i < 0 ? name + ': from the next plan. Swap a dinner to change one this week' : name + ' taken off');
+  });
+  $('spiceNote').addEventListener('click', function (e) { if (e.target.closest('#spiceClear')) saveSetting({ spice: null }, 'Spice: the AI picks'); });
+  $('sSpice').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sp]'); if (!b) return;
+    var v = Number(b.getAttribute('data-sp'));
+    saveSetting({ spice: v }, 'Spice: ' + b.textContent + ' from the next plan');
+  });
+  $('sStepPics').addEventListener('change', function () { saveSetting({ step_pictures: this.checked }, this.checked ? 'Step pictures on: this week’s are being made' : 'No more step pictures'); });
   $('sPics').addEventListener('change', function () { saveSetting({ pictures: this.checked }, this.checked ? 'Dinner pictures on: this week’s are being made' : 'No more dinner pictures'); });
   $('sPicQuality').addEventListener('change', function () { saveSetting({ pic_quality: this.value }, 'Picture quality: ' + this.value + ' (from the next new dinner)'); });
   $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); this.blur(); post('/api/settings', { pic_model: v }).then(function (st) { state.settings = st; toast(v ? 'Picture model: ' + v : 'Picture model back to the usual one'); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });

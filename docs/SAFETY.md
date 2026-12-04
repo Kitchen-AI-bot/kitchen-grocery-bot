@@ -26,7 +26,8 @@ To plan dinners and write recipes, the bot sends the AI company you chose:
 - Recent dinners, ratings and requests, so it doesn't repeat itself.
 - The current Clubcard (or Nectar) deals and the products in your basket.
 - **Cupboard photos,** when you use that feature. Take photos of the cupboard only, with no people, letters or screens in shot.
-- **Your allergy list,** so the plans and recipes leave those foods out.
+- **Your allergy list, diet and spice level,** so the plans and recipes follow them.
+- **For step pictures:** each key step's description and the dinner's name.
 - **For dinner pictures:** each dinner's name and main ingredients go to whichever company makes the pictures (Settings → Dinner pictures). Nothing else is sent.
 
 The bot never sends the AI your Tesco or Sainsbury's sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
@@ -38,6 +39,8 @@ The allergy setting is a **helper, not a guarantee**:
 - **How it works:** it keeps the allergens out of the AI's plans and recipes, rejects anything that slips through, and won't pick products whose names mention them.
 - **What it can't see:** it only reads product names, not the shop's ingredient lists. A product can contain an allergen without saying so in its name (crisps with milk powder, sauces with mustard, "may contain" warnings).
 - **What you must do:** always check the label of everything before it's eaten, as you would with any shop. If an allergy is severe, don't rely on the bot.
+
+The **diet** setting works the same way: it guides the AI and checks product names, but it can't read ingredient lists or certify anything (halal, kosher or gluten free). Check labels as you normally would.
 
 The nutrition figures are estimates from the recipes, for everyday interest. They aren't medical or dietary advice.
 

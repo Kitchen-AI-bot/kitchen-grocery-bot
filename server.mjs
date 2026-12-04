@@ -7,7 +7,7 @@ import {
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
   settings, saveSettings, londonClock, hhmmToMins, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
-  shop, shopCmd, essProduct,
+  shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
@@ -52,6 +52,8 @@ async function afterRecipes() {
       const mp = await run("node", ["mealpics.mjs"]);
       if (mp.code !== 0) console.error("pictures:", (mp.err || mp.out || "").trim().split("\n").at(-1));
       try { buildReceipt(); } catch { /* no week yet */ }
+      const sp = await run("node", ["stepics.mjs"]);                 // pictures of the key steps, after the dinner pictures
+      if (sp.code !== 0) console.error("step pictures:", (sp.err || sp.out || "").trim().split("\n").at(-1));
     } while (picsAgain);
   } finally { picsBusy = false; }
 }
@@ -422,7 +424,16 @@ function recipeFor(date) {
   if (!meal) return [404, { error: `no dinner on ${date}` }];
   const rec = (readJSON(DATA + "recipes.json", { recipes: {} }).recipes || {})[date];
   if (!rec || rec.name !== meal.name) return [404, { error: "no recipe yet", missing: true, date, name: meal.name, can_make: (r.meals || []).some(m => m.date === date) }];
-  return [200, { date, name: meal.name, day: rec.day, people: meal.people, written_at: rec.written_at, recipe: rec.recipe }];
+  return [200, { date, name: meal.name, day: rec.day, people: meal.people, written_at: rec.written_at, recipe: rec.recipe, step_pics: stepPics(meal.name, rec.recipe) }];
+}
+// the key steps' pictures that have been made (stepics.mjs): [{ index, shows, picture }]
+function stepPics(name, recipe) {
+  if (settings().step_pictures === false || settings().pictures === false) return [];
+  const pics = (readJSON(DATA + "step-pics.json", { pics: {} }) || {}).pics || {};
+  return keySteps(recipe).map(k => {
+    const have = pics[stepPicKey(name, recipe.steps[k.index].text)];
+    return have && fs.existsSync(DATA + "step-pics/" + have.file) ? { index: k.index, shows: k.shows, picture: `/step-pics/${have.file}?v=${Date.parse(have.at) || 0}` } : null;
+  }).filter(Boolean);
 }
 let recipeBusy = false;
 async function makeRecipe(date, force) {
@@ -941,7 +952,8 @@ setInterval(() => { checkoutReminder().catch(e => console.error("checkout remind
 // what the Settings page reads (also sent back after every change)
 function settingsView() {
   const c = cfg(), sh = shop();
-  return { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin } };
+  return { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
+    diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name) };
 }
 function settingsUpdate(body) {
   const s = settings(), out = {};
@@ -971,6 +983,15 @@ function settingsUpdate(body) {
   }
   if (body.allergy_other !== undefined) out.allergy_other = String(body.allergy_other || "").replace(/[^\w ,;'-]/g, "").slice(0, 200);
   if (body.pictures !== undefined) out.pictures = !!body.pictures;
+  if (body.step_pictures !== undefined) out.step_pictures = !!body.step_pictures;
+  if (body.diets !== undefined) {
+    if (!Array.isArray(body.diets) || body.diets.some(k => !DIETS[k])) return [400, { error: "unknown diet" }];
+    out.diets = [...new Set(body.diets)].slice(0, 8);
+  }
+  if (body.spice !== undefined) {
+    if (body.spice !== null && !(Number.isInteger(body.spice) && SPICE[body.spice])) return [400, { error: "spice: 0 (none) to 4 (extra hot), or null" }];
+    out.spice = body.spice;
+  }
   if (body.pic_quality !== undefined) { if (!["low", "medium", "high"].includes(body.pic_quality)) return [400, { error: "picture quality: low, medium or high" }]; out.pic_quality = body.pic_quality; }
   if (body.pic_provider !== undefined) { if (body.pic_provider !== "auto" && !PIC_PROVIDERS[body.pic_provider]) return [400, { error: "pictures: auto, openai, gemini, openrouter or local" }]; out.pic_provider = body.pic_provider; }
   if (body.pic_model !== undefined) {                    // remembered per picture company
@@ -994,7 +1015,7 @@ function settingsUpdate(body) {
   if (body.extras_allowance_gbp !== undefined) { const n = Math.round(Number(body.extras_allowance_gbp)); if (!(n >= 0 && n <= 80)) return [400, { error: "snacks budget must be £0-£80" }]; out.extras_allowance_gbp = n; }
   const { updated, ...keep } = s;
   saveSettings({ ...keep, ...out });
-  if (out.pictures === true && s.pictures === false) afterRecipes().catch(() => {});
+  if ((out.pictures === true && s.pictures === false) || (out.step_pictures === true && s.step_pictures === false)) afterRecipes().catch(() => {});
   try { buildReceipt(); } catch { /* no week yet */ }
   return [200, settingsView()];
 }
@@ -1015,6 +1036,11 @@ http.createServer(async (req, res) => {
 
   // ---- open to the home network (kitchen page, Home Assistant sensors) ----
   if (p === "/health") return send(200, { ok: true, version: VERSION, shop: shop().id, running, task: running ? job.task : null });
+  if (req.method === "GET" && /^\/step-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {
+    const file = p.slice(11), type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    try { const b = fs.readFileSync(DATA + "step-pics/" + file); res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }); return res.end(b); }
+    catch { return send(404, { error: "no picture" }); }
+  }
   if (req.method === "GET" && /^\/meal-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {
     const file = p.slice(11), type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
     try { const b = fs.readFileSync(DATA + "meal-pics/" + file); res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }); return res.end(b); }

@@ -1,5 +1,23 @@
 # Changes
 
+## 0.12.0 (December 2026)
+
+### Diet (Settings → Diet)
+
+- 17 diets for the whole house: clean eating, keto, low carb, coeliac (gluten free), vegetarian, vegan, pescatarian, halal, kosher style, dairy free, high protein, low calorie, low fat, low sugar, Mediterranean, paleo and low FODMAP. Pick as many as you need.
+- The planner and the recipes follow each diet's rules. A plan or recipe that breaks them is sent back (meat in a vegetarian week, rice in a keto dinner, pork or wine for halal, meat with dairy for kosher style). Keto, low carb, low calorie, low fat, low sugar and high protein also check each recipe's own nutrition estimate.
+- Products that break the diet aren't picked. Halal meat must say halal. Vegetarian, vegan, pescatarian, halal, kosher style, coeliac, dairy free and low FODMAP also apply to snacks and deals; vegetarian houses get meat-free deals.
+- The week shows the diet next to the allergies.
+
+### Spice (Settings → Spice)
+
+- No spice, Mild, Medium, Hot or Extra hot for the grown-ups. The plan and every recipe follow it (theme nights too), and when children are eating, the recipe keeps a mild portion back for them. Not set means the AI decides, as before.
+
+### Pictures of the key steps
+
+- Each recipe names its 3 or 4 key steps, and an AI picture of each is made in the background by the same company as the dinner pictures. They show with those steps in cook mode, and a camera marks them in the step list.
+- A step keeps its picture while its wording stays the same. About 25 a week, roughly 15p on low quality. Settings → Dinner pictures → **Pictures of the key steps** switches them off.
+
 ## 0.11.0 (December 2026)
 
 ### Sainsbury's (beta)

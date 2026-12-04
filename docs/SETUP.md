@@ -294,7 +294,7 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
 - **Budget:** food, and snacks & drinks.
 - **Shopping checks:** the waste check, drinks a week, and the price watch.
 - **Regular nights:** nights nobody cooks every week (takeaway or out).
-- **Tesco sign-in:** a Saturday check, or **Check now**.
+- **Tesco (or Sainsbury's) sign-in:** a Saturday check, or **Check now**. It also shows which shop is set.
 - **AI (beta):** the **In use now** card shows which AI and model the bot is using, and which one did each job last. Below it, choose the AI company and model. Add the matching key to `.env` first, restart the bot (`docker compose up -d`), then tap **Test**:
   - Google Gemini: `GEMINI_API_KEY`
   - OpenRouter: `OPENROUTER_API_KEY`
@@ -302,6 +302,8 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
 
   A local AI (Ollama or LM Studio) is free but needs a powerful computer, and it plans less reliably. Cupboard photos need a model that can read images.
 - **Allergies:** tap any of the 14 UK allergens, or type others under **Anything else**. They apply to the whole house from the next plan. Any dinner this week that contains one gets a red dot, so swap it. **Always check product labels**: the bot can only go by product names and recipes.
+- **Diet:** pick any of clean eating, keto, low carb, coeliac (gluten free), vegetarian, vegan, pescatarian, halal, kosher style, dairy free, high protein, low calorie, low fat, low sugar, Mediterranean, paleo or low FODMAP. They're for the whole house, from the next plan: every dinner and recipe follows them, and products that break them aren't picked. Vegetarian, vegan, pescatarian, halal, kosher style, coeliac, dairy free and low FODMAP also keep snacks and deals in line. For halal, meat is searched as "halal ..." and anything not labelled halal is left out, so some meat may show as "not found". The bot reads product names, not ingredient lists, so **check labels**.
+- **Spice:** how hot the grown-ups like it, from **No spice** to **Extra hot**. When children are eating, the recipe keeps a mild portion back for them. **Let the AI pick** goes back to no setting.
 - **Dinner pictures:** switch the AI pictures on or off and choose who makes them under **Made by**. **Automatic** uses whichever company you have a key for:
   - **OpenAI** (`OPENAI_API_KEY`): about half a penny a picture on low quality.
   - **Google Gemini** (`GEMINI_API_KEY`): Google's image model.
@@ -309,6 +311,8 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
   - **A local picture server:** free, if you run one with an OpenAI-style images API at the local AI address.
 
   Each dinner keeps its picture when it comes round again, so it's only paid for once.
+
+  **Pictures of the key steps** adds a picture to 3 or 4 steps of each recipe (how browned the mince should be, how thick the sauce is, the finished plate), shown with those steps in cook mode. That's about 25 pictures a week, roughly 15p on low quality. Switch it off on its own if you just want the dinner pictures.
 - **Appearance:** light, dark or auto.
 
 One-off changes for next week (takeaway nights, guests, theme nights, requests and votes) are on **Week**, under next week's dinners.

@@ -7,13 +7,14 @@ import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
   cupboard, inCupboard, shortName, essentials, productImage, settings, applyMixedOffers, allergyList, allergyHits,
-  shop, essProduct,
+  shop, essProduct, dietList, dietCheckers, dietNeedsHits,
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
 
 const c = cfg();
 const SHOP = shop();                       // Tesco or Sainsbury's
 const ALLERGY = allergyList(settings());   // whole household: products naming these are never picked
+const DIET = dietList(), DIETX = dietCheckers(), DIET_STRICT = dietCheckers(settings(), { dinner: false });   // Settings → Diet
 const FILL = process.argv.includes("--fill");
 const planPath = DATA + "plan-latest.json";
 if (!existsSync(planPath)) { console.error("Run planner.mjs first."); process.exit(1); }
@@ -60,8 +61,8 @@ if (!extrasPick || (extrasPick.weekKey !== weekKey && extrasPick.planStamp !== w
   extrasPick = { weekKey, fixed: fixedNow, rotating: pool.slice(0, ex.rotating_count) };
   writeJSON(exPath, extrasPick);
 }
-if (ALLERGY.length) {                      // snacks and drinks too
-  const ok = e => !allergyHits(e.term, ALLERGY).length;
+if (ALLERGY.length || DIET_STRICT.length) {   // snacks and drinks too (and vegetarian, halal and the other strict diets)
+  const ok = e => !allergyHits(e.term, ALLERGY).length && !allergyHits(e.term, DIET_STRICT).length;
   extrasPick = { ...extrasPick, fixed: extrasPick.fixed.filter(ok), rotating: extrasPick.rotating.filter(ok) };
 }
 const rotTerms = new Set(extrasPick.rotating.map(r => r.term));
@@ -85,8 +86,15 @@ catch { process.stderr.write("Favourites unavailable, using search only\n"); }
 const tok = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 const eff = r => effectiveUnit(r.price.actual, clubcardInfo(r.promotions, r.price.actual));
 const brandOK = t => c.prefer_brands && new RegExp((c.brand_terms || []).join("|"), "i").test(t);
+// snacks, drinks and staples only follow the strict diets (vegetarian, halal, coeliac...); dinners follow them all
+const simpleTerm = t => tok(t).filter(w => !/^\d+(\.\d+)?(g|kg|ml|l)?$/.test(w) && !["pack", "each"].includes(w)).join(" ");
+const NOT_DINNER = new Set([...(c.extras ? [...(c.extras.fixed || []), ...(c.extras.rotating_pool || [])].map(e => e.term) : []), ...(c.pinned_staples || []).map(s => s.name)]
+  .flatMap(t => [String(t).toLowerCase().trim(), simpleTerm(String(t))]));
 function bad(title, term) {
   if (ALLERGY.length && allergyHits(title, ALLERGY).length) return true;    // allergies: never, whatever was searched
+  const dinner = !NOT_DINNER.has(String(term).toLowerCase().trim());
+  if (allergyHits(title, dinner ? DIETX : DIET_STRICT).length) return true;  // the house diet
+  if (dinner && dietNeedsHits(title, DIET).length) return true;              // halal: meat must say halal
   const t = title.toLowerCase(), q = term.toLowerCase();
   const rules = [
     [/plant chef|no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/, /no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/],   // meat-free versions only when asked for
@@ -198,6 +206,7 @@ for (const s of c.pinned_staples || []) {
   if (!sku) {
     const terms = [s[SHOP.id + "_search"] || s.search || String(s.name).replace(BRANDS, "").replace(/[,()]/g, " ").replace(/\s+/g, " ").trim(), shortName(s.name)];
     let cands = [];
+    for (const t of terms) { NOT_DINNER.add(t.toLowerCase().trim()); NOT_DINNER.add(simpleTerm(t)); }   // staples follow the strict diets only
     for (const t of [...new Set(terms)]) { if (cands.length) break; process.stderr.write(`Searching (staple): ${t}\n`); try { cands = pickAll(t); } catch { /* next */ } }
     if (!cands.length) { missing.push({ term: s.name, days: [], extra: false, staple: true }); continue; }
     const p = cands[0];

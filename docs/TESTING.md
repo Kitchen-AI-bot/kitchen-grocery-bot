@@ -28,6 +28,9 @@ Tick these off as you go:
 - [ ] **Nutrition:** do the calories and traffic lights on each dinner look sensible? Check the week's totals on Week (phone) or History.
 - [ ] **Allergies:** turn one on (Settings → Allergies) and run a week. Was anything with it planned or bought? Did any product names slip through?
 - [ ] **Dinner pictures:** do they look like the dinner? Try **New picture** on a recipe that looks wrong.
+- [ ] **Step pictures:** in cook mode, do the key-step pictures match what the step says?
+- [ ] **Diet:** if your house follows one, pick it in Settings → Diet and run a week. Did anything slip through in the plan, recipes or basket?
+- [ ] **Spice:** set the spice dial. Were the dinners as hot as you asked, with a mild option for the children?
 - [ ] **Offers:** any multibuys ("Any 3 for £5") used on the receipt? Do the savings match Tesco's?
 - [ ] **AI (beta):** if you have a Gemini or OpenRouter key, or a local AI, try it in Settings → AI. Compare the plans.
 - [ ] **Home Assistant / Echo** (if you set it up): did you get the notifications, the calendar and the speech?

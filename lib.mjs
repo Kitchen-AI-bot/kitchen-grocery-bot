@@ -1,6 +1,7 @@
 // lib.mjs - shared helpers for the grocery bot (v2)
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 export const APP = new URL("./", import.meta.url).pathname;           // /app/
 export const DATA = APP + "data/";
@@ -30,7 +31,8 @@ export const cfg = () => {
 // ---------- kitchen page settings (data/settings.json) ----------
 export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_reminder: true, freezer_time: "19:30", alexa_timers: true, checkout_reminder: true, checkout_time: "20:30", push_start: true, push_delivery: true, push_vote: true, vote_time: "10:00",
   waste_check: true, drinks_per_week: 1, regular_away: {}, signin_check: true, signin_time: "09:30", price_watch: true,
-  allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low" };
+  allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low",
+  diets: [], spice: null, step_pictures: true };
 export function settings() { return { ...SETTING_DEFAULTS, ...(readJSON(DATA + "settings.json", {}) || {}) }; }
 export function saveSettings(s) { writeJSON(DATA + "settings.json", { ...s, updated: new Date().toISOString() }); }
 export const hhmmToMins = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -336,6 +338,102 @@ export function allergyHits(text, list) {
 }
 export const allergyNames = list => list.map(a => a.name);
 
+// ---------- diets (whole household, Settings → Diet) ----------
+// "rule" goes to the AI for the plan and the recipes. "avoid" words break the diet (checked on the plan's
+// ingredients, the recipes and the products picked); "except" words are fine even so, and "free" words make
+// the whole name fine ("Quorn mince", "vegetarian sausages"). "allergens" reuses the
+// allergy word lists (vegan: milk and eggs). "strict" diets apply to snacks and deals too (beliefs and medical
+// needs); the others are about the dinners. "limits" are per adult portion, checked on the recipe's own estimate.
+const MEAT_W = "chicken|beef|steak|mince|pork|bacon|ham|gammon|sausages?|chorizo|salami|pepperoni|lamb|mutton|turkey|duck|venison|meatballs?|burgers?|kievs?|nuggets?|dippers?|goujons?|hot ?dogs?|frankfurters?|pastrami|prosciutto|pancetta|black pudding|liver|oxtail|brisket|veal|gelatine|lard|suet|kebabs?|doner|pulled|ribs";
+const FISH_W = "fish|salmon|cod|haddock|tuna|mackerel|sardines?|anchov(y|ies)|pollock|hake|basa|trout|plaice|sea bass|hoki|kippers?|prawns?|shrimps?|crabs?|lobsters?|mussels?|squid|calamari|scallops?|scampi|fish sauce|worcestershire|oyster sauce";
+const PORK_W = "pork|bacon|ham|gammon|chorizo|salami|pepperoni|prosciutto|pancetta|lard|black pudding|hot ?dogs?|frankfurters?";
+const ALCOHOL_W = "wine|beer|ale|cider|lager|stout|brandy|rum|vodka|whisky|sherry|port|gelatine";
+const SHELL_W = "prawns?|shrimps?|crabs?|lobsters?|mussels?|squid|calamari|scallops?|scampi|clams?|oysters?|oyster sauce|crayfish|langoustines?";
+const GRAIN_W = "bread|breadcrumbs|breaded|batter(ed)?|wraps?|tortillas?|pittas?|naan|buns?|rolls?|baguettes?|pasta|spaghetti|penne|fusilli|lasagne|macaroni|tagliatelle|linguine|noodles?|rice|couscous|bulgur|quinoa|oats|flour|yorkshire puddings?|pastry|pies?|pizzas?|crumpets?|stuffing|crackers";
+const MEAT_FREE = /vegetarian|vegan|meat[ -]?free|plant[ -]?based|quorn|veggie|meatless|no[ -]?(meat|chicken|beef)|(chicken|beef|meat|fish)[ -]free|tofu|jackfruit|soya mince|vegetable (burgers?|sausages?|nuggets?)|bean burgers?/i;
+// meat words that aren't meat: "burger buns", "beef tomatoes", "hot dog rolls"
+const NOT_MEAT = /\b(burger|hot ?dog|hotdog) (buns?|rolls?|relish|sauce)\b|\bbeef ?(steak )?tomato(es)?\b|\bchicken[- ]style\b/i;
+const wordsRe = w => new RegExp(`\\b(${w})(?:s|es)?\\b`, "i");
+export const DIETS = {
+  clean: { name: "Clean eating", rule: "Clean eating: whole, minimally processed food. Fresh meat, fish, eggs, beans, vegetables, wholegrains (brown rice, wholewheat pasta) and potatoes. No ready meals, no processed or breaded meat (nuggets, dippers, kievs, goujons, sausages, ham, bacon), no jar or packet sauces: make sauces from tinned tomatoes, herbs and spices.",
+    avoid: /\b(ready meals?|nuggets?|dippers?|kievs?|goujons?|fish fingers?|sausages?|hot ?dogs?|frankfurters?|ham|bacon|salami|pepperoni|instant|pot noodles?|jar|cook[- ]in sauces?|pasta sauces?|curry sauces?|stir fry sauces?|sweet (and|&) sour sauces?|white bread|frozen pizzas?|potato smiles|alphabites)\b/i },
+  keto: { name: "Keto", rule: "Keto: very low carb, about 20g of carbohydrate or less per adult portion. No bread, wraps, pasta, rice, noodles, potatoes, chips, couscous, sugar, flour, breaded or battered food, sweetcorn, beans, lentils or peas. Build dinners on meat, fish, eggs, cheese, cream, butter, olive oil and low-carb vegetables (broccoli, cauliflower, courgette, spinach, peppers, mushrooms, salad), with cauliflower rice or courgetti instead of rice or pasta.",
+    avoid: wordsRe(`${GRAIN_W}|potato(es)?|chips|wedges|mash|hash browns?|sweet potato(es)?|sugar|honey|sweetcorn|corn|beans|lentils|chickpeas|peas`), except: /cauliflower rice|courgetti|low[ -]?carb|keto|green beans|sugar[ -]?free|no added sugar|mangetout|sugar snap|cauliflower mash|lettuce wraps?|unbreaded/i, limits: { carbs_g: 25 } },
+  lowcarb: { name: "Low carb", rule: "Low carb: about 50g of carbohydrate or less per adult portion. Small portions of rice, pasta or potatoes at most, with plenty of vegetables and protein instead.", limits: { carbs_g: 55 } },
+  coeliac: { name: "Coeliac (gluten free)", strict: true, allergens: ["gluten"], rule: "Coeliac: strictly gluten free. Use only labelled gluten-free pasta, bread, wraps, stock cubes, gravy, sausages, burgers and sauces, and put \"gluten free\" in their search_term. No wheat, barley, rye or ordinary oats. Tamari instead of soy sauce. Cook gluten-free food in clean pans to avoid cross-contamination." },
+  vegetarian: { name: "Vegetarian", strict: true, rule: "Vegetarian: no meat or fish of any kind (no gelatine, fish sauce, Worcestershire sauce, or chicken or beef stock), and no Parmesan or Grana Padano (they're made with animal rennet: use a vegetarian hard cheese). Use eggs, cheese, beans, lentils, chickpeas, tofu, Quorn or other meat-free products, and put \"vegetarian\" or \"meat free\" in their search_term.",
+    avoid: wordsRe(`${MEAT_W}|${FISH_W}|parmesan|parmigiano|grana padano`), except: NOT_MEAT, free: MEAT_FREE },
+  vegan: { name: "Vegan", strict: true, allergens: ["milk", "eggs"], rule: "Vegan: no meat, fish, dairy, eggs or honey. Plant-based protein (beans, lentils, chickpeas, tofu, plant-based mince, vegan sausages), plant milk and vegan cheese. Put \"vegan\" in the search_term of meat-free and dairy-free products.",
+    avoid: wordsRe(`${MEAT_W}|${FISH_W}|honey|parmesan|parmigiano|grana padano`), except: NOT_MEAT, free: MEAT_FREE },
+  pescatarian: { name: "Pescatarian", strict: true, rule: "Pescatarian: no meat. Fish, seafood, eggs and dairy are fine.", avoid: wordsRe(MEAT_W), except: NOT_MEAT, free: MEAT_FREE },
+  halal: { name: "Halal", strict: true, rule: "Halal: no pork or pork products, no alcohol in cooking (no wine, beer or cider) and no gelatine. All meat must be halal: put \"halal\" in every meat search_term (e.g. \"halal chicken breast fillets 650g\").",
+    avoid: wordsRe(`${PORK_W}|${ALCOHOL_W}`), except: NOT_MEAT, free: /pork[ -]free|alcohol[ -]free|meat[ -]free|vegetarian|vegan/i, needs: { re: wordsRe(MEAT_W.replace(/\|gelatine\|lard\|suet/, "")), word: /\bhalal\b/i, what: "halal", except: new RegExp(MEAT_FREE.source + "|" + NOT_MEAT.source + "|stock|gravy|seasoning|flavou?r|crisps|noodles", "i") } },
+  kosher: { name: "Kosher style", strict: true, rule: "Kosher style: no pork and no shellfish, and never meat and dairy in the same dinner (no cheese, butter, cream or milk with meat). Meat should be kosher: check the label.",
+    avoid: wordsRe(`${PORK_W}|${SHELL_W}`), except: NOT_MEAT, free: /pork[ -]free|meat[ -]free|vegetarian|vegan/i, noMeatWithDairy: true },
+  dairyfree: { name: "Dairy free", strict: true, allergens: ["milk"], rule: "Dairy free: no milk, cheese, butter, cream or yoghurt. Dairy-free alternatives are fine (put \"dairy free\" in their search_term)." },
+  highprotein: { name: "High protein", rule: "High protein: at least 35g of protein per adult portion, with a generous portion of lean meat, fish, eggs, Greek yoghurt, beans or lentils.", limits: { protein_min: 35 } },
+  lowcal: { name: "Low calorie", rule: "Low calorie: about 550 kcal or less per adult portion. Lean protein, lots of vegetables, small portions of carbs, little added fat and no creamy or cheesy sauces.", limits: { kcal: 600 } },
+  lowfat: { name: "Low fat", rule: "Low fat: about 15g of fat or less per adult portion. Lean meat, grilling or baking instead of frying, and no creamy or cheesy sauces.", limits: { fat_g: 18 } },
+  lowsugar: { name: "Low sugar", rule: "Low sugar: about 10g of sugar or less per adult portion. No sweet or sugary sauces (sweet chilli, sweet and sour, BBQ, honey or ketchup glazes).", limits: { sugars_g: 12 } },
+  mediterranean: { name: "Mediterranean", rule: "Mediterranean: lots of vegetables, beans, wholegrains, olive oil, fish and chicken; red meat at most once a week; herbs, garlic and lemon for flavour." },
+  paleo: { name: "Paleo", rule: "Paleo: meat, fish, eggs, vegetables, fruit, nuts and sweet potatoes. No grains (bread, pasta, rice, oats), beans, lentils, dairy, refined sugar or processed food.",
+    avoid: wordsRe(`${GRAIN_W}|beans|lentils|chickpeas|peas|sugar|cheese|cheddar|mozzarella|cream|yogh?urt|milk|butter|sausages?|nuggets?|dippers?`), except: /cauliflower rice|courgetti|green beans|coconut (milk|cream|yogh?urt)|almond milk|sweet potato|mangetout|sugar snap|cauliflower mash/i },
+  lowfodmap: { name: "Low FODMAP", strict: true, rule: "Low FODMAP: no onion, garlic, shallots or leeks (garlic-infused oil and the green part of spring onions are fine), no wheat pasta or bread (gluten-free versions are fine), no beans, lentils or chickpeas, no mushrooms, cauliflower or asparagus, and lactose-free dairy only.",
+    avoid: /\b(onions?|shallots?|leeks?|garlic|beans|lentils|chickpeas|mushrooms?|cauliflower|asparagus)\b/i, except: /garlic[- ]infused|spring onion|green beans|gluten free/i },
+};
+export const DIET_KEYS = Object.keys(DIETS);
+export const dietList = (st = settings()) => (st.diets || []).filter(k => DIETS[k]).map(k => ({ key: k, ...DIETS[k] }));
+// the household's diets as word checkers, in the same shape as allergyList() so allergyHits() works on them
+// (the names are the diets' names). dinner: false gives only the strict diets (for snacks and deals).
+export function dietCheckers(st = settings(), { dinner = true } = {}) {
+  const out = [];
+  for (const d of dietList(st)) {
+    if (!dinner && !d.strict) continue;
+    for (const a of d.allergens || []) out.push({ key: `diet:${d.key}:${a}`, name: d.name, re: ALLERGENS[a].re, free: ALLERGENS[a].free, except: ALLERGENS[a].except });
+    if (d.avoid) out.push({ key: `diet:${d.key}`, name: d.name, re: d.avoid, except: d.except, free: d.free });
+  }
+  return out;
+}
+// diets that need a word on some products (halal meat): the diets a text breaks
+export function dietNeedsHits(text, diets) {
+  const t = String(text || ""), out = [];
+  for (const d of diets) if (d.needs && d.needs.re.test(t) && !d.needs.word.test(t) && !(d.needs.except && d.needs.except.test(t))) out.push(d.name);
+  return out;
+}
+// kosher style: no meat and dairy in the same dinner
+const DAIRY_RE = ALLERGENS.milk.re;
+export function meatWithDairy(texts) {
+  const meat = texts.some(t => wordsRe(MEAT_W).test(String(t).replace(new RegExp(NOT_MEAT.source, "gi"), " ")) && !MEAT_FREE.test(t));
+  const dairy = texts.some(t => allergyHits(t, [{ name: "dairy", re: DAIRY_RE, free: ALLERGENS.milk.free, except: ALLERGENS.milk.except }]).length > 0);
+  return meat && dairy;
+}
+// one paragraph for the AI: the diets' rules
+export function dietPrompt(diets) {
+  if (!diets.length) return "";
+  return `HOUSE DIET - every dinner must follow ${diets.length > 1 ? "all of these" : "this"}: ${diets.map(d => d.rule).join(" ")} If the dietary or family notes disagree with the diet, the diet comes first.`;
+}
+// per adult portion limits from the diets, against a recipe's nutrition estimate: the problems found
+export function dietLimitProblems(n, diets) {
+  if (!n) return [];
+  const p = [];
+  for (const d of diets) {
+    const L = d.limits || {};
+    for (const k of ["carbs_g", "kcal", "fat_g", "sugars_g"]) if (L[k] != null && Number(n[k]) > L[k]) p.push(`it has about ${Math.round(n[k])}${k === "kcal" ? " kcal" : "g " + k.replace("_g", "")} per adult portion, but the ${d.name} diet allows about ${L[k]}${k === "kcal" ? " kcal" : "g"}`);
+    if (L.protein_min != null && Number(n.protein_g) < L.protein_min) p.push(`it has only about ${Math.round(n.protein_g)}g protein per adult portion, but the ${d.name} diet needs at least ${L.protein_min}g`);
+  }
+  return p;
+}
+
+// ---------- spice (Settings → Spice: how hot the adults like it; children keep a mild option) ----------
+export const SPICE = [
+  { name: "No spice", rule: "no chilli at all: no fresh or dried chilli, chilli flakes, cayenne, hot sauce or hot curry paste; gentle herbs and mild spices (cumin, paprika, coriander) only" },
+  { name: "Mild", rule: "mild: gentle warmth at most, like a korma or a mild chilli con carne" },
+  { name: "Medium", rule: "medium: a noticeable kick, like a tikka masala or a medium chilli con carne" },
+  { name: "Hot", rule: "hot: properly spicy, like a madras or a hot chilli; fresh chillies, chilli flakes and hot sauce are welcome" },
+  { name: "Extra hot", rule: "extra hot: very spicy, like a vindaloo or jerk with scotch bonnet; plenty of fresh chilli and hot sauce" },
+];
+export const spiceLevel = (st = settings()) => (Number.isInteger(st.spice) && SPICE[st.spice] ? st.spice : null);
+
 // ---------- nutrition ----------
 // UK reference intakes for an adult per day (energy, fat, saturates, carbs, sugars, protein, salt) + fibre (SACN 30g)
 export const RI = { kcal: 2000, fat_g: 70, saturates_g: 20, carbs_g: 260, sugars_g: 90, protein_g: 50, salt_g: 6, fibre_g: 30 };
@@ -353,6 +451,16 @@ export function trafficLights(n) {
 }
 // file name for a dinner's AI picture: the same dinner always reuses its picture
 export const mealPicKey = name => String(name || "dinner").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "dinner";
+// the 3 or 4 steps of a recipe that get a picture: the ones the recipe named, or (older recipes) a spread of them
+export function keySteps(rec) {
+  const steps = (rec && rec.steps) || [], n = steps.length;
+  if (!n) return [];
+  let ks = (rec.key_steps || []).filter(k => Number.isInteger(k.step) && k.step >= 1 && k.step <= n).map(k => ({ index: k.step - 1, shows: String(k.shows || steps[k.step - 1].text) }));
+  if (!ks.length) ks = [...new Set([Math.floor(n / 3), Math.floor((2 * n) / 3), n - 1])].map(i => ({ index: i, shows: String(steps[i].text) }));
+  return ks.slice(0, 4);
+}
+// file name for a step's picture: the dinner plus the step's wording (a rewritten step gets a new picture)
+export const stepPicKey = (mealName, stepText) => `${mealPicKey(mealName).slice(0, 60)}-s${createHash("sha1").update(String(stepText)).digest("hex").slice(0, 10)}`;
 export const NUTRI_KEYS = ["kcal", "protein_g", "carbs_g", "sugars_g", "fat_g", "saturates_g", "fibre_g", "salt_g"];
 export function tidyNutrition(n) {
   if (!n || typeof n !== "object") return null;
