@@ -1,5 +1,45 @@
 # Changes
 
+## 0.10.1 (December 2026)
+
+- Offers now match Tesco's real wording:
+  - tiered multibuys such as "2 for £3.25 or 3 for £4.50" pick the cheapest mix
+  - "£1.75 Save 25% Clubcard Price" style prices count (they were missed before)
+  - mix-and-match offers across different products ("Any 2 for £2 - Selected Drinks 2 Litre") are matched on their wording, because Tesco's offers have no id
+- Allergens in plural product names (e.g. "Mini Cheddars") are caught.
+
+## 0.10.0 (December 2026)
+
+### Dinner pictures
+
+- An AI picture of every dinner (OpenAI image model, `gpt-image-2` by default). It shows behind tonight's card, on the week list, in the recipe, and in Home Assistant.
+- A dinner keeps its picture when it comes round again. **New picture** on a recipe makes another one.
+- Settings → Dinner pictures: on or off, quality (low is about half a penny a picture) and model.
+
+### Nutrition
+
+- Every recipe has nutrition for one adult portion: calories, protein, carbs, sugars, fat, saturates, fibre and salt. These are estimates from the recipe.
+- Front-of-pack traffic lights (fat, saturates, sugar, salt), using the Food Standards Agency thresholds.
+- The week's dinners per adult and per child, against the UK reference intakes, on Week (phone) and History, plus a chart over the weeks.
+- Recipes written before this update get their nutrition filled in automatically.
+
+### Allergies
+
+- Settings → Allergies: the 14 UK allergens plus your own words, for the whole house.
+- The planner and recipe writer must leave them out, and are made to try again if one slips through. Products, deals and snacks whose names mention them are never picked.
+- Dinners that contain one get a red dot and a "swap it" warning. Basket items that name one get a "check label" tag. Recipes list their allergens and the labels worth checking.
+
+### More Tesco offers
+
+- Multibuys and other offers are now used, not just Clubcard Prices: "Any 3 for £5", "3 for 2", "Buy 1 get 1 free", including mix-and-match across different products.
+- "Offer savings" replaces "Clubcard savings".
+
+### Also
+
+- The version number shows at the bottom of the app and the kitchen screen.
+- Home Assistant: a nutrition sensor, the dinner picture on `sensor.tea_tonight`, the picture in the 4pm notification, and a dashboard card (`home-assistant/dashboard-card.yaml`).
+- Settings → AI's **In use now** card also shows the last nutrition and picture jobs.
+
 ## 0.9.1 (December 2026)
 
 - Ready for a public repository:

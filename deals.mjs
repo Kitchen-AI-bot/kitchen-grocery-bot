@@ -2,7 +2,7 @@
 // Usage: node deals.mjs            (uses a cached list if it is less than 20 hours old)
 //        node deals.mjs --fresh    (always searches again)
 // Writes data/deals-latest.json. Never touches the basket.
-import { basketeer, readJSON, writeJSON, DATA, cfg, clubcardInfo, effectiveUnit, r2 } from "./lib.mjs";
+import { basketeer, readJSON, writeJSON, DATA, cfg, clubcardInfo, effectiveUnit, r2, settings, allergyList, allergyHits } from "./lib.mjs";
 
 const c = cfg();
 const path = DATA + "deals-latest.json";
@@ -22,7 +22,8 @@ const MEATFREE = /plant chef|no-chicken|meat free|meat-free|vegan|vegetarian|quo
 const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const dis = (c.dislikes || []).map(d => String(d).toLowerCase().trim().replace(/s$/, "")).filter(d => d && !d.includes(" "));
 const DISLIKED = dis.length ? new RegExp("\\b(" + dis.map(esc).join("|") + ")s?\\b", "i") : null;
-const skip = (title, term) => (MEATFREE.test(title) && !MEATFREE.test(term)) || (DISLIKED && DISLIKED.test(title) && !DISLIKED.test(term));
+const ALLERGY = allergyList(settings());
+const skip = (title, term) => (MEATFREE.test(title) && !MEATFREE.test(term)) || (DISLIKED && DISLIKED.test(title) && !DISLIKED.test(term)) || allergyHits(title, ALLERGY).length > 0;
 
 const deals = [];
 const seen = new Set();
@@ -31,7 +32,7 @@ for (const term of TERMS) {
   try { results = basketeer("search", term, "--limit", "12").results || []; } catch (e) { console.error(`  search failed: ${term}`); continue; }
   const found = results
     .filter(r => r.available && !skip(r.title, term) && !seen.has(r.sku))
-    .map(r => ({ r, cc: clubcardInfo(r.promotions) }))
+    .map(r => ({ r, cc: clubcardInfo(r.promotions, r.price.actual) }))
     .filter(x => x.cc && effectiveUnit(x.r.price.actual, x.cc) < x.r.price.actual - 0.01)
     .map(x => ({
       term, sku: x.r.sku, title: x.r.title, shelf: x.r.price.actual, deal: x.cc.text,

@@ -6,10 +6,11 @@ import {
   cfg, readJSON, writeJSON, DATA, APP, DAYS, DAY_NAMES, londonToday, dayForDate, addDays, ratings, cupboard, shortName, r2,
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
   settings, saveSettings, londonClock, hhmmToMins, wishlist, saveWishlist, ratingLists,
-  awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES,
+  awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
 } from "./lib.mjs";
+import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
-import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI } from "./ai.mjs";
+import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
 import { vapidKeys, addSubscription, removeSubscription, hasSubscriptions, subscriptions, sendPush } from "./push.mjs";
@@ -34,6 +35,25 @@ function run(cmd, args) {
     p.on("close", code => resolve({ code, out, err }));
   });
 }
+// nutrition for older recipes, then the AI pictures, in the background (a few seconds each; never holds up a run)
+let picsBusy = false, picsAgain = false;
+async function afterRecipes() {
+  if (picsBusy) { picsAgain = true; return; }
+  picsBusy = true;
+  try {
+    do {
+      picsAgain = false;
+      const n = await run("node", ["nutrition.mjs"]);
+      if (n.code !== 0) console.error("nutrition:", (n.err || n.out || "").trim().split("\n").at(-1));
+      try { buildReceipt(); } catch { /* no week yet */ }
+      const mp = await run("node", ["mealpics.mjs"]);
+      if (mp.code !== 0) console.error("pictures:", (mp.err || mp.out || "").trim().split("\n").at(-1));
+      try { buildReceipt(); } catch { /* no week yet */ }
+    } while (picsAgain);
+  } finally { picsBusy = false; }
+}
+setTimeout(() => { afterRecipes().catch(e => console.error("after recipes:", e.message)); }, 20000);   // after an update: fill in this week
+
 async function notify(payload) {
   last = { ...payload, at: new Date().toISOString() };
   console.log("RESULT", JSON.stringify(last).slice(0, 500));
@@ -152,6 +172,7 @@ async function weekly() {
     if (im.code !== 0) console.error("images:", reason(im));
     try { buildReceipt(); } catch { /* keep the receipt we have */ }
     endJob(true, `week of ${r.week_start} ready, £${r.totals.total.toFixed(2)}`);
+    afterRecipes().catch(e => console.error("after recipes:", e.message));
   } catch (e) {
     endJob(false, String(e).slice(0, 200));
     await notify({ status: "error", step: "server", detail: String(e).slice(0, 500) });
@@ -184,6 +205,7 @@ async function swapMeal(day) {
     if (im.code !== 0) console.error("images:", reason(im));
     try { buildReceipt(); } catch { /* keep the receipt we have */ }
     endJob(true, `${DAY_NAMES[day]}: ${before} → ${after}`);
+    afterRecipes().catch(e => console.error("after recipes:", e.message));
   } catch (e) { endJob(false, String(e).slice(0, 200)); }
 }
 
@@ -408,6 +430,7 @@ async function makeRecipe(date, force) {
     const rc = await run("node", ["recipes.mjs", "--date", date]);
     if (rc.code !== 0) return [502, { error: "couldn't write the recipe: " + reason(rc).split("\n").at(-1) }];
     try { buildReceipt(); } catch { /* fine */ }
+    afterRecipes().catch(() => {});
     return recipeFor(date);
   } finally { recipeBusy = false; }
 }
@@ -607,6 +630,7 @@ async function subsFollowUp() {
     if (rc.code !== 0) console.error("substitution recipe:", reason(rc));
   }
   try { buildReceipt(); } catch { /* keep */ }
+  afterRecipes().catch(() => {});
   const list = [...affected.values()];
   await phoneNotify({ title: "Tesco swapped something: recipe updated", body: list.map(a => `${DAY_NAMES[a.day]}'s ${a.meal}: ${a.swaps.join(", ")}`).join(". ") + ". The recipe now uses what's arriving.", url: "/kitchen?app=1", tag: "subs-" + o.week_start });
 }
@@ -808,6 +832,7 @@ async function moveMeal(fromDate, toDate) {
   (async () => {                   // portions: rewrite both recipes for who's eating on their new day (not fatal)
     for (const d of [A, B]) { const rc = await run("node", ["recipes.mjs", "--day", d]); if (rc.code !== 0) console.error("recipe:", reason(rc)); }
     try { buildReceipt(); } catch { /* keep */ }
+    afterRecipes().catch(() => {});
   })();
   return [200, { ok: true, moved: [{ name: ma.name, to: toDate }, { name: mb.name, to: fromDate }] }];
 }
@@ -930,6 +955,14 @@ function settingsUpdate(body) {
     if (u && !/^https?:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(u)) return [400, { error: "local AI address should look like http://192.168.1.30:11434/v1" }];
     out.ai_local_url = u;
   }
+  if (body.allergies !== undefined) {
+    if (!Array.isArray(body.allergies) || body.allergies.some(k => !ALLERGENS[k])) return [400, { error: "unknown allergen" }];
+    out.allergies = [...new Set(body.allergies)];
+  }
+  if (body.allergy_other !== undefined) out.allergy_other = String(body.allergy_other || "").replace(/[^\w ,;'-]/g, "").slice(0, 200);
+  if (body.pictures !== undefined) out.pictures = !!body.pictures;
+  if (body.pic_quality !== undefined) { if (!["low", "medium", "high"].includes(body.pic_quality)) return [400, { error: "picture quality: low, medium or high" }]; out.pic_quality = body.pic_quality; }
+  if (body.pic_model !== undefined) { const m = String(body.pic_model || "").trim(); if (!/^[\w.:/@+-]{1,60}$/.test(m)) return [400, { error: "that doesn't look like a model name" }]; out.pic_model = m; }
   if (body.drinks_per_week !== undefined) { const n = Math.round(Number(body.drinks_per_week)); if (!(n >= 0 && n <= 6)) return [400, { error: "drinks a week must be 0 to 6" }]; out.drinks_per_week = n; }
   if (body.regular_away !== undefined) {
     if (!body.regular_away || typeof body.regular_away !== "object") return [400, { error: "regular nights must be a list of days" }];
@@ -944,6 +977,7 @@ function settingsUpdate(body) {
   if (body.extras_allowance_gbp !== undefined) { const n = Math.round(Number(body.extras_allowance_gbp)); if (!(n >= 0 && n <= 80)) return [400, { error: "snacks budget must be £0-£80" }]; out.extras_allowance_gbp = n; }
   const { updated, ...keep } = s;
   saveSettings({ ...keep, ...out });
+  if (out.pictures === true && s.pictures === false) afterRecipes().catch(() => {});
   try { buildReceipt(); } catch { /* no week yet */ }
   const c = cfg();
   return [200, { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp }];
@@ -964,7 +998,12 @@ http.createServer(async (req, res) => {
   const lan = PRIVATE.test(req.socket.remoteAddress || "");
 
   // ---- open to the home network (kitchen page, Home Assistant sensors) ----
-  if (p === "/health") return send(200, { ok: true, running, task: running ? job.task : null });
+  if (p === "/health") return send(200, { ok: true, version: VERSION, running, task: running ? job.task : null });
+  if (req.method === "GET" && /^\/meal-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {
+    const file = p.slice(11), type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    try { const b = fs.readFileSync(DATA + "meal-pics/" + file); res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }); return res.end(b); }
+    catch { return send(404, { error: "no picture" }); }
+  }
   if (p === "/api/version") {               // the kitchen page reloads itself when this changes (after an update)
     let page = 0; try { page = Math.round(fs.statSync(APP + "public/kitchen.html").mtimeMs); } catch { /* missing */ }
     return send(200, { page });
@@ -1006,7 +1045,9 @@ http.createServer(async (req, res) => {
   if (req.method === "GET" && p === "/api/away") return send(200, awayView());
   if (req.method === "GET" && p === "/api/ai") {           // never sends the keys themselves
     const ai = aiConfig(), st = settings();
+    const pc = picConfig(st);
     return send(200, { beta: true, provider: ai.id, name: ai.name, model: ai.model, local_url: st.ai_local_url || "", problem: aiReady(), usage: aiUsage(),
+      pictures: { on: pc.on, model: pc.model, quality: pc.quality, key_set: !!pc.key, busy: picsBusy },
       providers: Object.entries(AI_PROVIDERS).map(([id, x]) => ({ id, name: x.name, key_env: x.keyEnv, key_set: x.keyEnv ? !!process.env[x.keyEnv] : true, keys_url: x.keysUrl, default_model: x.model, model: (st.ai_models || {})[id] || (id === "openai" ? cfg().openai_model : "") || x.model })) });
   }
   if (req.method === "GET" && p === "/api/ai/models") {
@@ -1025,6 +1066,22 @@ http.createServer(async (req, res) => {
   if (req.method === "GET" && /^\/photos\/\d{4}-\d{2}-\d{2}\.jpg$/.test(p)) {
     try { const b = fs.readFileSync(DATA + "photos/" + p.slice(8)); res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" }); return res.end(b); }
     catch { return send(404, { error: "no photo" }); }
+  }
+  if (req.method === "POST" && p === "/api/meal-pic/redo") {       // "New picture" on a dinner
+    if (!lan) return send(403, { error: "home network only" });
+    const body = await readBody(req);
+    const r = readJSON(DATA + "receipt-latest.json");
+    const m = r && (r.meals || []).find(x => x.date === String(body.date || ""));
+    if (!m || m.away) return send(400, { error: "that dinner isn't in this week's plan" });
+    if (!picConfig().key) return send(400, { error: "pictures need an OpenAI key in the bot's .env file" });
+    if (picsBusy) return send(409, { error: "already making pictures, try again in a minute" });
+    picsBusy = true;
+    const mp = await run("node", ["mealpics.mjs", "--redo", m.name]);
+    picsBusy = false;
+    try { buildReceipt(); } catch { /* keep */ }
+    if (mp.code !== 0) return send(502, { error: "couldn't make a picture: " + (mp.err || mp.out || "").trim().split("\n").at(-1).slice(0, 200) });
+    const out = readJSON(DATA + "receipt-latest.json");
+    return send(200, { ok: true, picture: ((out.meals || []).find(x => x.date === m.date) || {}).picture || null });
   }
   if (req.method === "POST" && p === "/api/ai/test") {
     if (!lan) return send(403, { error: "home network only" });

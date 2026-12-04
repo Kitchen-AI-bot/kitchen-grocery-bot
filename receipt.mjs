@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
   r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES,
+  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey,
 } from "./lib.mjs";
+import { VERSION } from "./version.mjs";
 
 export function buildReceipt() {
   const c = cfg();
@@ -18,6 +20,8 @@ export function buildReceipt() {
   const recipes = readJSON(DATA + "recipes.json", { recipes: {} }).recipes || {};
   const pics = readJSON(DATA + "images.json", { images: {} }).images || {};     // filled by images.mjs
   const photos = readJSON(DATA + "photos.json", { photos: {} }).photos || {};   // photos of the cooked dinner
+  const mealPics = readJSON(DATA + "meal-pics.json", { pics: {} }).pics || {};   // AI pictures of each dinner (mealpics.mjs)
+  const ALLERGY = allergyList(settings());
   const weekStart = plan.week_start || preview.week_start;
   const mode = c.fill_mode === "list" ? "list" : "basket";
   const thisOrder = order && order.week_start === weekStart ? order : null;
@@ -42,6 +46,8 @@ export function buildReceipt() {
       picked_instead_of: l.fill_status === "substituted" ? l.wanted : undefined,
       fav: !!l.fav, link: productLink(sku), estimated: l.staple && !l.real_price ? true : undefined,
       image: l.image || pics[sku] || null,
+      allergy: ALLERGY.length && allergyHits(l.title, ALLERGY).length ? allergyHits(l.title, ALLERGY) : undefined,
+      offer: l.mixed_offer || undefined,
     };
   };
   const items = [
@@ -84,10 +90,36 @@ export function buildReceipt() {
       has_recipe: !!(recipes[date] && recipes[date].name === m.name),
       ...timing(m, date),
       photo: photos[date] ? `/photos/${date}.jpg?v=${Date.parse(photos[date].at) || 0}` : null,
+      picture: !m.away && mealPics[mealPicKey(m.name)] ? `/meal-pics/${mealPics[mealPicKey(m.name)].file}?v=${Date.parse(mealPics[mealPicKey(m.name)].at) || 0}` : null,
+      hc: { adults: h.adults, kids: h.kids, toddlers: h.toddlers },
+      nutrition: rec && rec.recipe && rec.recipe.nutrition ? rec.recipe.nutrition : null,
+      lights: rec && rec.recipe && rec.recipe.nutrition ? trafficLights(rec.recipe.nutrition) : null,
+      contains: rec && rec.recipe && rec.recipe.allergens ? rec.recipe.allergens.map(k => ALLERGENS[k] ? ALLERGENS[k].name : k) : null,
+      allergy_warning: rec && rec.recipe && ALLERGY.length ? (() => {
+        const hit = new Set();
+        for (const a of ALLERGY) if ((rec.recipe.allergens || []).includes(a.key)) hit.add(a.name);
+        for (const i of rec.recipe.ingredients || []) for (const n of allergyHits(i.item, ALLERGY)) hit.add(n);
+        return hit.size ? [...hit] : null;
+      })() : null,
+      label_checks: rec && rec.recipe && (rec.recipe.label_checks || []).length ? rec.recipe.label_checks : null,
     };
   });
 
   meals.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));   // always Monday to Sunday
+  // this week's dinners, per person: an adult eats a full portion, a child about three quarters
+  const cookedN = meals.filter(m => !m.away);
+  const withN = cookedN.filter(m => m.nutrition);
+  const sumN = (list, f) => Object.fromEntries(NUTRI_KEYS.map(k => [k, Math.round(list.reduce((t, m) => t + (m.nutrition[k] || 0) * f, 0) * 10) / 10]));
+  const adultMeals = withN.filter(m => m.hc.adults > 0), childMeals = withN.filter(m => m.hc.kids > 0);
+  const adultWeek = adultMeals.length ? sumN(adultMeals, 1) : null;
+  const nutrition = withN.length ? {
+    dinners: withN.length, cooked: cookedN.length, adult_dinners: adultMeals.length, child_dinners: childMeals.length,
+    adult: adultWeek, child: childMeals.length ? sumN(childMeals, 0.75) : null,
+    adult_avg: adultMeals.length ? Object.fromEntries(NUTRI_KEYS.map(k => [k, Math.round((adultWeek[k] / adultMeals.length) * 10) / 10])) : null,
+    ri_week: Object.fromEntries(NUTRI_KEYS.map(k => [k, RI[k] * 7])),
+    adult_pct: adultWeek ? Object.fromEntries(NUTRI_KEYS.map(k => [k, Math.round((adultWeek[k] / (RI[k] * 7)) * 100)])) : null,
+    high: Object.fromEntries(["fat_g", "saturates_g", "sugars_g", "salt_g"].map(k => [k, withN.filter(m => m.lights && m.lights[k] === "high").length])),
+  } : null;
   const counted = items.filter(i => i.status !== "not_added");
   const t = preview.totals;
   const previous_meals = prev && prev.week_start && prev.week_start !== weekStart ? prev.meals : (prev && prev.previous_meals) || [];
@@ -99,13 +131,15 @@ export function buildReceipt() {
     totals: {
       dinners: t.dinners, staples: t.staples, food: t.food, extras: t.extras, essentials: t.essentials || 0,
       budgeted: t.budgeted != null ? t.budgeted : t.total, total: t.total,
-      subtotal: t.shelf, clubcard_savings: t.savings,
+      subtotal: t.shelf, clubcard_savings: t.savings, offer_savings: t.savings,
       item_count: counted.reduce((s, i) => s + i.qty, 0), line_count: counted.length,
       guide_price: basket && basket.at && Date.parse(basket.at) >= Date.parse(preview.generated_at) - 6 * 3600e3 ? basket.guidePrice : null,
       over_budget_by: preview.overBy > 0.005 ? preview.overBy : 0,
       waste_saved: t.waste_saved || 0,
     },
-    meals, previous_meals, items,
+    app_version: VERSION,
+    meals, previous_meals, items, nutrition,
+    allergies: ALLERGY.map(a => a.name),
     settings: { tea_time: st.tea_time, start_nudge: st.start_nudge, freezer_reminder: st.freezer_reminder, freezer_time: st.freezer_time, alexa_timers: st.alexa_timers },
     missing: preview.missing || [],
     location: c.home_location && Number.isFinite(Number(c.home_location.lat)) ? { lat: Number(c.home_location.lat), lng: Number(c.home_location.lng) } : null,   // for the Auto theme's sunset
@@ -125,7 +159,8 @@ export function buildReceipt() {
     const sp = readJSON(DATA + "spend.json", { weeks: {} });
     const charged = thisOrder && thisOrder.total != null ? thisOrder.total : null;
     sp.weeks[weekStart] = { total: charged ?? receipt.totals.total, food: receipt.totals.food, extras: receipt.totals.extras, essentials: receipt.totals.essentials,
-      savings: receipt.totals.clubcard_savings || 0, waste_saved: receipt.totals.waste_saved || 0, budget: (preview.budget && preview.budget.food != null) ? r2(preview.budget.food + (preview.budget.extras || 0)) : null, status };
+      savings: receipt.totals.clubcard_savings || 0, waste_saved: receipt.totals.waste_saved || 0, budget: (preview.budget && preview.budget.food != null) ? r2(preview.budget.food + (preview.budget.extras || 0)) : null, status,
+      nutrition: nutrition && nutrition.adult_avg ? { ...nutrition.adult_avg, dinners: nutrition.adult_dinners } : (sp.weeks[weekStart] && sp.weeks[weekStart].nutrition) || null };
     const keys = Object.keys(sp.weeks).sort(); for (const k of keys.slice(0, -52)) delete sp.weeks[k];
     writeJSON(DATA + "spend.json", sp);
   }

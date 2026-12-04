@@ -105,6 +105,27 @@ The order checks (Sunday evening and on delivery day) are inside `grocery_kitche
 - **Developer tools → Actions:** run `script.kitchen_tea_tonight`. The Echo should speak.
 - **Run the weekly shop** (setup guide, step 7). You should get "Tesco basket ready" on your phone.
 
+## Dashboard card (optional)
+
+`home-assistant/dashboard-card.yaml` shows:
+
+- tonight's dinner with its picture
+- the dinner's calories and traffic lights
+- any allergy warning
+- the week's shop, offer savings and dinners per adult
+
+To add it:
+
+1. Open a dashboard and click the pencil (Edit).
+2. Click **+ Add card**, scroll down to **Manual**, and paste the file's lines.
+3. Click **Save**.
+
+The package also gives you these:
+
+- **`sensor.grocery_nutrition`:** the week's dinners in kcal per adult. Its attributes have the full breakdown.
+- **`sensor.tea_tonight`:** now has the dinner's picture plus `kcal`, `lights`, `contains` and `allergy_warning` attributes.
+- **The 4pm "Tea tonight" notification:** now includes the picture. The picture link points at the bot, so it only loads when your phone can reach the bot (at home, or over a VPN).
+
 ## Voice phrases (experimental)
 
 "Alexa, start cooking", "Alexa, next step" and similar need **Home Assistant Cloud**:

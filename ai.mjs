@@ -124,3 +124,44 @@ export async function testAI() {
   const out = await chatJSON({ system: "You are a test.", user: 'Reply with ok true and the name of one classic British family dinner in "dinner".', schema, timeoutMs: 60000, job: "test" });
   return { ok: out.ok !== false, provider: ai.name, model: ai.model, ms: Date.now() - t0, sample: String(out.dinner || "").slice(0, 60) };
 }
+
+// ---------- pictures of each dinner (Settings > Pictures) ----------
+// Always OpenAI's image API (OPENAI_API_KEY), whichever company plans the dinners.
+export function picConfig(st = settings()) {
+  const base = String(process.env.OPENAI_BASE_URL || AI_PROVIDERS.openai.base).replace(/\/+$/, "");
+  return { on: st.pictures !== false, model: st.pic_model || "gpt-image-2", quality: st.pic_quality || "low", base, key: process.env.OPENAI_API_KEY || "", name: "OpenAI" };
+}
+export async function makeImage(prompt, { timeoutMs = 120000 } = {}) {
+  const pc = picConfig(), t0 = Date.now();
+  const ai = { id: "openai", name: "OpenAI", model: pc.model };
+  if (!pc.key) throw new Error("Pictures need an OpenAI key: add OPENAI_API_KEY to the bot's .env file and restart it.");
+  // newest models first take jpeg + compression (small files for the Echo); older ones don't, so drop extras on a 400
+  const tries = [
+    { output_format: "jpeg", output_compression: 80, quality: pc.quality },
+    { quality: pc.quality },
+    {},
+  ];
+  let lastErr = null;
+  try {
+    for (const extra of tries) {
+      const body = { model: pc.model, prompt, n: 1, size: "1024x1024", ...extra };
+      const r = await fetch(`${pc.base}/images/generations`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${pc.key}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+      if (!r.ok) {
+        const t = (await r.text()).slice(0, 300);
+        lastErr = new Error(`OpenAI pictures ${r.status}: ${t}`);
+        if (r.status === 400 && /output_format|output_compression|quality|unknown|unsupported|not supported|invalid/i.test(t)) continue;
+        throw lastErr;
+      }
+      const j = await r.json();
+      const d = (j.data || [])[0] || {};
+      let buf = null;
+      if (d.b64_json) buf = Buffer.from(d.b64_json, "base64");
+      else if (d.url) { const im = await fetch(d.url, { signal: AbortSignal.timeout(60000) }); if (im.ok) buf = Buffer.from(await im.arrayBuffer()); }
+      if (!buf || buf.length < 100) { lastErr = new Error("OpenAI sent no picture"); break; }
+      const type = buf[0] === 0xff && buf[1] === 0xd8 ? "jpg" : buf[0] === 0x89 && buf[1] === 0x50 ? "png" : buf.slice(8, 12).toString() === "WEBP" ? "webp" : "jpg";
+      noteUse(ai, "picture", true, Date.now() - t0);
+      return { buf, type, model: pc.model };
+    }
+    throw lastErr || new Error("no picture");
+  } catch (e) { noteUse(ai, "picture", false, Date.now() - t0, e.message); throw e; }
+}

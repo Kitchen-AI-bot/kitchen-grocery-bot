@@ -25,6 +25,10 @@ Tick these off as you go:
 - [ ] **Waste check:** did it remove anything? Was it right to? (**Put it back** undoes it.)
 - [ ] **Price watch:** anything useful in More → Price watch?
 - [ ] **Votes and requests:** did the family's requests show up in the next plan?
+- [ ] **Nutrition:** do the calories and traffic lights on each dinner look sensible? Check the week's totals on Week (phone) or History.
+- [ ] **Allergies:** turn one on (Settings → Allergies) and run a week. Was anything with it planned or bought? Did any product names slip through?
+- [ ] **Dinner pictures:** do they look like the dinner? Try **New picture** on a recipe that looks wrong.
+- [ ] **Offers:** any multibuys ("Any 3 for £5") used on the receipt? Do the savings match Tesco's?
 - [ ] **AI (beta):** if you have a Gemini or OpenRouter key, or a local AI, try it in Settings → AI. Compare the plans.
 - [ ] **Home Assistant / Echo** (if you set it up): did you get the notifications, the calendar and the speech?
 

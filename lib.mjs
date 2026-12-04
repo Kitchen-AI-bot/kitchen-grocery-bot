@@ -29,7 +29,8 @@ export const cfg = () => {
 
 // ---------- kitchen page settings (data/settings.json) ----------
 export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_reminder: true, freezer_time: "19:30", alexa_timers: true, checkout_reminder: true, checkout_time: "20:30", push_start: true, push_delivery: true, push_vote: true, vote_time: "10:00",
-  waste_check: true, drinks_per_week: 1, regular_away: {}, signin_check: true, signin_time: "09:30", price_watch: true };
+  waste_check: true, drinks_per_week: 1, regular_away: {}, signin_check: true, signin_time: "09:30", price_watch: true,
+  allergies: [], allergy_other: "", pictures: true, pic_model: "gpt-image-2", pic_quality: "low" };
 export function settings() { return { ...SETTING_DEFAULTS, ...(readJSON(DATA + "settings.json", {}) || {}) }; }
 export function saveSettings(s) { writeJSON(DATA + "settings.json", { ...s, updated: new Date().toISOString() }); }
 export const hhmmToMins = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -155,32 +156,183 @@ export function headcount(c, day) {
 
 // ---------- prices ----------
 // Tesco promotion descriptions look like "£2.50 Clubcard Price" or "Any 2 for £5 Clubcard Price".
-export function clubcardInfo(promotions) {
-  const p = (promotions || []).find(x => (x.attributes || []).includes("CLUBCARD_PRICING"));
-  if (!p) return null;
-  const text = String(p.description || "Clubcard Price").trim();
-  const multi = /(\d+)\s*for\s*£\s*(\d+(?:\.\d{1,2})?)/i.exec(text);
-  if (multi) return { text, unit: null, multi: { n: Number(multi[1]), total: Number(multi[2]) } };
-  const single = /£\s*(\d+(?:\.\d{1,2})?)\s*clubcard/i.exec(text) || /clubcard price[^£\d]*£\s*(\d+(?:\.\d{1,2})?)/i.exec(text);
-  if (single) return { text, unit: Number(single[1]), multi: null };
-  const pence = /(\d+)p\s*clubcard/i.exec(text);
-  if (pence) return { text, unit: Number(pence[1]) / 100, multi: null };
-  return { text, unit: null, multi: null };
+// The best offer on a product: Clubcard Prices first-class, plus ordinary Tesco offers
+// (multibuys like "Any 3 for £5", "3 for 2", "Buy 1 get 1 free"). Price cuts like "Was £2 Now £1.50"
+// are already in the shelf price. Returns { text, unit, multi: { n, total } | { n, pay }, clubcard, id } or null.
+const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+// Real Tesco wording (via basketeer), for example:
+//   "£1.20 Clubcard Price"   "£1.75 Save 25% Clubcard Price"   "£8.00 Save 1/3 Clubcard Price"
+//   "Any 2 for £2 Clubcard Price - Selected Drinks 2 Litre"
+//   "2 for £3.25 or 3 for £4.50 Clubcard Price - Selected Walkers & Doritos Crisps"
+//   "£5.50 Meal Deal Drink Clubcard Price ..." (skipped: needs a sandwich and a snack too)
+// Offers have no id, so "Any 2 for..." across different products is matched on the same wording and dates.
+function parseOffer(p) {
+  const text = String(p.description || p.offerText || p.text || "").trim();
+  const attrs = p.attributes || [];
+  const clubcard = attrs.includes("CLUBCARD_PRICING") || /clubcard/i.test(text);
+  if (!text) return clubcard ? { text: "Clubcard Price", unit: null, multi: null, tiers: null, clubcard, id: null } : null;
+  if (/meal deal/i.test(text)) return null;                                   // needs other products, can't plan for it
+  const range = / - (?:selected|any|all|mix)\b/i.test(text);                   // "... - Selected Drinks 2 Litre": a mix-and-match range
+  const id = p.id || p.promotionId || (range ? `${text}|${p.startDate || ""}|${p.endDate || ""}` : null);
+  const head = text.split(" - ")[0].toLowerCase().replace(/\b(one|two|three|four|five|six)\b/g, w => WORDNUM[w]);
+  const tiers = [];
+  for (const m of head.matchAll(/(\d+)\s*for\s*£\s*(\d+(?:\.\d{1,2})?)/g)) tiers.push({ n: Number(m[1]), total: Number(m[2]) });
+  for (const m of head.matchAll(/(\d+)\s*for\s*(\d+)\s*p\b/g)) tiers.push({ n: Number(m[1]), total: Number(m[2]) / 100 });
+  let m = /buy\s*(\d+)\s*get\s*(\d+)\s*(?:for\s*)?free/.exec(head);
+  if (m) tiers.push({ n: Number(m[1]) + Number(m[2]), pay: Number(m[1]) });
+  if (!tiers.length) { m = /\b(\d+)\s*for\s*(\d+)\b(?!\s*(?:p|g|kg|ml|l)\b)/.exec(head); if (m && Number(m[2]) < Number(m[1])) tiers.push({ n: Number(m[1]), pay: Number(m[2]) }); }
+  if (tiers.length) { tiers.sort((x, y) => x.n - y.n); return { text, unit: null, multi: tiers[0], tiers, clubcard, id }; }
+  m = /^£\s*(\d+(?:\.\d{1,2})?)\b/.exec(head) || /clubcard price[^£\d]*£\s*(\d+(?:\.\d{1,2})?)/.exec(head);   // "£1.75 Save 25% Clubcard Price"
+  if (m && clubcard) return { text, unit: Number(m[1]), multi: null, tiers: null, clubcard: true, id };
+  m = /^(\d+)p\b/.exec(head) || /(\d+)p\s*clubcard/.exec(head);
+  if (m && clubcard) return { text, unit: Number(m[1]) / 100, multi: null, tiers: null, clubcard: true, id };
+  return clubcard ? { text, unit: null, multi: null, tiers: null, clubcard, id } : null;
 }
+const tierPrice = (t, shelf) => (t.total != null ? t.total : shelf * t.pay);
+// what one item costs with an offer, assuming you buy enough to get the best tier
+function offerUnit(shelf, o) {
+  if (!o) return shelf;
+  if (o.unit != null) return Math.min(shelf, o.unit);
+  const tiers = o.tiers || (o.multi ? [o.multi] : []);
+  return tiers.reduce((best, t) => Math.min(best, tierPrice(t, shelf) / t.n), shelf);
+}
+// cheapest way to pay for qty items: any mix of the offer's tiers plus single items at shelf price
+function bestCost(qty, shelf, tiers) {
+  const best = [0];
+  for (let q = 1; q <= qty; q++) {
+    best[q] = best[q - 1] + shelf;
+    for (const t of tiers) if (t.n <= q) best[q] = Math.min(best[q], best[q - t.n] + tierPrice(t, shelf));
+  }
+  return best[qty];
+}
+export function offerInfo(promotions, shelf = null) {
+  const offers = (promotions || []).map(parseOffer).filter(Boolean);
+  if (!offers.length) return null;
+  if (offers.length === 1 || shelf == null) return offers.sort((a, b) => (b.unit != null) - (a.unit != null) || b.clubcard - a.clubcard)[0];
+  return offers.sort((a, b) => offerUnit(shelf, a) - offerUnit(shelf, b))[0];
+}
+// kept for the older callers: any offer counts now, not just Clubcard Prices
+export function clubcardInfo(promotions, shelf = null) { return offerInfo(promotions, shelf); }
 export const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
-// What a line actually costs with Clubcard pricing (falls back to shelf price)
+// What a line actually costs with its offer (falls back to shelf price)
 export function lineCost(qty, shelf, cc) {
   const shelfTotal = r2(qty * shelf);
   if (!cc) return { total: shelfTotal, shelfTotal, unitPaid: shelf };
   if (cc.unit != null && cc.unit < shelf) return { total: r2(qty * cc.unit), shelfTotal, unitPaid: cc.unit };
-  if (cc.multi && qty >= cc.multi.n) {
-    const sets = Math.floor(qty / cc.multi.n), rest = qty - sets * cc.multi.n;
-    const total = r2(sets * cc.multi.total + rest * shelf);
-    if (total < shelfTotal) return { total, shelfTotal, unitPaid: r2(total / qty) };
+  const tiers = cc.tiers || (cc.multi ? [cc.multi] : []);
+  if (tiers.length && qty >= Math.min(...tiers.map(t => t.n))) {
+    const total = r2(bestCost(qty, shelf, tiers));
+    if (total < shelfTotal - 0.004) return { total, shelfTotal, unitPaid: r2(total / qty) };
   }
   return { total: shelfTotal, shelfTotal, unitPaid: shelf };
 }
-export const effectiveUnit = (shelf, cc) => (cc && cc.unit != null && cc.unit < shelf ? cc.unit : cc && cc.multi ? Math.min(shelf, cc.multi.total / cc.multi.n) : shelf);
+export const effectiveUnit = (shelf, cc) => offerUnit(shelf, cc);
+
+// "Any 2 for £5" across different products: lines that share an offer id get the deal together.
+// Changes line_total on the lines it applies to and returns how much it saved.
+export function applyMixedOffers(lines) {
+  const groups = new Map();
+  for (const l of lines) {
+    const o = l.cc;
+    if (!o || !o.id || !(o.tiers || o.multi) || l.fill_status === "not_added") continue;
+    if (!groups.has(o.id)) groups.set(o.id, []);
+    groups.get(o.id).push(l);
+  }
+  let saved = 0;
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;                                   // a single product is already priced by lineCost
+    const tiers = (g[0].cc.tiers || [g[0].cc.multi]).filter(t => t.total != null);   // "any N for £X" across products
+    if (!tiers.length) continue;
+    const units = [];
+    for (const l of g) for (let i = 0; i < l.qty; i++) units.push({ l, price: l.price });
+    units.sort((a, b) => b.price - a.price);                      // Tesco puts the dearest ones into the deal
+    // cheapest split of the sorted items into tier sets (in order) plus singles
+    const n = units.length, best = [0], how = [null];
+    for (let q = 1; q <= n; q++) {
+      best[q] = best[q - 1] + units[q - 1].price; how[q] = 1;
+      for (const t of tiers) if (t.n <= q && best[q - t.n] + t.total < best[q]) { best[q] = best[q - t.n] + t.total; how[q] = t; }
+    }
+    const before = g.reduce((t, l) => t + l.line_total, 0);
+    if (best[n] >= before - 0.004) continue;
+    const paid = new Map(g.map(l => [l, 0]));
+    for (let q = n; q > 0;) {
+      const h = how[q];
+      if (h === 1) { paid.set(units[q - 1].l, paid.get(units[q - 1].l) + units[q - 1].price); q -= 1; }
+      else { const set = units.slice(q - h.n, q), full = set.reduce((t, u) => t + u.price, 0); for (const u of set) paid.set(u.l, paid.get(u.l) + (u.price / full) * h.total); q -= h.n; }
+    }
+    for (const l of g) { const t = r2(paid.get(l)); if (Math.abs(t - l.line_total) > 0.004) { saved += l.line_total - t; l.line_total = t; l.mixed_offer = g[0].cc.text; } }
+  }
+  return r2(saved);
+}
+
+// ---------- allergies (whole household) ----------
+// Word lists are a safety net, not a guarantee: product names don't list every ingredient.
+export const ALLERGENS = {
+  celery: { name: "Celery", re: /\bceler(y|iac)\b/i },
+  gluten: { name: "Gluten", re: /\b(wheat|flour|bread(crumbs?)?|breaded|batter(ed)?|pasta|spaghetti|penne|fusilli|lasagne|macaroni|tagliatelle|linguine|noodles?|couscous|bulgur|barley|rye|oats?|semolina|wraps?|tortillas?|naan|pittas?|buns?|rolls?|baguettes?|yorkshire puddings?|pastry|pies?|pizzas?|crumpets?|biscuits?|cakes?|stuffing|gravy granules|stock cubes?|soy sauce|beer|croutons?|kievs?|fish fingers?|nuggets?|dippers?|goujons?|sausages?|burgers?|scampi|gnocchi|ravioli|tortellini|udon)(?:s|es)?\b/i, free: /gluten[ -]?free|free from|\bgf\b|coeliac/i },
+  crustaceans: { name: "Crustaceans", re: /\b(prawns?|shrimps?|crabs?|lobsters?|crayfish|langoustines?|scampi)(?:s|es)?\b/i },
+  eggs: { name: "Eggs", re: /\b(eggs?|mayonnaise|mayo|aioli|yorkshire puddings?|egg noodles|meringues?|quiche|brioche|hollandaise|egg fried rice)(?:s|es)?\b/i, free: /egg[ -]?free|free from|vegan/i },
+  fish: { name: "Fish", re: /\b(fish|salmon|cod|haddock|tuna|mackerel|sardines?|anchov(y|ies)|pollock|hake|basa|trout|plaice|sea bass|hoki|kippers?|fish sauce|worcestershire)(?:s|es)?\b/i },
+  lupin: { name: "Lupin", re: /\blupin\b/i },
+  milk: { name: "Milk", re: /\b(milk|cheese|cheddar|mozzarella|parmesan|halloumi|feta|butter|cream|yogh?urt|cr[eè]me fra[iî]che|custard|ghee|paneer|mascarpone|ricotta|brie|camembert|whey|lactose|ice cream|milk chocolate|white sauce|cheese sauce|quark)(?:s|es)?\b/i,
+    except: /\b(coconut|oat|soya|soy|almond|rice|cashew|plant) (milk|cream|yogh?urt|drink)\b|peanut butter|butternut|butter beans|cocoa butter|dairy[ -]?free|lactose[ -]?free|vegan|plant[ -]based/i, free: /dairy[ -]?free|lactose[ -]?free|milk[ -]?free|free from|vegan|plant[ -]based/i },
+  molluscs: { name: "Molluscs", re: /\b(mussels?|clams?|squid|calamari|octopus|scallops?|oysters?|oyster sauce|cockles?|whelks?)(?:s|es)?\b/i },
+  mustard: { name: "Mustard", re: /\b(mustard|piccalilli)(?:s|es)?\b/i },
+  nuts: { name: "Tree nuts", re: /\b(almonds?|hazelnuts?|walnuts?|cashews?|pecans?|brazil nuts?|pistachios?|macadamias?|pine nuts|praline|marzipan|nutella|pesto|frangipane|mixed nuts|nuts)(?:s|es)?\b/i, except: /nut[ -]?free|free from/i },
+  peanuts: { name: "Peanuts", re: /\b(peanuts?|groundnuts?|satay|monkey nuts)\b|peanut butter/i, except: /peanut[ -]?free|nut[ -]?free/i },
+  sesame: { name: "Sesame", re: /\b(sesame|tahini|houmous|hummus|halva|za'?atar)(?:s|es)?\b/i },
+  soya: { name: "Soya", re: /\b(soy|soya|tofu|edamame|miso|tempeh|teriyaki|hoisin)(?:s|es)?\b/i, except: /soy[ -]?free|soya[ -]?free/i },
+  sulphites: { name: "Sulphites", re: /\b(sulphites?|sulfites?|wine|dried apricots|dried fruit|balsamic)(?:s|es)?\b/i },
+};
+export const ALLERGEN_KEYS = Object.keys(ALLERGENS);
+const escRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// the household's allergies as checkers: [{ key, name, re, free, except }]
+export function allergyList(st = settings()) {
+  const out = (st.allergies || []).filter(k => ALLERGENS[k]).map(k => ({ key: k, ...ALLERGENS[k] }));
+  const other = String(st.allergy_other || "").split(/[,;\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 3).slice(0, 10);
+  for (const w of other) out.push({ key: "other:" + w, name: w.replace(/^\w/, ch => ch.toUpperCase()), re: new RegExp("\\b" + escRe(w).replace(/s$/, "") + "s?\\b", "i") });
+  return out;
+}
+// which of the household's allergens a piece of text (a meal, ingredient or product name) mentions
+export function allergyHits(text, list) {
+  const t = String(text || "");
+  if (!t || !list || !list.length) return [];
+  const hits = [];
+  for (const a of list) {
+    if (!a.re.test(t)) continue;
+    if (a.free && a.free.test(t)) continue;                       // "gluten free pasta" is fine for gluten
+    if (a.except) { const left = t.replace(new RegExp(a.except.source, "gi"), " "); if (!a.re.test(left)) continue; }
+    hits.push(a.name);
+  }
+  return hits;
+}
+export const allergyNames = list => list.map(a => a.name);
+
+// ---------- nutrition ----------
+// UK reference intakes for an adult per day (energy, fat, saturates, carbs, sugars, protein, salt) + fibre (SACN 30g)
+export const RI = { kcal: 2000, fat_g: 70, saturates_g: 20, carbs_g: 260, sugars_g: 90, protein_g: 50, salt_g: 6, fibre_g: 30 };
+// Food Standards Agency front-of-pack colours: per 100g, and "high" per portion over 30% of the RI
+const TL = { fat_g: [3, 17.5, 21], saturates_g: [1.5, 5, 6], sugars_g: [5, 22.5, 27], salt_g: [0.3, 1.5, 1.8] };
+export function trafficLights(n) {
+  if (!n || !(Number(n.portion_g) > 0)) return null;
+  const out = {};
+  for (const [k, [lo, hi, portionHi]] of Object.entries(TL)) {
+    const v = Number(n[k]); if (!Number.isFinite(v)) continue;
+    const per100 = (v / Number(n.portion_g)) * 100;
+    out[k] = v > portionHi || per100 > hi ? "high" : per100 <= lo ? "low" : "medium";
+  }
+  return out;
+}
+// file name for a dinner's AI picture: the same dinner always reuses its picture
+export const mealPicKey = name => String(name || "dinner").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "dinner";
+export const NUTRI_KEYS = ["kcal", "protein_g", "carbs_g", "sugars_g", "fat_g", "saturates_g", "fibre_g", "salt_g"];
+export function tidyNutrition(n) {
+  if (!n || typeof n !== "object") return null;
+  const out = {};
+  for (const k of [...NUTRI_KEYS, "portion_g"]) { const v = Number(n[k]); if (!Number.isFinite(v) || v < 0) return null; out[k] = k === "kcal" || k === "portion_g" ? Math.round(v) : Math.round(v * 10) / 10; }
+  if (out.kcal < 80 || out.kcal > 2500 || out.portion_g < 80 || out.portion_g > 1500) return null;   // nonsense
+  return out;
+}
 
 // ---------- names ----------
 // "Tesco British Chicken Breast Fillets 650G" -> "chicken breast fillets"

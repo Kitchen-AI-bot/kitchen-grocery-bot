@@ -5,11 +5,12 @@
 import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
-  cupboard, inCupboard, shortName, essentials, productImage, settings,
+  cupboard, inCupboard, shortName, essentials, productImage, settings, applyMixedOffers, allergyList, allergyHits,
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
 
 const c = cfg();
+const ALLERGY = allergyList(settings());   // whole household: products naming these are never picked
 const FILL = process.argv.includes("--fill");
 const planPath = DATA + "plan-latest.json";
 if (!existsSync(planPath)) { console.error("Run planner.mjs first."); process.exit(1); }
@@ -56,6 +57,10 @@ if (!extrasPick || (extrasPick.weekKey !== weekKey && extrasPick.planStamp !== w
   extrasPick = { weekKey, fixed: fixedNow, rotating: pool.slice(0, ex.rotating_count) };
   writeJSON(exPath, extrasPick);
 }
+if (ALLERGY.length) {                      // snacks and drinks too
+  const ok = e => !allergyHits(e.term, ALLERGY).length;
+  extrasPick = { ...extrasPick, fixed: extrasPick.fixed.filter(ok), rotating: extrasPick.rotating.filter(ok) };
+}
 const rotTerms = new Set(extrasPick.rotating.map(r => r.term));
 for (const e of [...extrasPick.fixed, ...extrasPick.rotating]) {
   merged.set("extras:" + e.term.toLowerCase(), { term: e.term, qty: e.qty || 1, byDay: {}, meals: ["extras"] });
@@ -75,9 +80,10 @@ try {
 catch { process.stderr.write("Favourites unavailable, using search only\n"); }
 
 const tok = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
-const eff = r => effectiveUnit(r.price.actual, clubcardInfo(r.promotions));
+const eff = r => effectiveUnit(r.price.actual, clubcardInfo(r.promotions, r.price.actual));
 const brandOK = t => c.prefer_brands && new RegExp((c.brand_terms || []).join("|"), "i").test(t);
 function bad(title, term) {
+  if (ALLERGY.length && allergyHits(title, ALLERGY).length) return true;    // allergies: never, whatever was searched
   const t = title.toLowerCase(), q = term.toLowerCase();
   const rules = [
     [/plant chef|no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/, /no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/],   // meat-free versions only when asked for
@@ -134,7 +140,7 @@ function favMatches(term) {
     return core.every(w => { const s = w.replace(/s$/, ""); return t.some(x => x.startsWith(s)); }) && size.every(w => t.includes(w));
   }).sort((a, b) => eff(a) - eff(b));
 }
-const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions), fav: !!r.fav, image: productImage(r) });
+const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r) });
 function pickAll(term) {
   const key = term.toLowerCase().trim();
   const hitC = cache.entries[key];
@@ -188,7 +194,7 @@ const staples = c.pinned_staples.map(s => {
     const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", s.sku);
     const p0 = prod.product || prod.result || prod;
     if (p0 && p0.price && p0.price.actual) {
-      price = p0.price.actual; cc = clubcardInfo(p0.promotions); title = p0.title || title; real = true; image = p0.image || productImage(p0);
+      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); title = p0.title || title; real = true; image = p0.image || productImage(p0);
       cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image } };
     }
   } catch { /* keep estimate */ }
@@ -210,7 +216,7 @@ for (const [id, qty] of Object.entries(essWanted)) {
     const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", String(b.product.sku));
     const p0 = prod.product || prod.result || prod;
     if (p0 && p0.price && p0.price.actual) {
-      price = p0.price.actual; cc = clubcardInfo(p0.promotions); image = image || p0.image || productImage(p0);
+      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); image = image || p0.image || productImage(p0);
       cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image } };
     }
   } catch { /* keep the price from when it was picked */ }
@@ -228,7 +234,7 @@ for (const it of (carry.items || []).filter(i => i.for_week === plan.week_start)
     const prod = hitC && Date.now() - hitC.at < CACHE_MS ? hitC.prod : basketeer("product", String(it.sku));
     const p0 = prod.product || prod.result || prod;
     if (p0 && p0.price && p0.price.actual) {
-      price = p0.price.actual; cc = clubcardInfo(p0.promotions); image = image || p0.image || productImage(p0);
+      price = p0.price.actual; cc = clubcardInfo(p0.promotions, p0.price.actual); image = image || p0.image || productImage(p0);
       cache.entries[key] = { at: Date.now(), prod: { price: p0.price, promotions: p0.promotions || [], title: p0.title, image } };
     }
   } catch { /* keep the price from last week */ }
@@ -262,18 +268,21 @@ while (sum(extraLines) > allowance) {
   extraLines = extraLines.filter(l => l !== rot);
   dropped.push(rot.title);
 }
+const all = [...dinnerLines, ...extraLines, ...staples, ...essentialLines];
+for (const l of all) { const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(l.title); }
+const mixedSaved = applyMixedOffers(all);          // "Any 2 for £5" across different products in the basket
+if (mixedSaved) console.log(`Mixed offers ("any 2 for...") save another £${mixedSaved.toFixed(2)}`);
+const tot = a => r2(a.reduce((t, l) => t + l.line_total, 0));
 const mealCosts = Object.fromEntries(DAYS.map(d => [d, 0]));
 for (const l of dinnerLines) {
-  const total = cost(l).total;
+  const total = l.line_total;
   const req = Object.values(l.byDay).reduce((a, b) => a + b, 0) || 1;
   for (const [d, q] of Object.entries(l.byDay)) mealCosts[d] = r2(mealCosts[d] + total * (q / req));
 }
-const dinners = sum(dinnerLines), extrasTotal = sum(extraLines), stp = sum(staples), essTotal = sum(essentialLines);
+const dinners = tot(dinnerLines), extrasTotal = tot(extraLines), stp = tot(staples), essTotal = tot(essentialLines);
 const foodBudget = c.weekly_budget_gbp - c.extras_allowance_gbp;
 const food = r2(dinners + stp), budgeted = r2(food + extrasTotal), total = r2(budgeted + essTotal);   // essentials sit outside the budget
 const shelf = r2(shelfSum(dinnerLines) + shelfSum(extraLines) + shelfSum(staples) + shelfSum(essentialLines));
-const all = [...dinnerLines, ...extraLines, ...staples, ...essentialLines];
-for (const l of all) { const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(l.title); }
 
 console.log("\n=== DINNER INGREDIENTS ===");
 for (const l of dinnerLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]" : ""}  £${l.line_total.toFixed(2)}${l.clubcard ? "   [Clubcard: " + l.clubcard + "]" : ""}\n      for: ${l.for}   (searched: ${l.term})`);
@@ -286,7 +295,7 @@ if (essentialLines.length) { console.log("\n=== ESSENTIALS (outside the budget) 
 if (cupboardUsed.length) console.log("\n=== FROM THE CUPBOARD (not bought) ===\n" + cupboardUsed.map(x => `  - ${x.item} (${x.day})`).join("\n"));
 if (missing.length) { console.log("\n=== NOT FOUND (needs a look) ==="); missing.forEach(m => console.log("  - " + m.term)); }
 console.log(`\nDinners £${dinners.toFixed(2)} + staples £${stp.toFixed(2)} = food £${food.toFixed(2)} (budget £${foodBudget})   + extras £${extrasTotal.toFixed(2)} (budget £${allowance})   = £${budgeted.toFixed(2)}${essTotal ? `   + essentials £${essTotal.toFixed(2)} = £${total.toFixed(2)}` : ""}`);
-console.log(`Clubcard saves £${r2(shelf - total).toFixed(2)} (shelf price £${shelf.toFixed(2)})`);
+console.log(`Offers save £${r2(shelf - total).toFixed(2)} (shelf price £${shelf.toFixed(2)})`);
 console.log("Per dinner: " + DAYS.map(d => `${d} £${mealCosts[d].toFixed(2)}`).join(", "));
 
 const preview = {

@@ -1,0 +1,42 @@
+# Kitchen dashboard card: tonight's dinner with its picture, nutrition, allergies and the week.
+# To add it: open a dashboard > pencil (Edit) > + Add card > scroll down to Manual > replace everything
+# with the lines below > Save. Needs the grocery_kitchen.yaml package (sensor.tea_tonight,
+# sensor.grocery_nutrition and sensor.grocery_shop).
+type: vertical-stack
+cards:
+  - type: picture-entity
+    entity: sensor.tea_tonight
+    name: Tea tonight
+    show_state: true
+    show_name: true
+    tap_action:
+      action: more-info
+  - type: markdown
+    content: >-
+      {% set n = state_attr('sensor.tea_tonight', 'nutrition') or {} %}
+      {% set l = state_attr('sensor.tea_tonight', 'lights') or {} %}
+      {% set w = state_attr('sensor.tea_tonight', 'allergy_warning') or [] %}
+      {% set c = state_attr('sensor.tea_tonight', 'contains') or [] %}
+      {% set dot = {'low': '🟢', 'medium': '🟠', 'high': '🔴'} %}
+      {% if w %}**⚠️ Contains {{ w | join(' and ') | lower }}, which is on your allergy list. Swap it in the app.**
+
+      {% endif %}{% if n %}**{{ n.kcal | int }} kcal** a portion · protein {{ n.protein_g }}g · fibre {{ n.fibre_g }}g
+
+      {% for k, name in [('fat_g', 'Fat'), ('saturates_g', 'Saturates'), ('sugars_g', 'Sugar'), ('salt_g', 'Salt')] %}{% if l[k] %}{{ dot[l[k]] }} {{ name }} {{ l[k] }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}
+      {% endif %}{% if c %}
+
+      Contains: {{ c | join(', ') | lower }}{% endif %}
+  - type: markdown
+    title: This week
+    content: >-
+      {% set a = state_attr('sensor.grocery_nutrition', 'adult') %}
+      {% set p = state_attr('sensor.grocery_nutrition', 'adult_pct') or {} %}
+      {% set t = state_attr('sensor.grocery_shop', 'totals') or {} %}
+      {% set al = state_attr('sensor.grocery_shop', 'allergies') or [] %}
+      **Shop:** £{{ '%.2f' | format(states('sensor.grocery_shop') | float(0)) }}{% if t.offer_savings %} · offers saved £{{ '%.2f' | format(t.offer_savings) }}{% endif %}{% if t.waste_saved %} · waste check saved £{{ '%.2f' | format(t.waste_saved) }}{% endif %}
+
+      {% if a %}**Dinners per adult:** {{ a.kcal | int }} kcal ({{ p.kcal }}% of the week) · salt {{ a.salt_g }}g · sugars {{ a.sugars_g }}g · fibre {{ a.fibre_g }}g{% endif %}
+
+      {% if al %}**Planned without:** {{ al | join(', ') | lower }}. Always check labels.{% endif %}
+
+      <sub>Version {{ state_attr('sensor.grocery_shop', 'app_version') or '?' }}</sub>

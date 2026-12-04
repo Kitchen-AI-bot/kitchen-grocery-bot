@@ -36,6 +36,25 @@ rest:
           - delivery
           - budget
           - totals
+          - allergies
+          - app_version
+
+      # State = this week's dinners in kcal for one adult; attributes: per adult, per child, averages,
+      # % of the week's reference intake, and how many nights were high in fat, saturates, sugar or salt
+      - name: Grocery nutrition
+        unique_id: grocery_nutrition
+        icon: mdi:nutrition
+        unit_of_measurement: kcal
+        value_template: >-
+          {{ value_json.nutrition.adult.kcal if value_json.nutrition and value_json.nutrition.adult else none }}
+        json_attributes_path: "$.nutrition"
+        json_attributes:
+          - dinners
+          - adult
+          - child
+          - adult_avg
+          - adult_pct
+          - high
 
       # State = number of dinners planned; attributes hold the meals and their ingredients
       - name: Grocery meals
@@ -65,6 +84,11 @@ template:
       - name: Tea tonight
         unique_id: tea_tonight
         icon: mdi:food
+        picture: >-
+          {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                       + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+          {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+          {{ 'http://BOT_ADDRESS:8787' ~ m[-1].picture if m and m[-1].picture else '' }}
         state: >-
           {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
                        + (state_attr('sensor.grocery_meals', 'meals') or []) %}
@@ -91,6 +115,36 @@ template:
                          + (state_attr('sensor.grocery_meals', 'meals') or []) %}
             {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
             {{ m[-1].steps if m and m[-1].steps else [] }}
+          picture_url: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ 'http://BOT_ADDRESS:8787' ~ m[-1].picture if m and m[-1].picture else '' }}
+          kcal: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].nutrition.kcal if m and m[-1].nutrition else 0 }}
+          nutrition: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].nutrition if m and m[-1].nutrition else {} }}
+          lights: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].lights if m and m[-1].lights else {} }}
+          contains: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].contains if m and m[-1].contains else [] }}
+          allergy_warning: >-
+            {% set meals = (state_attr('sensor.grocery_meals', 'previous_meals') or [])
+                         + (state_attr('sensor.grocery_meals', 'meals') or []) %}
+            {% set m = meals | selectattr('date', 'eq', now().strftime('%Y-%m-%d')) | list %}
+            {{ m[-1].allergy_warning if m and m[-1].allergy_warning else [] }}
 
       - name: Grocery order changes
         unique_id: grocery_order_changes

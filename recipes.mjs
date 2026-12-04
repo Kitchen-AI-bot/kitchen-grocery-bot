@@ -5,7 +5,7 @@
 //        node recipes.mjs --date 2026-12-08
 //        node recipes.mjs --force         rewrite the whole week
 // Writes data/recipes.json. Uses the AI chosen in Settings (ai.mjs).
-import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES } from "./lib.mjs";
+import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
@@ -20,6 +20,7 @@ const preview = readJSON(DATA + "basket-preview.json", {});
 if (!plan || !plan.meals || !plan.week_start) { console.error("No plan yet."); process.exit(1); }
 const store = readJSON(DATA + "recipes.json", { version: 1, recipes: {} });
 const hc = planConfig(c, plan);                      // that week's headcount, guests included
+const ALLERGY = allergyList(settings());             // whole household
 // Tesco's substitutions on the delivered order: the recipe is written for what actually arrived
 const order = readJSON(DATA + "order-latest.json");
 const subs = new Map(order && order.week_start === plan.week_start ? (order.substitutions || []).map(s => [String(s.id), s.substitute_name || s.substitute]) : []);
@@ -29,7 +30,7 @@ const schema = {
   strict: true,
   schema: {
     type: "object", additionalProperties: false,
-    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones"],
+    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones", "nutrition", "allergens", "label_checks"],
     properties: {
       serves: { type: "string" },
       prep_minutes: { type: "integer" },
@@ -54,6 +55,13 @@ const schema = {
       },
       tips: { type: "array", items: { type: "string" } },
       little_ones: { type: "string" },
+      nutrition: {
+        type: "object", additionalProperties: false,
+        required: ["portion_g", "kcal", "protein_g", "carbs_g", "sugars_g", "fat_g", "saturates_g", "fibre_g", "salt_g"],
+        properties: { portion_g: { type: "number" }, kcal: { type: "number" }, protein_g: { type: "number" }, carbs_g: { type: "number" }, sugars_g: { type: "number" }, fat_g: { type: "number" }, saturates_g: { type: "number" }, fibre_g: { type: "number" }, salt_g: { type: "number" } },
+      },
+      allergens: { type: "array", items: { type: "string", enum: Object.keys(ALLERGENS) } },
+      label_checks: { type: "array", items: { type: "string" } },
     },
   },
 };
@@ -79,6 +87,7 @@ function prompt(meal, day, date) {
     `The planner's short method was: ${noDot((meal.steps || []).join(" ")) || "(none)"}. Keep to the same dish, but write it out properly.`,
     `Total time from starting to eating should be about ${meal.cook_minutes || 40} minutes${quick ? ` and must be ${c.quick_meal_max_minutes || 30} minutes or less (tonight the shopping arrives late)` : ""}.`,
     `Dietary rules: ${noDot(c.dietary_notes) || "none"}. Never use: ${(c.dislikes || []).join(", ") || "nothing"}.`,
+    ALLERGY.length ? `ALLERGIES - STRICT, SAFETY CRITICAL: someone in this house is allergic to ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}. The recipe must not contain any of these in any form: no ingredient, sauce, stock, seasoning, garnish or "optional" extra containing them. Don't add butter or cheese if milk is listed; use oil instead. If a bought product might contain one, add it to "label_checks". Never suggest serving it with anything containing them.` : "",
     `FORMAT:`,
     `- "serves": e.g. "2 adults and 1 child".`,
     `- "prep_minutes" and "cook_minutes" as whole numbers.`,
@@ -88,6 +97,9 @@ function prompt(meal, day, date) {
     `- "steps": 5 to 12 clear steps in order, 1 to 3 sentences each, written for a busy home cook. Say the heat (low, medium, high), timings and what it should look like ("until golden", "no pink in the middle"). Run things side by side where sensible so everything is ready together (say when to start the sides). For any step with a wait (boiling, simmering, oven, resting) set "minutes" to that wait and "timer" to a 1 to 3 word label like "Pasta" or "Chicken in oven"; otherwise minutes 0 and timer "".`,
     `- Food safety: chicken, mince and burgers must be cooked until piping hot with no pink meat and clear juices (75°C in the thickest part); fish until it flakes easily. Say this in the relevant step.`,
     `- "tips": up to 3 short practical tips (getting ahead, leftovers, swaps using what was bought).`,
+    `- "nutrition": your best estimate for ONE ADULT PORTION as served (including its share of the sides): portion_g (cooked weight in grams), kcal, protein_g, carbs_g, sugars_g, fat_g, saturates_g, fibre_g, salt_g. Base it on the amounts in your ingredients list, using typical UK supermarket product values.`,
+    `- "allergens": which of the 14 UK allergens the recipe as written contains (keys: ${Object.keys(ALLERGENS).join(", ")}). Include ones hidden in products (e.g. gluten in sausages, stock cubes and soy sauce; milk in butter; fish in Worcestershire sauce).`,
+    `- "label_checks": up to 4 bought products whose label is worth checking for allergens (e.g. "stock cubes", "sausages"); empty if none${ALLERGY.length ? "" : " or no allergies"}.`,
     `- "little_ones": one sentence on serving it for the child${h.toddlers ? " and the toddler (small pieces, cooled, mildly seasoned)" : ""}${h.kids || h.toddlers ? "" : " - leave empty, no children tonight"}.`,
   ].filter(Boolean).join("\n");
 }
@@ -97,6 +109,14 @@ async function ask(content) {
 }
 function check(rec) {
   const p = [];
+  if (ALLERGY.length) {
+    const said = new Set((rec.allergens || []).map(String));
+    const bad = new Set();
+    for (const a of ALLERGY) if (said.has(a.key)) bad.add(a.name);
+    for (const i of rec.ingredients || []) for (const n of allergyHits(i.item, ALLERGY)) bad.add(n);
+    for (const t of [...(rec.tips || []), rec.little_ones || ""]) for (const n of allergyHits(t, ALLERGY)) bad.add(n);
+    if (bad.size) p.push(`it contains ${[...bad].join(", ").toLowerCase()}, which someone in the house is allergic to - rewrite it without them`);
+  }
   if (!rec.ingredients || rec.ingredients.length < 2) p.push("too few ingredients");
   if (!rec.steps || rec.steps.length < 4) p.push("too few steps");
   if ((rec.steps || []).some(s => !String(s.text || "").trim())) p.push("empty step");
@@ -107,6 +127,8 @@ const tidy = rec => ({
   prep_minutes: Math.max(0, rec.prep_minutes | 0), cook_minutes: Math.max(0, rec.cook_minutes | 0),
   steps: rec.steps.map(s => ({ text: String(s.text).trim(), minutes: Math.max(0, Math.min(240, s.minutes | 0)), timer: s.minutes > 0 ? String(s.timer || "Timer").slice(0, 30) : "" })),
   tips: (rec.tips || []).slice(0, 3), equipment: (rec.equipment || []).slice(0, 10),
+  nutrition: tidyNutrition(rec.nutrition), allergens: [...new Set((rec.allergens || []).filter(k => ALLERGENS[k]))],
+  label_checks: (rec.label_checks || []).map(x => String(x).slice(0, 60)).slice(0, 4),
 });
 
 // which dinners need a recipe
@@ -128,9 +150,9 @@ const failed = [];
 async function one({ meal, day, date }) {
   process.stderr.write(`Writing recipe: ${DAY_NAMES[day]} ${meal.name}\n`);
   let rec = null, err = null;
-  for (let attempt = 1; attempt <= 2 && !rec; attempt++) {
+  for (let attempt = 1; attempt <= 3 && !rec; attempt++) {
     try {
-      const r = await ask(prompt(meal, day, date));
+      const r = await ask(prompt(meal, day, date) + (err && attempt > 1 ? `\n\nYour previous recipe was rejected: ${err.message}.` : ""));
       const p = check(r);
       if (p.length) err = new Error(p.join(", ")); else rec = tidy(r);
     } catch (e) { err = e; }

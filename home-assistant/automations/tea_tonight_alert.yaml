@@ -1,7 +1,7 @@
 # To add it: Settings > Automations & scenes > + Create automation > Create new automation >
 # three dots (top right) > Edit in YAML > replace everything with the lines below > Save.
 alias: Tea tonight alert
-description: Daily 16:00 notification of tonight's dinner, who it's for and what
+description: Daily 16:00 notification of tonight's dinner (with its picture), who it's for and what
   to use. Reads the bot's live plan (sensor.tea_tonight), so swaps are always included.
 triggers:
 - trigger: time
@@ -26,11 +26,27 @@ actions:
     delivery_today: '{% set d = state_attr(''sensor.grocery_shop'', ''delivery'')
       %} {{ d is mapping and d.start is string and d.start[:10] == now().strftime(''%Y-%m-%d'')
       }}'
-- action: notify.mobile_app_YOUR_PHONE
-  data:
-    title: Tea tonight
-    message: '{{ meal }}{% if people %} for {{ people }}{% endif %}{% if mins %},
-      about {{ mins }} min{% endif %}.{% if use %} Use: {{ use }}.{% endif %}{%
-      if delivery_today %} It arrives with tonight''s Tesco delivery.{% endif %}
+    pic: '{{ state_attr(''sensor.tea_tonight'', ''picture_url'') or '''' }}'
+    kcal: '{{ state_attr(''sensor.tea_tonight'', ''kcal'') | int(0) }}'
+    allergy: '{{ (state_attr(''sensor.tea_tonight'', ''allergy_warning'') or []) | join('' and '') | lower }}'
+    text: '{{ meal }}{% if people %} for {{ people }}{% endif %}{% if mins %}, about {{ mins }} min{% endif %}{%
+      if kcal %} ({{ kcal }} kcal a portion){% endif %}.{% if use %} Use: {{ use }}.{% endif %}{%
+      if delivery_today %} It arrives with tonight''s Tesco delivery.{% endif %}{%
+      if allergy %} Heads up: the recipe contains {{ allergy }}, which is on your allergy list. Swap it in the app.{% endif %}
       Tomorrow: {{ tomorrow }}.'
+- if:
+  - condition: template
+    value_template: '{{ pic != '''' }}'
+  then:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: Tea tonight
+      message: '{{ text }}'
+      data:
+        image: '{{ pic }}'
+  else:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: Tea tonight
+      message: '{{ text }}'
 mode: single

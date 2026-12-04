@@ -800,6 +800,54 @@
     .bnav i { position: absolute; top: -.1rem; left: 58%; min-width: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: var(--amber); color: #fff; font-size: .64rem; font-style: normal; font-weight: 750; line-height: 1.15rem; text-align: center; box-shadow: 0 0 0 2px var(--card); }
     .bnav i:empty { display: none; }
   }
+
+
+  /* ---------- 0.10: pictures, nutrition, allergies, version ---------- */
+  .wk-icon.pic { overflow: hidden; padding: 0; background: var(--chip); }
+  .wk-icon.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-icon.pic { overflow: hidden; padding: 0; }
+  .hero-icon.pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+  .hero.has-photo { background-size: cover; background-position: center; }
+  .tl { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; font-weight: 750; padding: .12rem .45rem; border-radius: 999px; }
+  .tl.low { background: #dff3e4; color: #1d6b35; } .tl.medium { background: #fdf0d2; color: #8a5a00; } .tl.high { background: #fbe0dc; color: #a12a1c; }
+  [data-theme=dark] .tl.low { background: #1f3a28; color: #8fd8a3; } [data-theme=dark] .tl.medium { background: #3d3115; color: #f1c66b; } [data-theme=dark] .tl.high { background: #45201b; color: #f3a397; }
+  .hero-meta .kc { font-weight: 750; }
+  .hero-meta span.hero-lights { display: flex; flex-wrap: wrap; gap: .3rem; flex-basis: 100%; background: none; padding: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; margin-top: .1rem; }
+  .hero-meta span.tl { padding: .14rem .5rem; font-size: .74rem; font-weight: 750; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hero-meta span.tl.low { background: #dff3e4; } .hero-meta span.tl.medium { background: #fdf0d2; } .hero-meta span.tl.high { background: #fbe0dc; }
+  .hero.has-photo .tl { box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+  .allergy-flag { display: flex; gap: .5rem; align-items: flex-start; margin: .5rem 0 0; padding: .55rem .75rem; border-radius: 12px; background: #fbe0dc; color: #a12a1c; font-weight: 650; font-size: .9rem; }
+  [data-theme=dark] .allergy-flag { background: #45201b; color: #f3a397; }
+  .allergy-flag button { margin-left: auto; }
+  .wk-allergy { font-size: .7rem; font-weight: 750; letter-spacing: .02em; text-transform: none; color: #a12a1c; background: #fbe0dc; border-radius: 999px; padding: .1rem .55rem; margin-left: .4rem; vertical-align: middle; }
+  [data-theme=dark] .wk-allergy { background: #45201b; color: #f3a397; }
+  .weeklist .warn-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--red); display: inline-block; margin-left: .35rem; vertical-align: middle; }
+  .tag.allergy { background: #fbe0dc; color: #a12a1c; }
+  [data-theme=dark] .tag.allergy { background: #45201b; color: #f3a397; }
+  .allergy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .45rem; margin: .6rem 0 .3rem; }
+  .allergy-grid button { border: 0; font: inherit; font-weight: 650; text-align: left; background: var(--chip); color: var(--ink); border-radius: 12px; padding: .55rem .75rem; min-height: 2.6rem; box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+  .allergy-grid button[aria-pressed=true] { background: #fbe0dc; color: #a12a1c; box-shadow: inset 0 0 0 2px #e4867a; }
+  [data-theme=dark] .allergy-grid button[aria-pressed=true] { background: #45201b; color: #f3a397; box-shadow: inset 0 0 0 2px #8d3a30; }
+  .allergy-grid button::after { content: ""; width: 1rem; height: 1rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--hair); flex: none; }
+  .allergy-grid button[aria-pressed=true]::after { background: currentColor; box-shadow: none; }
+  .nutri { display: grid; gap: .4rem; }
+  .nutri-row { display: grid; grid-template-columns: 6.2rem 1fr 4.6rem; align-items: center; gap: .6rem; font-size: .9rem; }
+  .nutri-row b { font-weight: 650; }
+  .nutri-row .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .nutri-bar { height: .55rem; border-radius: 999px; background: var(--chip); overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair); }
+  .nutri-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .nutri-bar i.medium { background: #e0a32e; } .nutri-bar i.high { background: #d4563f; }
+  .week-nutri { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--hair); }
+  .week-nutri h4, .cook-nutri h4 { margin: 0 0 .5rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .nutri-note { font-size: .8rem; color: var(--ink-3); margin: .55rem 0 0; }
+  .nutri-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .nutri-table td { padding: .28rem 0; border-bottom: 1px solid var(--hair); }
+  .nutri-table td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .lights { display: flex; flex-wrap: wrap; gap: .3rem; margin: .1rem 0 .55rem; }
+  .contains { font-size: .88rem; color: var(--ink-2); margin: .5rem 0 0; }
+  .newpic { margin-top: .6rem; }
+  .app-ver { text-align: center; font-size: .78rem; color: var(--ink-3); margin: 1.2rem 0 .4rem; }
+  .nchart .bar { fill: var(--accent); } .nchart .bar.hi { fill: #d4563f; }
 </style>
 </head>
 <body>
@@ -852,7 +900,7 @@
       <div id="hActions" class="qa-grid"></div>
       <article id="hNext" class="card hcard hnext"></article>
     </div>
-    <article class="card week"><h3>The week</h3><ol id="weekList" class="weeklist"></ol></article>
+    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekNutri" class="week-nutri" hidden></div></article>
   </section>
 
   <section class="col-right card">
@@ -908,6 +956,12 @@
         <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on Clubcard. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
       </section>
       <section class="set-group">
+        <h3>Allergies</h3>
+        <p class="hint">For the whole house: nothing with these is planned, and products that name them are never picked, snacks included. <b>Always check the label</b>, because product names don't list every ingredient.</p>
+        <div id="sAllergies" class="allergy-grid"></div>
+        <div class="set-row"><span><b>Anything else</b><small>Other foods to keep out completely, separated by commas</small></span><input id="sAllergyOther" class="set-input" autocomplete="off" placeholder="e.g. kiwi, sweetcorn" aria-label="Other foods to keep out"></div>
+      </section>
+      <section class="set-group">
         <h3>Regular nights</h3>
         <p class="hint">Nights nobody cooks every week. You can still change a single week on Week, under next week's dinners.</p>
         <div id="sRegular" class="reg-grid"></div>
@@ -928,6 +982,12 @@
         <div class="signin-state" id="aiState"><span class="pdot"></span><p>Not tested yet</p><button id="aiTest" class="btn" type="button">Test</button></div>
       </section>
       <section class="set-group">
+        <h3>Dinner pictures</h3>
+        <div class="set-row"><span><b>AI picture of each dinner</b><small id="picNote">Made by OpenAI when a new dinner is planned. A dinner keeps its picture when it comes round again</small></span><label class="sw"><input id="sPics" type="checkbox" aria-label="AI pictures of each dinner"><i></i></label></div>
+        <div class="set-row" id="picQualRow"><span><b>Picture quality</b><small id="picCost"></small></span><select id="sPicQuality" class="set-select" aria-label="Picture quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+        <div class="set-row" id="picModelRow"><span><b>Picture model</b><small>OpenAI's image model, if you want a different one</small></span><input id="sPicModel" class="set-input" autocomplete="off" placeholder="gpt-image-2" aria-label="Picture model"></div>
+      </section>
+      <section class="set-group">
       <h3>Appearance</h3>
       <div class="seg" role="radiogroup" aria-label="Light or dark">
         <button type="button" role="radio" data-theme-set="light">Light</button>
@@ -941,6 +1001,7 @@
         <h3>Voice</h3>
         <p class="hint">With the Alexa routines set up: "Alexa, start cooking", "Alexa, next step", "Alexa, previous step" and "Alexa, start the timer" work on the kitchen screen.</p>
       </section>
+      <p class="app-ver" id="appVer"></p>
     </div>
     <footer id="totals" class="totals"></footer>
   </section>
@@ -1093,6 +1154,17 @@
   function rgb(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
   function mixHex(a, b, t) { var x = rgb(a), y = rgb(b); return '#' + x.map(function (v, i) { var n = Math.round(v + (y[i] - v) * t); return (n < 16 ? '0' : '') + n.toString(16); }).join(''); }
   function kindVars(c) { var x = rgb(c).join(','); return '--k:' + c + ';--ks:rgba(' + x + ',.13);--kd:rgba(' + x + ',.22);--kl:' + mixHex(c, '#ffffff', .35); }
+  var ALLERGEN_LIST = [['celery', 'Celery'], ['gluten', 'Gluten'], ['crustaceans', 'Crustaceans'], ['eggs', 'Eggs'], ['fish', 'Fish'], ['lupin', 'Lupin'], ['milk', 'Milk'], ['molluscs', 'Molluscs'], ['mustard', 'Mustard'], ['nuts', 'Tree nuts'], ['peanuts', 'Peanuts'], ['sesame', 'Sesame'], ['soya', 'Soya'], ['sulphites', 'Sulphites']];
+  var TL_NAMES = { fat_g: 'Fat', saturates_g: 'Saturates', sugars_g: 'Sugar', salt_g: 'Salt' }, TL_WORD = { low: 'low', medium: 'med', high: 'high' };
+  var NUTRI_ROWS = [['kcal', 'Energy', 'kcal'], ['protein_g', 'Protein', 'g'], ['carbs_g', 'Carbs', 'g'], ['sugars_g', 'Sugars', 'g'], ['fat_g', 'Fat', 'g'], ['saturates_g', 'Saturates', 'g'], ['fibre_g', 'Fibre', 'g'], ['salt_g', 'Salt', 'g']];
+  function mealPic(m) { return m && !m.away && m.picture ? m.picture : null; }
+  function lightsHtml(l) {
+    if (!l) return '';
+    return Object.keys(TL_NAMES).filter(function (k) { return l[k]; }).map(function (k) { return '<span class="tl ' + l[k] + '">' + TL_NAMES[k] + ' ' + TL_WORD[l[k]] + '</span>'; }).join('');
+  }
+  function nVal(v, unit) { return unit === 'kcal' ? Math.round(v) + ' kcal' : (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + 'g'; }
+  function lowerList(a) { return (a || []).map(function (x) { return String(x).toLowerCase(); }); }
+  function andList(a) { a = a || []; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function pic(cls, src, fallback) {
     return '<span class="' + cls + (src ? '' : ' noimg') + '">' + (fallback || '') + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '') + '</span>';
   }
@@ -1180,8 +1252,9 @@
     $('tName').textContent = m ? m.name : 'Nothing planned';
     $('tHero').setAttribute('style', kindVars(kind.c));
     $('tIcon').innerHTML = icon(kind.k); $('tArt').innerHTML = icon(kind.k);
-    $('tHero').classList.toggle('has-photo', !!(m && m.photo));
-    if (m && m.photo) $('tHero').style.backgroundImage = 'linear-gradient(135deg, rgba(8,35,28,.9) 0%, rgba(8,35,28,.6) 55%, rgba(8,35,28,.3) 100%), url("' + m.photo + '")';
+    var heroPic = mealPic(m);
+    $('tHero').classList.toggle('has-photo', !!heroPic);
+    if (heroPic) $('tHero').style.backgroundImage = 'linear-gradient(135deg, rgba(8,35,28,.9) 0%, rgba(8,35,28,.62) 55%, rgba(8,35,28,.25) 100%), url("' + heroPic + '")';
     var meta = [];
     var gN = m && m.guests ? (m.guests.adults || 0) + (m.guests.kids || 0) : 0;
     if (m && m.away) meta.push(icon(m.away === 'takeaway' ? 'takeaway' : 'out') + 'No cooking tonight');
@@ -1190,7 +1263,9 @@
     if (m && m.theme_name) meta.unshift('<b class="th">' + icon('globe') + esc(m.theme_name) + ' night</b>');
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
     if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
-    $('tMeta').innerHTML = meta.map(function (x) { return '<span>' + x + '</span>'; }).join('');
+    if (m && !m.away && m.nutrition) meta.push('<b class="kc">' + Math.round(m.nutrition.kcal) + ' kcal</b>');
+    $('tMeta').innerHTML = meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') +
+      (m && !m.away && (m.lights || m.allergy_warning) ? '<span class="hero-lights">' + (m.allergy_warning ? '<span class="tl high">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ': swap it</span>' : '') + lightsHtml(m.lights) + '</span>' : '');
     var ul = $('tIngredients'); ul.innerHTML = '';
     if (m) {
       var key = m.date, done = checked[key] || {}, byId = itemsById(d), ids = m.item_ids || [];
@@ -1249,7 +1324,30 @@
     }
   }
 
+  function weekNutriHtml(n, title) {
+    if (!n || !n.adult) return '';
+    var rows = [['kcal', 'Energy'], ['protein_g', 'Protein'], ['sugars_g', 'Sugars'], ['fat_g', 'Fat'], ['saturates_g', 'Saturates'], ['salt_g', 'Salt'], ['fibre_g', 'Fibre']];
+    var hi = n.high || {};
+    var html = '<h4>' + esc(title || 'This week’s dinners, per adult') + '</h4><div class="nutri">' + rows.map(function (r) {
+      var pct = n.adult_pct ? n.adult_pct[r[0]] : 0, cls = (r[0] === 'salt_g' || r[0] === 'sugars_g' || r[0] === 'saturates_g' || r[0] === 'fat_g') ? (pct > 45 ? 'high' : pct > 33 ? 'medium' : '') : '';
+      return '<div class="nutri-row"><b>' + r[1] + '</b><span class="nutri-bar"><i class="' + cls + '" style="width:' + Math.min(100, pct) + '%"></i></span><span class="v">' + nVal(n.adult[r[0]], r[0] === 'kcal' ? 'kcal' : 'g') + '</span></div>';
+    }).join('') + '</div>';
+    var reds = Object.keys(TL_NAMES).filter(function (k) { return hi[k]; }).map(function (k) { return TL_NAMES[k].toLowerCase() + ' on ' + hi[k]; });
+    html += '<p class="nutri-note">' + n.adult_dinners + ' dinner' + (n.adult_dinners === 1 ? '' : 's') + ', about ' + (n.adult_pct ? n.adult_pct.kcal : 0) + '% of an adult’s energy for the week (dinner is usually about a third of the day). ' +
+      (n.child ? 'A child eats about three quarters: ' + nVal(n.child.kcal, 'kcal') + ' over ' + n.child_dinners + ' dinners. ' : '') +
+      (reds.length ? 'High ' + andList(reds) + ' night' + (reds.length > 1 || (hi[Object.keys(hi)[0]] || 0) > 1 ? 's' : '') + '. ' : '') + 'Estimates from the recipes.</p>';
+    return html;
+  }
+  function renderWeekExtras(d) {
+    var al = d.allergies || [], wa = $('weekAllergy');
+    wa.hidden = !al.length; wa.textContent = al.length ? 'No ' + andList(lowerList(al)) : '';
+    wa.title = al.length ? 'Planned without these. Always check the labels.' : '';
+    var wn = $('weekNutri');
+    wn.hidden = !(PHONE && d.nutrition && d.nutrition.adult);
+    wn.innerHTML = wn.hidden ? '' : weekNutriHtml(d.nutrition);
+  }
   function renderWeek(d, today) {
+    renderWeekExtras(d);
     var ol = $('weekList'); ol.innerHTML = '';
     var shown = currentMeal(d).meal;
     (d.meals || []).forEach(function (m) {
@@ -1265,8 +1363,8 @@
       if (m.away) sub.push('No cooking');
       else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
-      b.innerHTML = '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span><span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
-        '<span class="m"><span>' + esc(m.name) + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + '</span>' + badge;
+      b.innerHTML = (mealPic(m) ? '<span class="wk-icon pic"><img src="' + esc(mealPic(m)) + '" alt="" loading="lazy"></span>' : '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span>') + '<span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
+        '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + '</span>' + badge;
       b.addEventListener('click', function () { state.selected = m.date; state.filter = null; if (PHONE) { state.view = 'tonight'; window.scrollTo(0, 0); } render(); });
       li.setAttribute('data-date', m.date);
       li.appendChild(b);
@@ -1298,7 +1396,8 @@
     var tags = (it.meals || []).map(function (dt) { return '<span class="tag">' + esc(shortDay(dt)) + '</span>'; }).join('');
     var unit = it.clubcard_price != null ? it.clubcard_price : it.price, meta = '';
     if (it.qty > 1) meta += '<span class="num">' + money(unit) + ' each</span>';
-    if (it.clubcard_text) meta += '<span class="tag cc">' + esc(/clubcard/i.test(it.clubcard_text) ? it.clubcard_text : 'Clubcard') + '</span>';
+    if (it.clubcard_text) meta += '<span class="tag cc">' + esc(it.offer || it.clubcard_text) + '</span>';
+    if (it.allergy) meta += '<span class="tag allergy">Check label: ' + esc(andList(lowerList(it.allergy))) + '</span>';
     if (it.picked_instead_of) meta += '<span>instead of ' + esc(it.picked_instead_of) + '</span>';
     if (listMode || it.status === 'not_added') meta += '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open in Tesco</a>';
     var shelf = it.clubcard_price != null ? '<s class="num">' + money(it.qty * it.price) + '</s>' : '';
@@ -1393,7 +1492,7 @@
   function renderTotals(d) {
     var t = d.totals || {}, b = d.budget || {}, o = d.order || {};
     $('totals').innerHTML = ring('Food', t.food, b.food) + ring('Snacks & drinks', t.extras, b.extras) +
-      '<div class="sum">' + (t.clubcard_savings ? '<div class="save num">' + icon('tag') + 'Clubcard saves ' + money(t.clubcard_savings) + '</div>' : '') +
+      '<div class="sum">' + (t.clubcard_savings ? '<div class="save num">' + icon('tag') + 'Offers save ' + money(t.clubcard_savings) + '</div>' : '') +
       '<div class="tot num">' + money(t.total) + '</div>' + (function () {
         var bits = [];
         if (t.essentials) bits.push('incl. ' + money(t.essentials) + ' essentials');
@@ -1429,7 +1528,8 @@
     if (state.error) { b.className = 'banner'; b.textContent = "Can't reach the shopping bot" + (state.lastOk ? ' – showing what it had at ' + state.lastOk.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') + '.'; b.hidden = false; }
     else if (d && d.totals && d.totals.over_budget_by > 0) { b.className = 'banner'; b.textContent = 'This week is ' + money(d.totals.over_budget_by) + ' over the food budget – swap a dinner or remove something before you check out.'; b.hidden = false; }
     else b.hidden = true;
-    $('updated').textContent = d && d.generated_at ? 'Updated ' + fmtStamp(d.generated_at) : '';
+    $('updated').textContent = d && d.generated_at ? 'Updated ' + fmtStamp(d.generated_at) + (d.app_version ? ' · version ' + d.app_version : '') : '';
+    $('appVer').textContent = d && d.app_version ? 'Kitchen grocery bot · version ' + d.app_version : '';
   }
 
   // ---------- move a dinner to another day ----------
@@ -1543,7 +1643,7 @@
     var t = d.totals || {}, b = d.budget || {}, o = d.order || {};
     var labels = { basket: 'Ready to check out', list: 'Shopping list', ordered: 'Ordered', delivered: 'Delivered' };
     $('hShop').innerHTML = '<div class="hst"><span class="eyebrow">This week\'s shop</span><span class="pill ' + esc(d.status || 'basket') + '">' + esc(labels[d.status] || d.status || '') + '</span></div>' +
-      '<div><div class="htot num">' + money(o.total != null ? o.total : t.total) + '</div>' + (t.clubcard_savings ? '<div class="hsave num">Clubcard saved ' + money(t.clubcard_savings) + '</div>' : '') + '</div><span class="hgo">' + icon('chevron') + '</span>' +
+      '<div><div class="htot num">' + money(o.total != null ? o.total : t.total) + '</div>' + (t.clubcard_savings ? '<div class="hsave num">Offers saved ' + money(t.clubcard_savings) + '</div>' : '') + '</div><span class="hgo">' + icon('chevron') + '</span>' +
       '<div class="hrings">' + ring('Food', t.food, b.food) + ring('Snacks', t.extras, b.extras) + '</div>';
     $('hShop').onclick = function () { goView('receipt'); };
     // quick actions: what makes sense right now
@@ -1699,13 +1799,29 @@
     var spend = function (w) { return (w.food || 0) + (w.extras || 0); };
     var avg = ws.length ? ws.reduce(function (t, w) { return t + (w.total || 0); }, 0) / ws.length : 0;
     var onb = ws.filter(function (w) { return w.budget == null || spend(w) <= w.budget + 0.005; }).length;
-    var html = '<div class="stats"><div class="stat"><b class="num">' + money(j.savings_total) + '</b><span>Clubcard savings' + (ws.length > 1 ? ' over ' + ws.length + ' weeks' : ' this week') + '</span></div>' +
+    var html = '<div class="stats"><div class="stat"><b class="num">' + money(j.savings_total) + '</b><span>Offer savings' + (ws.length > 1 ? ' over ' + ws.length + ' weeks' : ' this week') + '</span></div>' +
       '<div class="stat"><b class="num">' + money(avg) + '</b><span>Average shop</span></div>' +
       '<div class="stat"><b class="num">' + onb + ' of ' + ws.length + '</b><span>Weeks on budget</span></div></div>';
     html += '<section class="group"><h3><span>Weekly shop vs budget</span><button class="btn ghost" id="histTable" type="button" style="min-height:2rem;padding:.2rem .7rem;font-size:.8rem;text-transform:none;letter-spacing:0">' + (hist.table ? 'Show chart' : 'Show table') + '</button></h3>';
     if (!ws.length) html += '<p class="hint">Your weekly totals build up here as you shop.</p>';
     else if (hist.table) html += '<table class="tbl"><thead><tr><th>Week</th><th class="n">Food + snacks</th><th class="n">Budget</th><th class="n">Total paid</th><th class="n">Saved</th></tr></thead><tbody>' + ws.slice().reverse().map(function (w) { return '<tr><td>' + esc(fmtDay(w.week_start, { day: 'numeric', month: 'short' })) + '</td><td class="n">' + money(spend(w)) + '</td><td class="n">' + (w.budget != null ? money(w.budget) : '–') + '</td><td class="n">' + money(w.total) + '</td><td class="n">' + money(w.savings) + '</td></tr>'; }).join('') + '</tbody></table>';
     else html += spendChart(ws) + (ws.length < 3 ? '<p class="hint">More weeks appear here as you shop.</p>' : '');
+    var nw = ws.filter(function (w) { return w.nutrition && w.nutrition.kcal; });
+    if (nw.length || (state.data && state.data.nutrition)) {
+      html += '</section><section class="group"><h3><span>Dinners: nutrition</span></h3>';
+      if (state.data && state.data.nutrition) html += '<div class="week-nutri" style="border-top:0;margin-top:0;padding-top:0">' + weekNutriHtml(state.data.nutrition) + '</div>';
+      if (nw.length > 1) {
+        var W = PHONE ? 360 : 640, H = 150, L = 40, R = 10, T = 18, B = 26, iw = W - L - R, ih = H - T - B, mx = Math.max.apply(null, nw.map(function (w) { return w.nutrition.kcal; }).concat([800])) * 1.1;
+        var slot = iw / nw.length, bw = Math.min(40, slot * 0.6), svg = '';
+        nw.forEach(function (w, i) {
+          var cx = L + slot * i + slot / 2, h = (w.nutrition.kcal / mx) * ih, hiSalt = w.nutrition.salt_g > 1.8;
+          svg += '<rect class="bar' + (hiSalt ? ' hi' : '') + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4"><title>' + esc(fmtDay(w.week_start, { day: 'numeric', month: 'short' })) + ': ' + Math.round(w.nutrition.kcal) + ' kcal, ' + w.nutrition.salt_g + 'g salt per dinner</title></rect>';
+          svg += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 4).toFixed(1) + '" text-anchor="middle">' + Math.round(w.nutrition.kcal) + '</text>';
+          if (slot >= 34 || (nw.length - 1 - i) % 2 === 0) svg += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(fmtDay(w.week_start, { day: 'numeric', month: 'short' })) + '</text>';
+        });
+        html += '<div class="chart nchart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Average calories per adult dinner by week">' + svg + '</svg></div><p class="nutri-note">Average kcal per adult dinner each week. Red: salt was high on average.</p>';
+      }
+    }
     html += '</section><section class="group"><h3><span>Family favourites</span></h3>' + (j.top.length ? '<div class="favs">' + j.top.map(function (f) {
       var k = mealKind(f.name), bits = [];
       if (f.up) bits.push('👍 ' + f.up); if (f.kids_yum) bits.push('😋 ' + f.kids_yum);
@@ -1749,7 +1865,7 @@
       var usual = (p.usual || []).filter(function (u) { return u.was != null && Math.abs(u.now - u.was) >= 0.05; });
       if (usual.length) html += '<h3 style="margin-top:1rem"><span>Your usual shop, last 4 weeks</span></h3><div class="pw-list">' + usual.slice(0, 8).map(function (u) { var up = u.now > u.was; return item(up ? 'up' : 'down', up ? '▲' : '▼', u.short, 'bought ' + u.times + ' times lately', u.was, u.now); }).join('') + '</div>';
     }
-    if ((p.months || []).length) html += '<h3 style="margin-top:1rem"><span>By month</span></h3><table class="tbl"><thead><tr><th>Month</th><th class="n">Shops</th><th class="n">Spent</th><th class="n">Clubcard</th><th class="n">Waste check</th></tr></thead><tbody>' +
+    if ((p.months || []).length) html += '<h3 style="margin-top:1rem"><span>By month</span></h3><table class="tbl"><thead><tr><th>Month</th><th class="n">Shops</th><th class="n">Spent</th><th class="n">Offers</th><th class="n">Waste check</th></tr></thead><tbody>' +
       p.months.map(function (m) { return '<tr><td>' + esc(m.name) + '</td><td class="n">' + m.shops + '</td><td class="n">' + money(m.total) + '</td><td class="n">' + money(m.clubcard) + '</td><td class="n">' + (m.waste ? money(m.waste) : '–') + '</td></tr>'; }).join('') + '</tbody></table>';
     return html + '</section>';
   }
@@ -1789,7 +1905,7 @@
     var s = state.settings || {}, b = (state.data && state.data.budget) || {};
     if (i === 0) return '<div class="wl-art"><img src="/icon-192.png" alt=""></div><h2>Welcome to Kitchen</h2><p>Your family\'s dinners, sorted. Every Sunday the bot plans the week, fills the Tesco basket within budget and writes every recipe. You just check out.</p>';
     if (i === 1) return '<div class="wl-art">' + icon('chef') + '</div><h2>Tea, without the thinking</h2>' + tourPoints([['plate', 'Tonight\'s dinner is always on Home'], ['chef', 'Step-by-step recipes with timers'], ['bell', 'A nudge when it\'s time to start'], ['vote', 'Ask and vote for next week\'s dinners']]);
-    if (i === 2) return '<div class="wl-art">' + icon('tag') + '</div><h2>Every penny counts</h2>' + tourPoints([['tag', 'Clubcard deals come first'], ['basket', 'The waste check takes out doubles and things you\'ve got'], ['box', 'Unpack mode on delivery day'], ['list', 'Price watch spots rises and offers']]);
+    if (i === 2) return '<div class="wl-art">' + icon('tag') + '</div><h2>Every penny counts</h2>' + tourPoints([['tag', 'Clubcard deals and multibuys come first'], ['basket', 'The waste check takes out doubles and things you\'ve got'], ['box', 'Unpack mode on delivery day'], ['list', 'Price watch spots rises and offers']]);
     if (i === 3) return '<div class="wl-art">' + icon('bell') + '</div><h2>Notifications</h2><p>A nudge when it\'s time to start tea, when the Tesco delivery is due, and on Saturday to vote for next week.</p>' + tourPushBox();
     if (i === 4) {
       var reg = s.regular_away || {}, names = { cook: 'Cooking', takeaway: 'Takeaway', out: 'Out' };
@@ -1876,6 +1992,7 @@
       opts.map(function (id) { return '<option value="' + esc(id) + '"' + (id === model ? ' selected' : '') + '>' + esc(id) + '</option>'; }).join('') + '<option value="__other">Type a model name…</option>';
     $('aiModelNote').textContent = ml && ml.error && !ids.length ? 'Couldn\'t list the models (' + ml.error + '). You can type one.' : 'Cupboard photos need a model that can read images';
     renderAINow(a, cur);
+    if (state.settings) renderPics(state.settings);
     var el = $('aiState'), msg, cls = '', r = aiv.result;
     if (aiv.testing) msg = 'Asking ' + (cur.name || 'the AI') + '…';
     else if (r && r.ok) { cls = 'ok'; msg = 'Working: ' + r.model + ' answered in ' + (r.ms / 1000).toFixed(1) + 's' + (r.sample ? ' (' + r.sample + ')' : ''); }
@@ -1884,7 +2001,7 @@
     el.className = 'signin-state' + (cls ? ' ' + cls : '');
     el.innerHTML = '<span class="pdot"></span><p>' + esc(msg) + '</p><button id="aiTest" class="btn" type="button"' + (aiv.testing ? ' disabled' : '') + '>Test</button>';
   }
-  var AI_JOBS = [['plan', 'Dinner plan'], ['recipes', 'Recipes'], ['cupboard', 'Cupboard photo'], ['test', 'Last test']];
+  var AI_JOBS = [['plan', 'Dinner plan'], ['recipes', 'Recipes'], ['nutrition', 'Nutrition'], ['cupboard', 'Cupboard photo'], ['picture', 'Last picture'], ['test', 'Last test']];
   function renderAINow(a, cur) {
     var u = a.usage || {}, jobs = u.jobs || {}, model = a.model || '', last = u.last, cls = 'ok', status = 'Ready';
     if (cur.key_env && !cur.key_set) { cls = 'warn'; status = 'Needs ' + cur.key_env + ' in .env'; }
@@ -2227,7 +2344,7 @@
     if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
     var kind = mealKind(m.name);
     var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for Tesco\'s swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
-    return '<header class="cook-top" style="' + kindVars(kind.c) + '"><div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div><div class="t"><div class="eyebrow">How to make it · ' + esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
+    return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
       '<button id="cookClose" class="btn ghost" type="button">Close</button></header>';
   }
   function wireCookHeader() { $('cookClose').onclick = closeCook; }
@@ -2253,6 +2370,12 @@
       return '<li><button type="button" data-ing="' + i + '" class="' + (ticks[i] ? 'done' : '') + '"><span class="amt">' + esc(g.amount) + '</span><span>' + esc(g.item) + (g.source !== 'shop' ? ' <span class="src">' + (g.source === 'cupboard' ? 'cupboard' : 'basics') + '</span>' : '') + '</span></button></li>';
     }).join('') + '</ul></section>';
     if (r.equipment && r.equipment.length) side += '<section><h3>You\'ll need</h3><p style="margin:0">' + r.equipment.map(esc).join(', ') + '</p></section>';
+    var nm = r.nutrition || m.nutrition, lt = m.lights;
+    if (m.allergy_warning) side += '<div class="allergy-flag">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ', which someone in the house is allergic to. Swap this dinner.</div>';
+    if (nm) side += '<section class="cook-nutri"><h3>Nutrition</h3><div class="lights">' + lightsHtml(lt) + '</div><table class="nutri-table">' + NUTRI_ROWS.map(function (x) { return '<tr><td>' + x[1] + '</td><td class="n">' + nVal(nm[x[0]], x[2]) + '</td></tr>'; }).join('') +
+      '</table><p class="nutri-note">One adult portion (about ' + Math.round(nm.portion_g) + 'g); a child’s is about three quarters. An estimate from the recipe, not the packs.</p></section>';
+    var cont = (m.contains && m.contains.length) ? m.contains : null, lc = r.label_checks || m.label_checks || [];
+    if (cont || lc.length) side += '<section><h3>Allergens</h3>' + (cont ? '<p class="contains">Contains ' + esc(andList(lowerList(cont))) + ' (from the recipe).</p>' : '') + (lc.length ? '<p class="contains">Check the label on: ' + esc(lc.join(', ')) + '.</p>' : '') + '</section>';
     if (r.little_ones) side += '<section><h3>For the little ones</h3><p style="margin:0">' + esc(r.little_ones) + '</p></section>';
     if (r.tips && r.tips.length) side += '<section><h3>Tips</h3><ul class="plain">' + r.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
     var cur = r.steps[cook.step];
@@ -2263,7 +2386,14 @@
       '<div class="cook-nav"><button id="cBack" class="btn ghost" type="button"' + (cook.step ? '' : ' disabled') + '>Back</button>' +
       '<span class="pos">' + (cur.minutes ? '<button id="cTimer" class="btn warn" type="button">Start ' + cur.minutes + ' min timer' + (cur.timer ? ': ' + esc(cur.timer) : '') + '</button>' : '') + '</span>' +
       '<button id="cNext" class="btn solid" type="button">' + (cook.step < n - 1 ? 'Next step' : 'Finished') + '</button></div>';
+    if (mealPic(m)) side += '<section><button type="button" class="btn ghost newpic" id="cookNewPic">New picture</button></section>';
     $('cook').innerHTML = cookHeader(m, r) + '<div class="cook-body"><aside class="card cook-side">' + side + '</aside><section class="card cook-main">' + main + '</section></div>';
+    var np = $('cookNewPic');
+    if (np) np.onclick = function () {
+      np.disabled = true; np.textContent = 'Making a new picture…';
+      post('/api/meal-pic/redo', { date: m.date }).then(function (x) { if (x.picture) { m.picture = x.picture; cook.meal.picture = x.picture; } toast('New picture made'); renderCook(); load(); })
+        .catch(function (e) { toast('Couldn’t make a picture: ' + e.message); np.disabled = false; np.textContent = 'New picture'; });
+    };
     wireCookHeader();
     var go = function (i) { cook.step = Math.max(0, Math.min(n - 1, i)); store(cookKey('step'), cook.step); renderCook(); };
     cook.go = go;
@@ -2497,8 +2627,23 @@
 
   // ---------- settings ----------
   function loadSettings() { loadPushKey(); loadSignin(); loadAI(); return essGet('/api/settings').then(function (s) { state.settings = s; renderSettings(); }).catch(function () {}); }
+  function renderAllergy(s) {
+    var on = s.allergies || [];
+    $('sAllergies').innerHTML = ALLERGEN_LIST.map(function (a) { return '<button type="button" data-al="' + a[0] + '" aria-pressed="' + (on.indexOf(a[0]) >= 0) + '">' + a[1] + '</button>'; }).join('');
+    if (document.activeElement !== $('sAllergyOther')) $('sAllergyOther').value = s.allergy_other || '';
+  }
+  function renderPics(s) {
+    var pc = aiv.data && aiv.data.pictures, on = s.pictures !== false;
+    $('sPics').checked = on;
+    $('picQualRow').hidden = !on; $('picModelRow').hidden = !on;
+    $('sPicQuality').value = s.pic_quality || 'low';
+    if (document.activeElement !== $('sPicModel')) $('sPicModel').value = s.pic_model || 'gpt-image-2';
+    $('picCost').textContent = { low: 'About half a penny a picture, so a few pence a week', medium: 'About 4p a picture, up to about 30p a week', high: 'Sharper, about 15p a picture' }[s.pic_quality || 'low'];
+    $('picNote').textContent = pc && !pc.key_set ? 'Needs an OpenAI key: add OPENAI_API_KEY to the bot’s .env file, then restart it' : 'Made by OpenAI when a new dinner is planned. A dinner keeps its picture when it comes round again';
+  }
   function renderSettings() {
     var s = state.settings; if (!s) return;
+    renderAllergy(s); renderPics(s);
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
     $('sCheckout').checked = s.checkout_reminder !== false;
@@ -2546,6 +2691,17 @@
       .catch(function (er) { toast('Could not check: ' + er.message); })
       .then(function () { signin.busy = false; renderSignin(); });
   });
+  $('sAllergies').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-al]'); if (!b || !state.settings) return;
+    var k = b.getAttribute('data-al'), cur = (state.settings.allergies || []).slice(), i = cur.indexOf(k), name = b.textContent;
+    if (i >= 0) cur.splice(i, 1); else cur.push(k);
+    b.setAttribute('aria-pressed', String(i < 0));
+    saveSetting({ allergies: cur }, i < 0 ? name + ': kept out from the next plan. Swap any dinner that’s flagged this week' : name + ' removed from allergies');
+  });
+  $('sAllergyOther').addEventListener('change', function () { saveSetting({ allergy_other: this.value.trim() }, this.value.trim() ? 'Kept out from the next plan: ' + this.value.trim() : 'Cleared'); });
+  $('sPics').addEventListener('change', function () { saveSetting({ pictures: this.checked }, this.checked ? 'Dinner pictures on: this week’s are being made' : 'No more dinner pictures'); });
+  $('sPicQuality').addEventListener('change', function () { saveSetting({ pic_quality: this.value }, 'Picture quality: ' + this.value + ' (from the next new dinner)'); });
+  $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); if (v) saveSetting({ pic_model: v }, 'Picture model: ' + v); });
   $('sWaste').addEventListener('change', function () { saveSetting({ waste_check: this.checked }, this.checked ? 'Waste check on' : 'Waste check off: the basket keeps everything'); });
   $('sPrice').addEventListener('change', function () { saveSetting({ price_watch: this.checked }, this.checked ? 'Price watch on' : 'Price watch off'); });
   $('sSignin').addEventListener('change', function () { saveSetting({ signin_check: this.checked }, this.checked ? 'Saturday sign-in check on' : 'Saturday sign-in check off'); });

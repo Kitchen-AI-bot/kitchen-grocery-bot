@@ -7,11 +7,12 @@
 import { readFileSync, existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, nextWeekStart, r2,
-  basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES,
+  basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings,
 } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
+const ALLERGY = allergyList(settings());   // whole household: never planned or bought
 const argv = process.argv.slice(2);
 const argAfter = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; };
 const SWAP = argAfter("--swap");
@@ -112,6 +113,7 @@ function rules() {
     kidsLoved.length ? `The children loved these: ${kidsLoved.join("; ")}. Good choices for the children.` : "",
     kidsNo.length ? `The children would not eat these: ${kidsNo.join("; ")}. Avoid them, or only plan them when the side dishes are things children eat.` : "",
     themeDays.length ? [`THEME NIGHTS - these dinners must fit their theme:`, ...themeDays.map(themeLine), `Theme nights are medium spiced for the adults, using a dish where a mild portion can easily be kept back for the children. The sides are normal ingredients inside the budget.`].join("\n") : "",
+    ALLERGY.length ? `ALLERGIES IN THE HOUSE - STRICT, SAFETY CRITICAL: someone in this house is allergic to ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}. No dinner may contain any of these, not even as a minor ingredient, sauce, seasoning, stock or topping. Choose dishes that are naturally free of them, or use a clearly labelled free-from version and say so in the search_term (e.g. "gluten free pasta", "dairy free cheese"). Avoid foods that commonly hide them (for gluten: sausages, burgers, breaded or battered foods, stock cubes, soy sauce; for milk: butter, cheese, cream sauces; for fish: Worcestershire sauce).` : "",
     `Do not use: ${c.dislikes.length ? c.dislikes.join(", ") : "(no restrictions)"}. Dietary notes: ${c.dietary_notes || "none"}.`,
     `Family notes: ${c.family_notes}`,
     "RULES: (1) If a meal includes fish fingers (a kid meal), add an adult supplement as a separate ingredient in the same meal, e.g. breaded haddock fillets or scampi, plus chips and peas. (2) Burgers: buy at least one burger and one bun per person eating that day; Tesco buns come in 4 packs. (3) Chicken kievs, nuggets and dippers: everyone eating that day needs at least one piece, so state the pack size in the search_term (e.g. 'chicken kievs 2 pack') and choose the quantity so there are enough pieces. (4) Peas: always use 'garden peas 1kg', never 'frozen peas'. (5) Potatoes: only one potato side per meal, never combine mash with chips or other potatoes; one mashed potato pack is enough.",
@@ -232,11 +234,13 @@ function checkMeal(pm) {
   const blob = lower(JSON.stringify(pm));
   if (/total|estimated|summary|cost/i.test(name)) p.push(`"${name}" is not a meal; remove it.`);
   if (DIS && DIS.test(name)) p.push(`"${name}" contains a disliked food.`);
+  for (const a of allergyHits(name, ALLERGY)) p.push(`"${name}" contains ${a.toLowerCase()}, which someone in the house is allergic to. Choose a different dinner.`);
   if (QUICK_DAYS.includes(pm.day) && Number(pm.cook_minutes) > QUICK_MAX) p.push(`${DAY_NAMES[pm.day]} must be ready in ${QUICK_MAX} minutes or less; "${name}" takes ${pm.cook_minutes}. Choose a quicker dinner for ${DAY_NAMES[pm.day]}.`);
   if (!Array.isArray(pm.steps) || pm.steps.length < 3 || pm.steps.length > 8) p.push(`Give 3 to 6 cooking steps for ${name}.`);
   for (const i of ings) {
     if (BANNED.test(term(i))) p.push(`Remove "${term(i)}" (not a dinner ingredient).`);
     if (DIS && DIS.test(term(i))) p.push(`Remove "${term(i)}" (disliked).`);
+    for (const a of allergyHits(term(i), ALLERGY)) p.push(`"${term(i)}" in ${name} contains ${a.toLowerCase()} (allergy). Remove it, or use a labelled free-from version in the search_term.`);
     if (qty(i) === 0 && !inCupboard(term(i), cupItems)) p.push(`"${term(i)}" has quantity 0 but is not in the cupboard; give it a real quantity.`);
     if (qty(i) < 0) p.push(`"${term(i)}" has a negative quantity.`);
     if (/kiev|nugget|dipper|goujon/i.test(term(i)) && packOf(i) * qty(i) < h.eaters) p.push(`In ${name}, ${h.eaters} people eat on ${DAY_NAMES[pm.day]} so they need at least ${h.eaters} pieces of ${term(i)}; state the pack size in the search_term and raise the quantity.`);

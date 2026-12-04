@@ -30,14 +30,17 @@ A home assistant for the weekly food shop. Every week it:
 - **Who's eating:** mark takeaway or out nights (nothing is bought for them), add guests, and pick **theme nights** (Indian, Mexican, Italian, Chinese, Thai and more).
 - **Cooking:** step-by-step cook mode with timers, a reminder when it's time to start, and recipes rewritten if Tesco substitutes an ingredient.
 - **Saving money:**
-  - Clubcard deals come first.
+  - Clubcard deals and multibuys ("Any 3 for £5", "3 for 2") come first, including mix-and-match offers across products.
   - A **waste check** takes out doubles, things already in your cupboard and long-lasting things you bought recently.
   - A **price watch** spots price rises and offers.
+- **Nutrition:** calories, protein, fat, sugar, salt and fibre for every dinner, with traffic-light labels, the week's totals per adult and child, and a history.
+- **Allergies:** mark any of the 14 UK allergens (or anything else) for the whole house. Nothing with them is planned or picked, and products that name them get a "check label" tag.
+- **Dinner pictures:** an AI picture of each dinner on the kitchen screen and phone (OpenAI, a few pence a week; can be switched off).
 - **Cupboard:** keep a list of what you've got, or **photograph a cupboard** and the AI lists it.
 - **Delivery day:** unpack mode to tick things off. Anything missing goes on next week's shop.
 - **Family:** votes and requests for next week's dinners, ratings (including the kids' faces), a spending history and a photo cookbook.
 - **AI choice (beta):** OpenAI by default, or Google Gemini, OpenRouter (Claude and others) or a free local AI.
-- **Optional extras:** Home Assistant notifications, the Meals calendar, and Echo Show speech and timers.
+- **Optional extras:** Home Assistant notifications (with the dinner's picture), the Meals calendar, a dashboard card, and Echo Show speech and timers.
 
 ## What you need
 
