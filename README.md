@@ -15,7 +15,23 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), an unofficial third-party tool. Automating your account may not be allowed by Tesco's terms, and Tesco can change its website at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> It's a **test release (0.9)**, so expect rough edges.
+> It's a **test release (0.10)**, so expect rough edges.
+
+## What's new in 0.10.1
+
+- **Dinner pictures:** an AI picture of every dinner, behind tonight's card, on the week list and in the recipe. It costs about half a penny a picture, and you can switch it off in Settings.
+- **Nutrition:**
+  - calories, protein, fat, sugar, salt and fibre for every dinner
+  - red/amber/green traffic-light labels
+  - the week's totals per adult and child, with a chart over the weeks
+- **Allergies:** choose any of the 14 UK allergens (or your own) for the whole house. Nothing with them is planned or picked, and anything that slips through is flagged. Always check labels.
+- **More Tesco offers:** multibuys like "2 for £3.25 or 3 for £4.50", "Any 3 for £5" and "Buy 1 get 1 free", including mix-and-match across products. "£1.75 Save 25%" Clubcard prices now count too.
+- **Home Assistant:** a nutrition sensor, the dinner picture in the 4pm notification, and a dashboard card.
+- **Version number** at the bottom of the app.
+
+**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Allergies** and **Settings → Dinner pictures**. Pictures need `OPENAI_API_KEY` in `.env`.
+
+Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](https://github.com/Kitchen-AI-bot/kitchen-grocery-bot/releases) page.
 
 ![Kitchen screen](screenshots/kitchen-screen.png)
 
