@@ -12,10 +12,19 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 bad() { echo "  PROBLEM: $1"; fail=1; }
 echo "Checking for files that must never be shared..."
-for f in .env config.json data basketeer sainsburys push-keys.json push-subs.json session.json; do
+for f in .env config.json data basketeer sainsburys push-keys.json push-subs.json session.json kitchen_grocery_bot/bot/config.json; do
   if git ls-files --error-unmatch "$f" >/dev/null 2>&1 || git ls-files "$f/" 2>/dev/null | grep -q .; then bad "$f is tracked by git (git rm --cached -r $f)"; fi
 done
 git ls-files 2>/dev/null | grep -Ei '\.(tgz|zip|bak|orig)$|tesco-creds|chrome-profile' | while read -r f; do echo "  PROBLEM: $f should not be shared"; done | grep -q . && fail=1
+echo "Checking the Home Assistant app has the same code..."
+if [ -d kitchen_grocery_bot/bot ]; then
+  for f in package.json package-lock.json *.mjs sainsburys.py tesco-signin.sh sainsburys-signin.sh config.example.json; do
+    cmp -s "$f" "kitchen_grocery_bot/bot/$f" || bad "kitchen_grocery_bot/bot/$f is different from $f (run: bash scripts/sync-ha-app.sh)"
+  done
+  diff -rq public kitchen_grocery_bot/bot/public >/dev/null 2>&1 || bad "kitchen_grocery_bot/bot/public is different from public (run: bash scripts/sync-ha-app.sh)"
+  v=$(sed -n 's/.*VERSION = "\(.*\)".*/\1/p' version.mjs)
+  grep -q "^version: \"$v\"" kitchen_grocery_bot/config.yaml || bad "kitchen_grocery_bot/config.yaml version isn't $v (run: bash scripts/sync-ha-app.sh)"
+fi
 echo "Checking file contents..."
 files=$(git ls-files 2>/dev/null | grep -v -E '^package-lock\.json$|\.png$|\.jpe?g$' ; true)
 [ -z "$files" ] && files=$(find . -type f -not -path './.git/*' -not -path './node_modules/*' -not -path './scripts/private-words.txt' -not -name package-lock.json -not -name '*.png' -not -name '*.jpg' | sed 's|^\./||')

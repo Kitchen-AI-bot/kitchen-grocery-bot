@@ -1,0 +1,55 @@
+configuration:
+  shop:
+    name: Shop
+    description: Which supermarket the bot fills a basket at. Sainsbury's is a beta.
+  openai_api_key:
+    name: OpenAI key
+    description: Plans the dinners, writes the recipes and makes the pictures. Make one at platform.openai.com/api-keys (the account needs a little credit). Leave blank if you use another AI below.
+  gemini_api_key:
+    name: Google Gemini key (optional)
+    description: Only if you pick Google Gemini in the kitchen page's Settings > AI.
+  openrouter_api_key:
+    name: OpenRouter key (optional)
+    description: Only if you pick OpenRouter in the kitchen page's Settings > AI.
+  local_ai_key:
+    name: Local AI key (optional)
+    description: Only if your local AI (Ollama, LM Studio) asks for one.
+  weekly_run:
+    name: Weekly shop
+    description: Plan the week and fill the basket automatically once a week. You still check out yourself.
+  weekly_day:
+    name: Weekly shop day
+    description: The day the weekly shop runs.
+  weekly_time:
+    name: Weekly shop time
+    description: The time it starts, 24-hour (for example 13:00).
+  order_checks:
+    name: Check the order
+    description: Look at the order on Sunday evening and on delivery day, so swaps and missing items reach your phone.
+  notify_service:
+    name: Phone to notify (optional)
+    description: Your phone's notify action without "notify.", for example mobile_app_jamies_iphone. Find it in Developer tools > Actions, type "notify.mobile".
+  tea_notify_time:
+    name: "\"What's for tea\" time (optional)"
+    description: Send tonight's dinner, with its picture, to your phone at this time each day (for example 16:30). Leave blank for none.
+  meals_calendar:
+    name: Meals calendar (optional)
+    description: A local calendar to put each dinner in, for example calendar.meals. Make one in Settings > Devices and services > Add integration > Local calendar.
+  echo_speak_entity:
+    name: Kitchen Echo (optional)
+    description: The Echo's speak entity from the Alexa Devices integration, for example notify.kitchen_speak. Lets the bot talk ("time to start tea") and set Alexa timers from cook mode.
+  publish_sensors:
+    name: Sensors
+    description: Make sensor.grocery_shop, sensor.grocery_meals, sensor.tea_tonight and the rest for dashboards and automations. No YAML needed.
+  vnc_password:
+    name: Screen sharing password
+    description: For signing in to Tesco by hand (up to 8 characters). Also switch on port 5900 under Network while you sign in, then off again.
+  kitchen_url:
+    name: Kitchen page address (optional)
+    description: Only if pictures don't show in sensors. The address of the kitchen page on your network, for example http://192.168.1.20:8787.
+  run_token:
+    name: Run token (optional)
+    description: Only for older automations that call the bot with an X-Token header. Not needed in the app.
+network:
+  8787/tcp: Kitchen page for the Echo Show and phones on your home network
+  5900/tcp: Screen sharing for the Tesco sign-in (switch on only while signing in)

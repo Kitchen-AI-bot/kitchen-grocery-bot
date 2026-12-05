@@ -13,3 +13,5 @@ scripts
 *.bak*
 *.tgz
 node_modules
+kitchen_grocery_bot
+repository.yaml

@@ -1,0 +1,5 @@
+# Home Assistant builds the app from this folder: only what the Dockerfile copies is needed
+*.md
+*.png
+translations
+bot/LICENSE

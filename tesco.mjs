@@ -7,12 +7,15 @@ import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
   cupboard, inCupboard, shortName, essentials, productImage, settings, applyMixedOffers, allergyList, allergyHits,
-  shop, essProduct, dietList, dietCheckers, dietNeedsHits,
+  shop, essProduct, dietList, dietCheckers, dietNeedsHits, isOwnBrand,
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
 
 const c = cfg();
 const SHOP = shop();                       // Tesco or Sainsbury's
+// Settings → Brands: "branded" (brands first), "mixed" (brands only for config.json's brand_terms, as before)
+// or "saver" (always the cheapest, usually the shop's own brand)
+const BRANDS = ["branded", "mixed", "saver"].includes(settings().brands) ? settings().brands : "mixed";
 const ALLERGY = allergyList(settings());   // whole household: products naming these are never picked
 const DIET = dietList(), DIETX = dietCheckers(), DIET_STRICT = dietCheckers(settings(), { dinner: false });   // Settings → Diet
 const FILL = process.argv.includes("--fill");
@@ -73,7 +76,7 @@ for (const e of [...extrasPick.fixed, ...extrasPick.rotating]) {
 // ---------- 2. search the shop (with a per-week cache so swaps only search new items) ----------
 const cachePath = DATA + "pick-cache.json";
 let cache = readJSON(cachePath, { weekKey: null, entries: {} });
-if (cache.weekKey !== (plan.week_start || null) || (cache.shop || "tesco") !== SHOP.id) cache = { weekKey: plan.week_start || null, shop: SHOP.id, entries: {} };
+if (cache.weekKey !== (plan.week_start || null) || (cache.shop || "tesco") !== SHOP.id || (cache.brands || "mixed") !== BRANDS) cache = { weekKey: plan.week_start || null, shop: SHOP.id, brands: BRANDS, entries: {} };
 const CACHE_MS = 3 * 864e5;
 
 let FAVS = [];
@@ -85,7 +88,8 @@ catch { process.stderr.write("Favourites unavailable, using search only\n"); }
 
 const tok = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 const eff = r => effectiveUnit(r.price.actual, clubcardInfo(r.promotions, r.price.actual));
-const brandOK = t => c.prefer_brands && new RegExp((c.brand_terms || []).join("|"), "i").test(t);
+const brandOK = t => BRANDS === "branded" ? !NOT_DINNER_BRANDLESS.test(t) : BRANDS === "saver" ? false : c.prefer_brands && new RegExp((c.brand_terms || []).join("|"), "i").test(t);
+const NOT_DINNER_BRANDLESS = /^(onions?|carrots?|potatoes|garlic|mixed peppers|peppers?|lettuce|iceberg lettuce|cucumber|tomatoes|cherry tomatoes|broccoli|mushrooms?|bananas|apples|lemons?|limes?)\b/i;   // fresh produce has no brands
 // snacks, drinks and staples only follow the strict diets (vegetarian, halal, coeliac...); dinners follow them all
 const simpleTerm = t => tok(t).filter(w => !/^\d+(\.\d+)?(g|kg|ml|l)?$/.test(w) && !["pack", "each"].includes(w)).join(" ");
 const NOT_DINNER = new Set([...(c.extras ? [...(c.extras.fixed || []), ...(c.extras.rotating_pool || [])].map(e => e.term) : []), ...(c.pinned_staples || []).map(s => s.name)]
@@ -131,13 +135,15 @@ function pickSearch(term) {
   if (!scored.length) return [];
   if (brandOK(term)) { const cheapest = Math.min(...scored.map(x => eff(x.r))); scored = scored.filter(x => eff(x.r) <= Math.max(cheapest * 2, cheapest + 1.5)); }
   const best = Math.max(...scored.map(x => x.hit));
-  const OWN = /^(tesco|hearty food co|grower'?s? harvest|creamfields|h\.?w\.? nevills|rosedene|stockwell|boswell|euro shopper|everyday essentials|sainsbury'?s|by sainsbury'?s|stamford street|hubbard'?s)\b/i;
-  const isOwn = x => (OWN.test(x.r.brand || "") || OWN.test(x.r.title)) ? 1 : 0;
+  const isOwn = x => (isOwnBrand(x.r.title, x.r.brand) ? 1 : 0);
   // Clubcard (or Nectar) deals first: compare on the price actually paid with the card
-  const byPrice = (x, y) => brandOK(term) ? (isOwn(x) - isOwn(y)) || (eff(x.r) - eff(y.r)) || (x.i - y.i) : eff(x.r) - eff(y.r);
+  const byPrice = (x, y) => brandOK(term) ? (isOwn(x) - isOwn(y)) || (eff(x.r) - eff(y.r)) || (x.i - y.i) : (eff(x.r) - eff(y.r)) || (BRANDS === "saver" ? isOwn(y) - isOwn(x) : 0);
   const top = scored.filter(x => x.hit >= best - 0.01).sort(byPrice);
   const rest = scored.filter(x => x.hit < best - 0.01).sort(byPrice);
-  return [...top, ...rest].map(x => x.r).slice(0, 4);
+  const out = [...top, ...rest].map(x => x.r).slice(0, 4);
+  // the cheapest good match, for "where to save" in the cost breakdown
+  out.cheapest = top.slice().sort((x, y) => eff(x.r) - eff(y.r))[0]?.r || null;
+  return out;
 }
 function favMatches(term) {
   if (!FAVS.length) return [];
@@ -151,11 +157,11 @@ function favMatches(term) {
     return core.every(w => { const s = w.replace(/s$/, ""); return t.some(x => x.startsWith(s)); }) && size.every(w => t.includes(w));
   }).sort((a, b) => eff(a) - eff(b));
 }
-const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r), link: r.link || null });
+const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r), link: r.link || null, brand: r.brand || "" });
 function pickAll(term) {
   const key = term.toLowerCase().trim();
   const hitC = cache.entries[key];
-  if (hitC && Date.now() - hitC.at < CACHE_MS) return hitC.cands;
+  if (hitC && Date.now() - hitC.at < CACHE_MS) { const cc2 = hitC.cands.slice(); cc2.cheapest = hitC.cheap || null; return cc2; }
   let base = [], err = null;
   try { base = pickSearch(term); } catch (e) { err = e; }
   const favs = favMatches(term);
@@ -163,12 +169,14 @@ function pickAll(term) {
   if (!favs.length) { if (err) throw err; out = base; }
   else {
     const cheapest = base.length ? Math.min(...base.map(eff)) : Infinity;
-    const okFavs = favs.filter(f => eff(f) <= Math.max(cheapest * 1.6, cheapest + 1.0)).slice(0, 2).map(f => ({ ...f, fav: true }));
+    const okFavs = favs.filter(f => BRANDS === "saver" ? eff(f) <= cheapest + 0.005 : eff(f) <= Math.max(cheapest * 1.6, cheapest + 1.0)).slice(0, 2).map(f => ({ ...f, fav: true }));
     const seen = new Set(okFavs.map(f => f.sku));
     out = [...okFavs, ...base.filter(b => !seen.has(b.sku))].slice(0, 4);
   }
   const cands = out.map(slim);
-  if (cands.length) cache.entries[key] = { at: Date.now(), cands };
+  const cheap = base.cheapest ? slim(base.cheapest) : null;
+  if (cheap && cands.length) cands.cheapest = cheap;
+  if (cands.length) cache.entries[key] = { at: Date.now(), cands, cheap };
   return cands;
 }
 
@@ -192,6 +200,7 @@ for (const m of merged.values()) {
     fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null, link: p.link || null,
     days: extra ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : [...new Set(m.meals)].join(", "),
     term: m.term, extra, rotating: rotTerms.has(m.term), cands,
+    alt: cands.cheapest && String(cands.cheapest.sku) !== String(p.sku) ? cands.cheapest : undefined,   // a cheaper match (cost breakdown)
   });
 }
 writeJSON(cachePath, cache);
@@ -199,12 +208,12 @@ writeJSON(cachePath, cache);
 // ---------- 3. staples: real price for the pinned products (falls back to the config estimate) ----------
 // A staple's product number is for one shop: "sku" is Tesco's, "sainsburys_sku" Sainsbury's. With no number
 // for the shop in use, it's found by name like any other item ("sainsburys_search" or "search" to say how).
-const BRANDS = /^(tesco finest|tesco|rosedene farms|hearty food co\.?|grower'?s? harvest|creamfields|stockwell & co\.?|boswell farms|h\.?w\.? nevill'?s|sainsbury'?s|by sainsbury'?s)\s+/i;
+const BRAND_WORDS = /^(tesco finest|tesco|rosedene farms|hearty food co\.?|grower'?s? harvest|creamfields|stockwell & co\.?|boswell farms|h\.?w\.? nevill'?s|sainsbury'?s|by sainsbury'?s)\s+/i;
 const staples = [];
 for (const s of c.pinned_staples || []) {
   const sku = SHOP.id === "tesco" ? s.sku : s[SHOP.id + "_sku"];
   if (!sku) {
-    const terms = [s[SHOP.id + "_search"] || s.search || String(s.name).replace(BRANDS, "").replace(/[,()]/g, " ").replace(/\s+/g, " ").trim(), shortName(s.name)];
+    const terms = [s[SHOP.id + "_search"] || s.search || String(s.name).replace(BRAND_WORDS, "").replace(/[,()]/g, " ").replace(/\s+/g, " ").trim(), shortName(s.name)];
     let cands = [];
     for (const t of terms) { NOT_DINNER.add(t.toLowerCase().trim()); NOT_DINNER.add(simpleTerm(t)); }   // staples follow the strict diets only
     for (const t of [...new Set(terms)]) { if (cands.length) break; process.stderr.write(`Searching (staple): ${t}\n`); try { cands = pickAll(t); } catch { /* next */ } }

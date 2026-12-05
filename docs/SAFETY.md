@@ -17,6 +17,8 @@ These things live only in the bot's folder on your bot computer:
 
 None of it is sent to the developer or to anyone else. The repository's `.gitignore` stops these files from being uploaded to GitHub by mistake.
 
+**In the Home Assistant app**, the same things live in the app's own storage instead (and `config.json` in its config folder). Your keys are in the app's Configuration tab. Home Assistant backups include all of it, sign-ins too. Keep backups encrypted (the default) and never share one. **Download a backup** in Settings leaves the sign-ins out. A backup's **Import** only accepts the bot's own folders, and drops any links.
+
 ## What goes to the AI company
 
 To plan dinners and write recipes, the bot sends the AI company you chose:
@@ -43,6 +45,8 @@ The allergy setting is a **helper, not a guarantee**:
 The **diet** setting works the same way: it guides the AI and checks product names, but it can't read ingredient lists or certify anything (halal, kosher or gluten free). Check labels as you normally would.
 
 The nutrition figures are estimates from the recipes, for everyday interest. They aren't medical or dietary advice.
+
+**Carb counting** works the same way. The carbs and 10g carb portions are AI estimates from each recipe, and real portions, brands and cooking change them. Don't use them to work out insulin doses. Weigh, check labels, and follow your diabetes team's advice.
 
 ## Tesco
 

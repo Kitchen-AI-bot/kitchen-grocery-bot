@@ -13,6 +13,8 @@ import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
+import { buildCosts } from "./costs.mjs";
+import { HA, haPublish, haNotify, haNotifyReady, haResult, haCalendar, haSchedule, kitchenUrl, haKitchen, haEchoReady, haOrderChanges } from "./ha.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
 import { vapidKeys, addSubscription, removeSubscription, hasSubscriptions, subscriptions, sendPush } from "./push.mjs";
 
@@ -62,6 +64,10 @@ setTimeout(() => { afterRecipes().catch(e => console.error("after recipes:", e.m
 async function notify(payload) {
   last = { ...payload, shop: SN(), at: new Date().toISOString() };      // shop: "Tesco" or "Sainsbury's" for Home Assistant's messages
   console.log("RESULT", JSON.stringify(last).slice(0, 500));
+  if (HA) {                                     // Home Assistant app: the phone notification and the Meals calendar, no YAML needed
+    haResult(payload, SN()).catch(e => console.error("Home Assistant:", e.message));
+    if (payload.status === "ok" || payload.status === "swapped") haCalendar(readJSON(DATA + "receipt-latest.json")).catch(e => console.error("Meals calendar:", e.message));
+  }
   if (!HOOK) return;
   try { await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, shop: last.shop }) }); }
   catch (e) { console.error("webhook failed:", e.message); }
@@ -551,6 +557,7 @@ const ASSETS = { "/manifest.webmanifest": "application/manifest+json", "/icon-18
 // ---------- kitchen extras: Echo speech, Alexa timers, cook mode by voice, nudges ----------
 // a notification to my phone: from the Kitchen app when it's set up, otherwise through Home Assistant
 async function phoneNotify(msg) {
+  if (haNotifyReady() && await haNotify(msg.title, msg.body, { url: msg.url })) return true;   // Home Assistant app
   if (hasSubscriptions()) { const r = await sendPush(msg); if (r.sent) return true; }
   return kitchenHook({ action: "notify", title: msg.title, message: msg.body });
 }
@@ -682,7 +689,9 @@ function awayUpdate(body) {
   return [200, awayView()];
 }
 
+const kitchenReady = () => !!KHOOK || haEchoReady() || (HA && haNotifyReady());   // anything that can take speech, timers or reminders
 async function kitchenHook(payload) {
+  if (HA) { const ok = await haKitchen(payload); if (ok || !KHOOK) return ok; }   // Home Assistant app: straight to the Echo and phone
   if (!KHOOK) return false;
   try {
     const r = await fetch(KHOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000) });
@@ -699,7 +708,7 @@ const COOK_COMMANDS = ["open", "next", "back", "timer", "close"];
 const MEAT = /\b(chicken|beef|mince|steak|salmon|haddock|cod|fish|sausages?|pork|turkey|prawns?|lamb|gammon|meatballs)\b/i;
 async function kitchenNudges() {
   const push = hasSubscriptions();
-  if (!KHOOK && !push) return;
+  if (!kitchenReady() && !push) return;
   const r = readJSON(DATA + "receipt-latest.json"); if (!r) return;
   const st = settings(), now = londonClock(), done = readJSON(DATA + "nudges.json", {});
   const day = done[now.date] || {};
@@ -713,7 +722,7 @@ async function kitchenNudges() {
       const msg = today.delivery_day
         ? `Once the ${SN()} shop's in, tonight's ${today.name} takes about ${today.total_minutes} minutes.`
         : `Time to start tea. ${today.name} takes about ${today.total_minutes} minutes, ready for ${spoken(today.tea_at)}.`;
-      if (!day.start) day.start = st.start_nudge && KHOOK ? ((await kitchenHook({ action: "say", message: msg })) ? "sent" : "failed") : "off";
+      if (!day.start) day.start = st.start_nudge && (KHOOK || haEchoReady()) ? ((await kitchenHook({ action: "say", message: msg })) ? "sent" : "failed") : "off";
       // on delivery day the start time is the end of the delivery slot: one notification ("has it arrived?") carries both
       const del0 = r.delivery || {}, withDelivery = today.delivery_day && st.push_delivery !== false && del0.end && !day.push_del_end && Math.abs(londonClock(new Date(del0.end)).mins - at) <= 10;
       if (!day.push_start && withDelivery && push) { day.push_start = "with delivery"; day.push_del_dinner = `${today.name}, about ${today.total_minutes} minutes`; }
@@ -935,7 +944,7 @@ async function savePhoto(req, date) {
 
 // ---------- Sunday evening: remind me if the basket still isn't checked out ----------
 async function checkoutReminder() {
-  if (!KHOOK) return;
+  if (!kitchenReady()) return;
   const st = settings(); if (st.checkout_reminder === false) return;
   const r = readJSON(DATA + "receipt-latest.json"); if (!r || r.status !== "basket" || !r.delivery || !r.delivery.start) return;
   const now = londonClock(), delDate = r.delivery.start.slice(0, 10);
@@ -949,10 +958,118 @@ async function checkoutReminder() {
 }
 setInterval(() => { checkoutReminder().catch(e => console.error("checkout reminder:", e.message)); }, 60 * 1000);
 
+// ---------- Home Assistant app: sensors, the weekly run at its time, "what's for tea" ----------
+// check the shop's order (number, total, swaps); Home Assistant's automation or the app's own schedule calls this
+async function orderRefresh() {
+  await ensureDisplay();
+  const o = await run("node", ["order.mjs"]);
+  let info = {};
+  try { info = JSON.parse(o.out.trim().split("\n").at(-1)); } catch { info = { ok: false, detail: (o.err || o.out).slice(-200) }; }
+  try { buildReceipt(); } catch {}
+  if (o.code === 0) {
+    subsFollowUp().catch(e => console.error("substitutions:", e.message));
+    if (HA) haOrderChanges(readJSON(DATA + "receipt-latest.json"), SN()).catch(e => console.error("order changes:", e.message));
+  }
+  return [o.code === 0 ? 200 : 502, info];
+}
+async function haTick() {
+  if (!HA) return;
+  haSchedule({ running: () => running, weekly: () => weekly().catch(e => console.error("weekly:", e.message)), receipt: () => readJSON(DATA + "receipt-latest.json"),
+    orderCheck: () => orderRefresh().catch(e => console.error("order check:", e.message)), delivery: cfg().delivery });
+  let costs = null; try { costs = buildCosts(); } catch { /* no week yet */ }
+  await haPublish({ costs, job: running ? job : { ...job, task: null }, version: VERSION, signin: readJSON(DATA + "signin.json", null) });
+}
+if (HA) { setTimeout(() => haTick().catch(e => console.error("Home Assistant:", e.message)), 8000); setInterval(() => haTick().catch(e => console.error("Home Assistant:", e.message)), 60 * 1000); }
+
+// ---------- signing in from the kitchen page (no terminal needed; still by hand) ----------
+// Tesco: opens the bot's sign-in window and screen sharing (VNC, port 5900); you sign in yourself, then tap Done.
+// Sainsbury's: a link to Sainsbury's own sign-in page; you paste back the address it ends on.
+let tescoLogin = null;
+async function signinStart(req) {
+  const sh = shop();
+  if (sh.id === "sainsburys") {
+    const r = await run(...shopCmd(["signin-url"]));
+    if (r.code !== 0) return [502, { error: (r.err || r.out).trim().split("\n").at(-1) || "couldn't start the sign-in" }];
+    return [200, { kind: "sainsburys", url: JSON.parse(r.out).url }];
+  }
+  if (!fs.existsSync("/root/.basketeer/vncpass")) return [409, { error: HA ? "Set a screen sharing password first: in Home Assistant, Settings > Apps > Kitchen grocery bot > Configuration > vnc_password, then restart the app." : "Set a screen sharing password first: docker exec -it grocery-bot sh /app/tesco-signin.sh password" }];
+  if (running) return [409, { error: "the bot is busy, try again in a minute" }];
+  if (!tescoLogin) {
+    await ensureDisplay();
+    const p = spawn("sh", [APP + "tesco-signin.sh", "login"], { cwd: APP, env: process.env, stdio: ["pipe", "pipe", "pipe"] });
+    tescoLogin = { p, out: "", started: Date.now() };
+    p.stdout.on("data", d => { if (tescoLogin) tescoLogin.out = (tescoLogin.out + d).slice(-2000); });
+    p.stderr.on("data", d => { if (tescoLogin) tescoLogin.out = (tescoLogin.out + d).slice(-2000); });
+    p.on("close", () => { tescoLogin = null; });
+    setTimeout(() => { if (tescoLogin && tescoLogin.p === p) { p.kill(); } }, 20 * 60e3);   // give up after 20 minutes
+  }
+  const host = (await kitchenUrl() ? new URL(await kitchenUrl()).hostname : null) || String(req.headers.host || "").split(":")[0] || "THIS-COMPUTER";
+  return [200, { kind: "tesco", vnc: `vnc://${host}:5900`, host }];
+}
+async function signinFinish(body) {
+  const sh = shop();
+  if (sh.id === "sainsburys") {
+    const addr = String(body.redirect || "").trim().slice(0, 4000);
+    const r = await run(...shopCmd(["signin-finish", addr]));
+    if (r.code !== 0) return [400, { error: (r.err || r.out).trim().split("\n").at(-1) }];
+    return [200, await signinCheck("signed in")];
+  }
+  if (!tescoLogin) return [409, { error: "no sign-in is open: tap Sign in first" }];
+  const p = tescoLogin.p;
+  try { p.stdin.write("\n"); } catch { /* already closed */ }
+  await new Promise(res => { const t = setTimeout(res, 60000); p.on("close", () => { clearTimeout(t); res(); }); });
+  return [200, await signinCheck("signed in")];
+}
+
+// ---------- moving the bot: import from the old one, download a backup ----------
+const IMPORT_OK = /^(\.\/)?(data\/|basketeer\/|sainsburys\/|config\.json$|data$|basketeer$|sainsburys$|\.\/?$)/;
+async function importBundle(req) {
+  if (running) return [409, { error: "the bot is busy, try again in a minute" }];
+  const tmp = "/tmp/kitchen-import.tgz", dir = "/tmp/kitchen-import";
+  fs.rmSync(tmp, { force: true }); fs.rmSync(dir, { recursive: true, force: true });
+  let size = 0;
+  await new Promise((resolve, reject) => {
+    const out = fs.createWriteStream(tmp);
+    req.on("data", d => { size += d.length; if (size > 700e6) { req.destroy(); reject(new Error("that file is too big")); } else out.write(d); });
+    req.on("end", () => out.end(resolve)); req.on("error", reject);
+  });
+  const list = await run("tar", ["-tzf", tmp]);
+  if (list.code !== 0) return [400, { error: "that isn't a .tgz backup from the bot" }];
+  const names = list.out.split("\n").filter(Boolean);
+  if (!names.length || names.some(n => n.startsWith("/") || n.includes("..") || !IMPORT_OK.test(n))) return [400, { error: "that file has things in it the bot doesn't know, so nothing was imported" }];
+  fs.mkdirSync(dir, { recursive: true });
+  const x = await run("tar", ["-xzf", tmp, "-C", dir, "--no-same-owner"]);
+  if (x.code !== 0) return [400, { error: "couldn't unpack it" }];
+  await run("find", [dir, "!", "-type", "f", "!", "-type", "d", "-delete"]);   // links and other odd files never come across (Chrome's lock links get remade)
+  fs.rmSync(dir + "/basketeer/tesco-creds.txt", { force: true });               // a saved Tesco password never comes across (the sign-in is by hand)
+  const got = [];
+  const copy = async (from, to) => { if (!fs.existsSync(from)) return; fs.mkdirSync(to, { recursive: true }); const c = await run("cp", ["-a", from + "/.", to + "/"]); if (c.code === 0) got.push(from.split("/").pop()); };
+  await copy(dir + "/data", DATA.replace(/\/$/, ""));
+  fs.mkdirSync("/root/.basketeer", { recursive: true });
+  await copy(dir + "/basketeer", fs.realpathSync("/root/.basketeer"));
+  if (fs.existsSync(dir + "/sainsburys")) { fs.mkdirSync("/root/.config/pysainsburys", { recursive: true }); await copy(dir + "/sainsburys", fs.realpathSync("/root/.config/pysainsburys")); }
+  if (fs.existsSync(dir + "/config.json")) { try { JSON.parse(fs.readFileSync(dir + "/config.json", "utf8")); fs.writeFileSync(APP + "config.json", fs.readFileSync(dir + "/config.json")); got.push("config.json"); } catch { /* not valid JSON: keep ours */ } }
+  fs.rmSync(tmp, { force: true }); fs.rmSync(dir, { recursive: true, force: true });
+  try { buildReceipt(); } catch { /* no week yet */ }
+  return [200, { ok: true, imported: got }];
+}
+async function exportBundle(res, withSignin) {
+  // data/ and config.json (and, if asked, the sign-ins), in the same layout /api/import takes
+  const args = ["-czhf", "-", "--exclude=*.tmp", "--exclude=Singleton*", "--exclude=*Cache*", "-C", APP, "data", "config.json"];
+  if (withSignin) {
+    args.push("--transform=s,^\\.basketeer,basketeer,", "--transform=s,^pysainsburys,sainsburys,", "-C", "/root", ".basketeer");
+    if (fs.existsSync("/root/.config/pysainsburys")) args.push("-C", "/root/.config", "pysainsburys");
+  }
+  const p = spawn("tar", args, { cwd: APP });
+  res.writeHead(200, { "content-type": "application/gzip", "content-disposition": `attachment; filename="kitchen-bot-backup-${londonToday()}.tgz"`, "cache-control": "no-store" });
+  p.stdout.pipe(res);
+  p.on("error", () => res.end());
+}
+
 // what the Settings page reads (also sent back after every change)
 function settingsView() {
   const c = cfg(), sh = shop();
-  return { ...settings(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
+  return { ...settings(), ha: HA, ha_notify: haNotifyReady(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
     diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name) };
 }
 function settingsUpdate(body) {
@@ -984,6 +1101,8 @@ function settingsUpdate(body) {
   if (body.allergy_other !== undefined) out.allergy_other = String(body.allergy_other || "").replace(/[^\w ,;'-]/g, "").slice(0, 200);
   if (body.pictures !== undefined) out.pictures = !!body.pictures;
   if (body.step_pictures !== undefined) out.step_pictures = !!body.step_pictures;
+  if (body.carbs !== undefined) out.carbs = !!body.carbs;
+  if (body.brands !== undefined) { if (!["branded", "mixed", "saver"].includes(body.brands)) return [400, { error: "brands: branded, mixed or saver" }]; out.brands = body.brands; }
   if (body.diets !== undefined) {
     if (!Array.isArray(body.diets) || body.diets.some(k => !DIETS[k])) return [400, { error: "unknown diet" }];
     out.diets = [...new Set(body.diets)].slice(0, 8);
@@ -1029,7 +1148,13 @@ function readBody(req) {
 }
 
 http.createServer(async (req, res) => {
-  const send = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+  // inside Home Assistant (ingress) the page lives under /api/hassio_ingress/<token>/: pictures get that path in front
+  const ING = /^\/api\/hassio_ingress\/[A-Za-z0-9_-]{8,200}$/.test(String(req.headers["x-ingress-path"] || "")) ? String(req.headers["x-ingress-path"]) : "";
+  const send = (code, obj) => {
+    let body = JSON.stringify(obj);
+    if (ING) body = body.replace(/"\/(meal-pics|step-pics|photos)\//g, `"${ING}/$1/`);
+    res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(body);
+  };
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
   const lan = PRIVATE.test(req.socket.remoteAddress || "");
@@ -1051,7 +1176,10 @@ http.createServer(async (req, res) => {
     return send(200, { page });
   }
   if (req.method === "GET" && (p === "/" || p === "/kitchen" || p === "/kitchen.html")) {
-    try { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(fs.readFileSync(APP + "public/kitchen.html")); }
+    try {
+      const html = fs.readFileSync(APP + "public/kitchen.html", "utf8").replace("<head>", `<head><base href="${ING}/"><script>window.KBASE=${JSON.stringify(ING)};</script>`);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(html);
+    }
     catch { return send(500, { error: "kitchen page missing" }); }
   }
   if (req.method === "GET" && p === "/sw.js") {           // the Kitchen app's notifications worker
@@ -1099,6 +1227,21 @@ http.createServer(async (req, res) => {
     if (!AI_PROVIDERS[id]) return send(400, { error: "unknown AI provider" });
     return send(200, await listModels(id));
   }
+  if (req.method === "POST" && ["/api/signin/start", "/api/signin/finish", "/api/signin/cancel"].includes(p)) {
+    if (!lan) return send(403, { error: "home network only" });
+    if (p === "/api/signin/start") { const [code, out] = await signinStart(req); return send(code, out); }
+    if (p === "/api/signin/cancel") { if (tescoLogin) tescoLogin.p.kill(); return send(200, { ok: true }); }
+    const body = await readBody(req); const [code, out] = await signinFinish(body); return send(code, out);
+  }
+  if (req.method === "POST" && p === "/api/import") {
+    if (!lan) return send(403, { error: "home network only" });
+    try { const [code, out] = await importBundle(req); return send(code, out); } catch (e) { return send(400, { error: e.message }); }
+  }
+  if (req.method === "GET" && p === "/api/export") {
+    if (!lan) return send(403, { error: "home network only" });
+    return exportBundle(res, url.searchParams.get("signin") === "1");
+  }
+  if (req.method === "GET" && p === "/api/costs") { const out = buildCosts(); return send(out ? 200 : 404, out || { error: "no shop yet" }); }
   if (req.method === "GET" && p === "/api/signin") {             // the last check, if it was for the shop in use now
     const sh = shop(), last = readJSON(DATA + "signin.json", { state: null }) || {};
     return send(200, { ...((last.shop || "tesco") === sh.id ? last : { state: null }), shop: sh.id, name: sh.name, command: sh.signin });
@@ -1191,9 +1334,15 @@ http.createServer(async (req, res) => {
     const [code, out] = p.endsWith("/add") ? essAdd(body) : p.endsWith("/pick") ? essPick(body) : essButton(body);
     return send(code, out);
   }
-  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry"].includes(p)) {
+  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry", "/api/skip"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     const body = await readBody(req);
+    if (p === "/api/skip") {                    // "Skip this week" on the kitchen page: empties the basket (the same as Home Assistant's Skip button)
+      if (body.confirm !== true) return send(400, { error: "send confirm: true to empty the basket" });
+      const r = await skip();
+      try { buildReceipt(); } catch { /* keep */ }
+      return send(r.ok ? 200 : r.msg === "busy" ? 409 : 502, r.ok ? r : { error: r.msg === "busy" ? "the bot is busy, try again in a minute" : `couldn't empty the ${SN()} basket`, ...r });
+    }
     if (p === "/api/unpack") { const [code, out] = unpackUpdate(body); return send(code, out); }
     if (p === "/api/carry") { const [code, out] = carryUpdate(body); return send(code, out); }
     if (p === "/api/wishlist") { const [code, out] = wishUpdate(body); return send(code, out); }
@@ -1210,7 +1359,7 @@ http.createServer(async (req, res) => {
       return send(200, { ok: true, id: cookRemote.id });
     }
     if (!settings().alexa_timers) return send(200, { ok: false, off: true });
-    if (!KHOOK) return send(200, { ok: false, error: "Home Assistant webhook not set" });
+    if (!KHOOK && !haEchoReady()) return send(200, { ok: false, error: HA ? "Kitchen Echo not set: add echo_speak_entity in the app's Configuration" : "Home Assistant webhook not set" });
     if (p === "/api/alexa/timer") {
       const minutes = Math.round(Number(body.minutes));
       if (!(minutes >= 1 && minutes <= 240)) return send(400, { error: "minutes must be 1-240" });
@@ -1257,13 +1406,8 @@ http.createServer(async (req, res) => {
   if (req.method === "POST" && p === "/skip") { skip().then(r => send(200, r)); return; }
   if (req.method === "POST" && p === "/api/order/refresh") {
     if (running) return send(409, { error: "busy" });
-    await ensureDisplay();
-    const o = await run("node", ["order.mjs"]);
-    let info = {};
-    try { info = JSON.parse(o.out.trim().split("\n").at(-1)); } catch { info = { ok: false, detail: (o.err || o.out).slice(-200) }; }
-    try { buildReceipt(); } catch {}
-    if (o.code === 0) subsFollowUp().catch(e => console.error("substitutions:", e.message));
-    return send(o.code === 0 ? 200 : 502, info);
+    const [code, info] = await orderRefresh();
+    return send(code, info);
   }
   send(404, { error: "not found" });
 }).listen(PORT, () => console.log("grocery-bot listening on " + PORT));

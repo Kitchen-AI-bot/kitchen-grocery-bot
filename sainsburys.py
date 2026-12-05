@@ -14,6 +14,7 @@ the bot already uses, so the rest of the bot works the same for either shop:
   signin                              sign in BY HAND: open the link in your own browser, sign in on
                                       Sainsbury's own page, then paste back the address it lands on.
                                       The bot never sees or keeps your password.
+  signin-url / signin-finish <address>   the same in two steps, for the kitchen page's Settings
 
 It never checks out or pays. Built on pysainsburys (unofficial, Apache-2.0 licence).
 Use it inside the container:  docker exec -it grocery-bot sh /app/sainsburys-signin.sh
@@ -384,8 +385,49 @@ async def cmd_signin(_args):
         await auth.close()
 
 
+PENDING = SESSION[:-5] + ".pending.json" if SESSION.endswith(".json") else SESSION + ".pending"
+
+
+async def cmd_signin_url(_args):
+    """Step 1 of the by-hand sign-in from the kitchen page: the link, plus the one-time key kept for step 2."""
+    sb = lib()
+    auth = sb.GOLAuth()
+    try:
+        url = await auth.send_login_request()
+        folder = os.path.dirname(PENDING) or "."
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        await auth.save_pending_login(PENDING)
+        os.chmod(PENDING, 0o600)
+        return {"url": url}
+    finally:
+        await auth.close()
+
+
+async def cmd_signin_finish(args):
+    """Step 2: the address the Sainsbury's page ended on."""
+    sb = lib()
+    redirect = (args or [""])[0].strip()
+    if "code=" not in redirect:
+        raise SystemExit("That doesn't look like the address after signing in (it needs code= in it).")
+    if not os.path.isfile(PENDING):
+        raise SystemExit("Start the sign-in again: the link has expired.")
+    auth = await sb.GOLAuth.from_pending_login_file(PENDING)
+    try:
+        try:
+            await auth.finish_login(redirect)
+        except Exception as e:  # noqa: BLE001
+            raise SystemExit(f"Sainsbury's didn't accept that sign-in ({type(e).__name__}). The code only works once and only for a "
+                             "minute or so: start again and paste the address straight away.") from None
+        await write_session(auth)
+        return {"ok": True}
+    finally:
+        await auth.close()
+        if os.path.exists(PENDING):
+            os.remove(PENDING)
+
+
 COMMANDS = {"search": cmd_search, "product": cmd_product, "favourites": cmd_favourites, "basket": cmd_basket,
-            "orders": cmd_orders, "signin": cmd_signin}
+            "orders": cmd_orders, "signin": cmd_signin, "signin-url": cmd_signin_url, "signin-finish": cmd_signin_finish}
 
 
 def main(argv):

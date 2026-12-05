@@ -1,0 +1,55 @@
+name: Kitchen grocery bot
+version: "1.2.0"
+slug: kitchen_grocery_bot
+description: Plans the week's dinners, fills your Tesco or Sainsbury's basket and gives you a kitchen page, all inside Home Assistant.
+url: https://github.com/Kitchen-AI-bot/kitchen-grocery-bot
+arch:
+  - amd64
+init: true
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8787
+ingress_stream: true
+panel_icon: mdi:silverware-fork-knife
+panel_title: Kitchen
+panel_admin: false
+homeassistant_api: true
+hassio_api: true
+ports:
+  8787/tcp: 8787
+  5900/tcp: null
+ports_description:
+  8787/tcp: Kitchen page for the Echo Show and phones on your home network
+  5900/tcp: Screen sharing for the Tesco sign-in (switch on only while signing in)
+map:
+  - type: app_config
+    read_only: false
+  - type: media
+    read_only: false
+options:
+  shop: tesco
+  openai_api_key: ""
+  weekly_run: true
+  weekly_day: Sun
+  weekly_time: "13:00"
+  order_checks: true
+  publish_sensors: true
+schema:
+  shop: list(tesco|sainsburys)
+  openai_api_key: password?
+  gemini_api_key: password?
+  openrouter_api_key: password?
+  local_ai_key: password?
+  weekly_run: bool
+  weekly_day: list(Mon|Tue|Wed|Thu|Fri|Sat|Sun)
+  weekly_time: match(^([01][0-9]|2[0-3]):[0-5][0-9]$)
+  order_checks: bool
+  notify_service: str?
+  tea_notify_time: match(^([01][0-9]|2[0-3]):[0-5][0-9]$)?
+  meals_calendar: str?
+  echo_speak_entity: str?
+  publish_sensors: bool
+  vnc_password: password?
+  kitchen_url: url?
+  run_token: password?

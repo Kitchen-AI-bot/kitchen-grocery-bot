@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitchen · This week's shop</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kitchen">
@@ -867,10 +867,32 @@
   @media (orientation: landscape) and (min-width: 700px) { .step-pic { margin-top: .6rem; } .step-pic img { max-height: 25vh; } }
   .cstep .cam { display: inline-flex; width: 1rem; height: 1rem; margin-right: .35rem; vertical-align: -2px; opacity: .7; }
   .cstep .cam svg { width: 100%; height: 100%; }
+  /* 1.2.0: costs and saving */
+  .cost-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; margin: .4rem 0 .6rem; }
+  .cost-sum div { background: var(--chip); border-radius: 14px; padding: .6rem .75rem; display: flex; flex-direction: column; }
+  .cost-sum b { font-size: 1.25rem; font-weight: 800; }
+  .cost-sum small { color: var(--ink-3); font-size: .78rem; font-weight: 600; }
+  .cost-h { margin: 1rem 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); }
+  .cost-sub { margin: .6rem 0 0; font-size: .85rem; font-weight: 650; color: var(--ink-2, var(--ink)); }
+  .cost-bars { display: flex; flex-direction: column; gap: .35rem; }
+  .cost-bars .cb { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 4.4rem; gap: .6rem; align-items: center; font-size: .9rem; }
+  .cost-bars .bar { height: .7rem; background: var(--chip); border-radius: 999px; overflow: hidden; }
+  .cost-bars .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .cost-bars .num { text-align: right; font-weight: 650; }
+  .pw-item .ar.dn, .pw-item .ar.it { background: var(--chip); color: var(--ink-2, var(--ink)); font-size: .7rem; }
+  .saver-box { display: flex; gap: .8rem; align-items: center; justify-content: space-between; background: var(--accent-soft); color: var(--ink); border-radius: 14px; padding: .7rem .85rem; margin: .2rem 0 .4rem; }
+  .cost-items { margin-top: .8rem; }
+  .cost-items summary { cursor: pointer; font-weight: 650; padding: .3rem 0; }
+  /* 1.2.0: sign-in steps */
+  .steps-ol { margin: .4rem 0 .6rem; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .55rem; }
+  .steps-ol .btn { margin: .2rem 0 .3rem; display: inline-flex; }
+  .signin-state .btns { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .skip-week .set-row { padding: .5rem .2rem .8rem; }
+  .skip-week .btn.armed { background: var(--red); color: #fff; border-color: transparent; }
 </style>
 </head>
 <body>
-<div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="/icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
+<div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
 <header class="top">
   <div class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="12" r="6.2"/><circle cx="12.5" cy="12" r="3.2"/><path d="M3 4v4.5a1.5 1.5 0 0 0 3 0V4M4.5 4v16"/><path d="M21.5 20V4c-1.3.8-2 2.8-2 5.5h2"/></svg></div>
   <div class="title"><h1>This week's shop</h1><div id="week" class="sub">Loading…</div></div>
@@ -970,6 +992,7 @@
       </section>
       <section class="set-group">
         <h3>Shopping checks</h3>
+        <div class="set-row"><span><b>Brands</b><small id="brandNote">Branded: well-known brands first. Mixed: brands only where you said so. Super saver: always the cheapest, usually the shop’s own brand</small></span><select id="sBrands" class="set-select" aria-label="Brands"><option value="branded">Branded</option><option value="mixed">Mixed</option><option value="saver">Super saver</option></select></div>
         <div class="set-row"><span><b>Waste check</b><small>Before the basket is filled: takes out doubles, things already in, and long-lasting things bought lately</small></span><label class="sw"><input id="sWaste" type="checkbox" aria-label="Waste check"><i></i></label></div>
         <div class="set-row"><span><b>Drinks a week</b><small>Squash, juice and pop from snacks &amp; drinks. Essentials you tap in yourself count first</small></span><span class="stepper"><button type="button" id="sDrinksDown" aria-label="One fewer">−</button><output id="sDrinks" class="num">1</output><button type="button" id="sDrinksUp" aria-label="One more">+</button></span></div>
         <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on <span class="cardn">Clubcard</span>. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
@@ -985,6 +1008,7 @@
         <p class="hint">For the whole house: every dinner and its recipe follows the diets you pick. Vegetarian, vegan, pescatarian, halal, kosher style, coeliac, dairy free and low FODMAP also keep snacks and deals in line. <b>Always check labels</b>: the bot reads product names, not ingredient lists.</p>
         <div id="sDiets" class="allergy-grid diet-grid"></div>
         <p class="hint" id="dietNote"></p>
+        <div class="set-row"><span><b>Carb counting</b><small>For diabetes: carbs per portion and 10g carb portions on every dinner, for adults, children and toddlers. Estimates from the recipe</small></span><label class="sw"><input id="sCarbs" type="checkbox" aria-label="Carb counting"><i></i></label></div>
       </section>
       <section class="set-group">
         <h3>Spice</h3>
@@ -1020,6 +1044,12 @@
         <div class="set-row" id="picMakerRow"><span><b>Made by</b><small id="picNote"></small></span><select id="sPicProvider" class="set-select" aria-label="Who makes the pictures"></select></div>
         <div class="set-row" id="picQualRow"><span><b>Picture quality</b><small id="picCost"></small></span><select id="sPicQuality" class="set-select" aria-label="Picture quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
         <div class="set-row" id="picModelRow"><span><b>Picture model</b><small id="picModelNote">Leave it as it is unless you want a different one</small></span><input id="sPicModel" class="set-input" autocomplete="off" placeholder="gpt-image-2" aria-label="Picture model"></div>
+      </section>
+      <section class="set-group">
+        <h3>Move or back up</h3>
+        <p class="hint">Moving from the old bot (for example to the Home Assistant app)? On the old bot’s computer, in its folder, run <code>sudo tar czf ~/kitchen-bot-backup.tgz --exclude='*Cache*' --exclude=tesco-creds.txt data config.json basketeer && sudo chown $USER ~/kitchen-bot-backup.tgz</code> (put <code>sainsburys</code> after <code>basketeer</code> if you shop there), copy the file to the computer you’re using, then import it here. Your history, ratings, settings and Tesco sign-in come across.</p>
+        <div class="set-row"><span><b>Import from the old bot</b><small id="importNote">A .tgz made as above, or a backup downloaded below</small></span><label class="btn" for="importFile">Choose file</label><input id="importFile" type="file" accept=".tgz,.gz,application/gzip,application/x-gzip" hidden></div>
+        <div class="set-row"><span><b>Download a backup</b><small>History, settings and config.json (sign-ins aren’t included)</small></span><a class="btn" href="api/export" download>Download</a></div>
       </section>
       <section class="set-group">
       <h3>Appearance</h3>
@@ -1062,8 +1092,8 @@
 (function () {
   'use strict';
   var qs = new URLSearchParams(location.search);
-  var SRC = qs.get('src') || '/api/receipt';
-  var API = qs.get('api') || '';                     // prefix for /api/* (tests)
+  var SRC = qs.get('src') || 'api/receipt';
+  var API = qs.get('api') ? qs.get('api').replace(/\/?$/, '/') : '';   // the page's own folder by default (works inside Home Assistant too)
   var FORCED_DATE = qs.get('date');
   var REFRESH_MS = 60 * 1000, IDLE_MS = 5 * 60 * 1000;
   var SUGGEST = ['rice', 'pasta', 'spaghetti', 'potatoes', 'onions', 'garlic', 'chopped tomatoes', 'kidney beans', 'stock cubes', 'gravy granules', 'soy sauce', 'flour', 'frozen peas', 'cheese'];
@@ -1096,6 +1126,11 @@
   fitHeight(); window.addEventListener('resize', fitHeight);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function carbOf(n) {
+    if (!n || n.carbs_g == null) return null;
+    var g = Number(n.carbs_g), cp = function (x) { return Math.round(x / 10 * 2) / 2; };
+    return { adult_g: Math.round(g), child_g: Math.round(g * 0.75), toddler_g: Math.round(g * 0.5), adult_cp: cp(g), child_cp: cp(g * 0.75), toddler_cp: cp(g * 0.5), sugars_g: Math.round(n.sugars_g * 10) / 10, fibre_g: Math.round(n.fibre_g * 10) / 10 };
+  }
   function money(n) { return (n == null || isNaN(n)) ? '–' : '£' + Number(n).toFixed(2); }
   // the shop this week was bought from (the receipt), else the one in use now (Settings); Tesco if neither is known yet
   function SHOPN() { var d = state.data, s = state.settings; return (d && d.shop && d.shop.name) || (s && s.shop && s.shop.name) || 'Tesco'; }
@@ -1309,6 +1344,7 @@
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
     if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
     if (m && !m.away && m.nutrition) meta.push('<b class="kc">' + Math.round(m.nutrition.kcal) + ' kcal</b>');
+    if (m && !m.away && m.carbs && d.carbs_on) meta.push('<b class="kc">' + m.carbs.adult_g + 'g carbs · ' + m.carbs.adult_cp + ' CP</b>');
     $('tMeta').innerHTML = meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') +
       (m && !m.away && (m.lights || m.allergy_warning) ? '<span class="hero-lights">' + (m.allergy_warning ? '<span class="tl high">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ': swap it</span>' : '') + lightsHtml(m.lights) + '</span>' : '');
     var ul = $('tIngredients'); ul.innerHTML = '';
@@ -1351,7 +1387,7 @@
           b.classList.toggle('on', m.kids === v);
           b.onclick = function () {
             var nv = m.kids === v ? 'clear' : v;
-            post('/api/rate', { date: m.date, vote: nv, who: 'kids' }).then(function () {
+            post('api/rate', { date: m.date, vote: nv, who: 'kids' }).then(function () {
               toast(nv === 'clear' ? "Kids' rating cleared." : nv === 'yum' ? 'The kids loved ' + m.name + '!' : nv === 'yuck' ? "Noted: the kids weren't keen on " + m.name + '.' : 'Noted: ' + m.name + ' was OK for the kids.');
               load();
             }).catch(function (e) { toast('Could not save: ' + e.message); });
@@ -1363,7 +1399,7 @@
         (function (b) {
           var v = b.getAttribute('data-vote');
           b.classList.toggle('on', m.rating === v);
-          b.onclick = function () { var nv = m.rating === v ? 'clear' : v; post('/api/rate', { date: m.date, vote: nv }).then(function () { toast(nv === 'up' ? 'Noted: ' + m.name + ' will come back.' : nv === 'down' ? 'Noted: no more ' + m.name + '.' : 'Rating cleared.'); load(); }).catch(function (e) { toast('Could not save rating: ' + e.message); }); };
+          b.onclick = function () { var nv = m.rating === v ? 'clear' : v; post('api/rate', { date: m.date, vote: nv }).then(function () { toast(nv === 'up' ? 'Noted: ' + m.name + ' will come back.' : nv === 'down' ? 'Noted: no more ' + m.name + '.' : 'Rating cleared.'); load(); }).catch(function (e) { toast('Could not save rating: ' + e.message); }); };
         })(btns[i]);
       }
     }
@@ -1410,7 +1446,7 @@
       var sub = [];
       if (m.theme_name) sub.push(m.theme_name + ' night');
       if (m.away) sub.push('No cooking');
-      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); }
+      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
       b.innerHTML = (mealPic(m) ? '<span class="wk-icon pic"><img src="' + esc(mealPic(m)) + '" alt="" loading="lazy"></span>' : '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span>') + '<span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
         '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + '</span>' + badge;
@@ -1480,15 +1516,24 @@
     });
     var missing = (d.missing || []).filter(function (m) { return !state.filter || (m.days || []).length; });
     if (missing.length && !state.filter) html += '<section class="group"><h3><span>Couldn\'t find at ' + esc(SHOPN()) + '</span></h3>' + missing.map(function (m) { return '<div class="row"><span class="thumb noimg">' + icon('basket') + '</span><div class="name"><span>' + esc(m.term) + '</span><div class="meta">' + (m.days || []).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '<span>add it by hand</span></div></div><span></span></div>'; }).join('') + '</section>';
+    if (html && d.status === 'basket' && !listMode && !state.filter) html += '<section class="group skip-week"><h3><span>Not shopping this week?</span></h3><div class="set-row"><span><b>Skip this week</b><small>Empties the ' + esc(SHOPN()) + ' basket. The dinners stay here, and essentials move to next week.</small></span><button type="button" class="btn" data-skip>Skip this week</button></div></section>';
     $('receipt').innerHTML = html || '<div class="empty">No items in this week\'s basket yet.</div>';
     if (state.filter) { var m = mealFor(d, state.filter); $('filterName').textContent = shortDay(state.filter) + (m ? ' · ' + m.name : ''); $('filter').hidden = false; }
     else $('filter').hidden = true;
   }
 
   $('receipt').addEventListener('click', function (e) {
+    var sk = e.target.closest('[data-skip]');
+    if (sk && !sk.disabled) {
+      if (!sk.classList.contains('armed')) { sk.classList.add('armed'); sk.textContent = 'Tap again to empty the basket'; setTimeout(function () { if (sk.isConnected && !sk.disabled) { sk.classList.remove('armed'); sk.textContent = 'Skip this week'; } }, 5000); return; }
+      sk.disabled = true; sk.textContent = 'Emptying the basket…';
+      post('api/skip', { confirm: true }).then(function () { toast('Skipped: the ' + SHOPN() + ' basket is empty'); load(); })
+        .catch(function (er) { toast('Couldn\'t skip: ' + er.message); sk.disabled = false; sk.classList.remove('armed'); sk.textContent = 'Skip this week'; });
+      return;
+    }
     var b = e.target.closest('[data-wkeep]'); if (!b || b.disabled) return;
     b.disabled = true; b.textContent = 'Putting it back…';
-    post('/api/waste/keep', { term: b.getAttribute('data-wkeep') }).then(function (j) { toast('Putting it back. ' + (j.reason || '')); setTimeout(load, 15000); setTimeout(load, 40000); })
+    post('api/waste/keep', { term: b.getAttribute('data-wkeep') }).then(function (j) { toast('Putting it back. ' + (j.reason || '')); setTimeout(load, 15000); setTimeout(load, 40000); })
       .catch(function (er) { toast('Could not put it back: ' + er.message); b.disabled = false; b.textContent = 'Put it back'; });
   });
 
@@ -1526,7 +1571,7 @@
     $('cupSuggest').innerHTML = SUGGEST.filter(function (s) { return names.indexOf(s) === -1; }).map(function (s) { return '<button class="chip suggest" type="button" data-add="' + esc(s) + '">+ ' + esc(s) + '</button>'; }).join('');
     if (snap) renderSnap();
   }
-  function cupboard(body) { return post('/api/cupboard', body).then(function () { load(); }).catch(function (e) { toast('Could not update the cupboard: ' + e.message); }); }
+  function cupboard(body) { return post('api/cupboard', body).then(function () { load(); }).catch(function (e) { toast('Could not update the cupboard: ' + e.message); }); }
 
   var ringsShown = false;
   function ring(label, val, max) {
@@ -1629,7 +1674,7 @@
     $('mCancel').onclick = function () { closeModal(); render(); };
     $('mMove').onclick = function () {
       $('mMove').disabled = true;
-      post('/api/move', { from: from, to: to }).then(function () { closeModal(); toast(a.name + ' is now on ' + dayLong(to) + '.'); state.selected = null; load(); })
+      post('api/move', { from: from, to: to }).then(function () { closeModal(); toast(a.name + ' is now on ' + dayLong(to) + '.'); state.selected = null; load(); })
         .catch(function (e) { closeModal(); toast('Could not move it: ' + e.message); render(); });
     };
   }
@@ -1643,7 +1688,7 @@
         '<div class="actions"><button class="btn solid" id="mSwap" type="button">Plan a dinner</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
       $('mCancel').onclick = closeModal;
       $('mSwap').onclick = function () {
-        post('/api/swap', { date: m.date }).then(function () { busy('Planning a dinner for ' + fmtDay(m.date, { weekday: 'long' }) + '…'); })
+        post('api/swap', { date: m.date }).then(function () { busy('Planning a dinner for ' + fmtDay(m.date, { weekday: 'long' }) + '…'); })
           .catch(function (e) { closeModal(); toast('Could not plan it: ' + e.message); });
       };
       return;
@@ -1652,7 +1697,7 @@
       '<div class="actions"><button class="btn solid" id="mSwap" type="button">Swap it</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
     $('mCancel').onclick = closeModal;
     $('mSwap').onclick = function () {
-      post('/api/swap', { date: m.date }).then(function () { busy('Finding a new dinner for ' + fmtDay(m.date, { weekday: 'long' }) + '…'); })
+      post('api/swap', { date: m.date }).then(function () { busy('Finding a new dinner for ' + fmtDay(m.date, { weekday: 'long' }) + '…'); })
         .catch(function (e) { closeModal(); toast('Could not swap: ' + e.message); });
     };
   }
@@ -1660,7 +1705,7 @@
     modal('<div class="spinner"></div><h4>' + esc(msg) + '</h4><p>This page updates on its own when it\'s done.</p>');
     clearInterval(state.jobPoll);
     state.jobPoll = setInterval(function () {
-      fetch(API + '/api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
         if (j.running) return;
         clearInterval(state.jobPoll); closeModal();
         toast(j.ok ? (j.message || 'Done') : ('Swap failed: ' + (j.message || 'unknown error')));
@@ -1761,7 +1806,7 @@
   }
   setInterval(function () { if (state.data) renderDelivery(state.data); }, 30 * 1000);
   function loadUnpack() {
-    return essGet('/api/unpack').then(function (j) { up.data = j; if (!$('unpack').hidden) renderUnpack(); if (state.data) renderDelivery(state.data); }).catch(function () { /* no week yet */ });
+    return essGet('api/unpack').then(function (j) { up.data = j; if (!$('unpack').hidden) renderUnpack(); if (state.data) renderDelivery(state.data); }).catch(function () { /* no week yet */ });
   }
   function openUnpack() { $('unpack').hidden = false; document.body.classList.add('cooking'); renderUnpack(); loadUnpack(); }
   function closeUnpack() { $('unpack').hidden = true; $('unpack').innerHTML = ''; document.body.classList.remove('cooking'); if (state.data) renderDelivery(state.data); }
@@ -1794,7 +1839,7 @@
     $('upClose').onclick = closeUnpack;
     if ($('upCarry')) $('upCarry').onclick = function () {
       this.disabled = true;
-      post('/api/carry', { ids: toCarry.map(function (i) { return i.id; }) }).then(function (r) { up.data.carry = r.items; renderUnpack(); toast(toCarry.length + ' missing item' + (toCarry.length > 1 ? 's' : '') + ' added to next week\'s shop'); })
+      post('api/carry', { ids: toCarry.map(function (i) { return i.id; }) }).then(function (r) { up.data.carry = r.items; renderUnpack(); toast(toCarry.length + ' missing item' + (toCarry.length > 1 ? 's' : '') + ' added to next week\'s shop'); })
         .catch(function (e) { toast('Could not add them: ' + e.message); renderUnpack(); });
     };
   }
@@ -1803,7 +1848,7 @@
     var prev = up.data.items[id];
     if (st === 'clear') delete up.data.items[id]; else up.data.items[id] = st;
     renderUnpack();
-    post('/api/unpack', { id: id, state: st }).then(function (j) { up.data = j; renderUnpack(); }).catch(function (e) { if (prev) up.data.items[id] = prev; else delete up.data.items[id]; renderUnpack(); toast('Could not save: ' + e.message); });
+    post('api/unpack', { id: id, state: st }).then(function (j) { up.data = j; renderUnpack(); }).catch(function (e) { if (prev) up.data.items[id] = prev; else delete up.data.items[id]; renderUnpack(); toast('Could not save: ' + e.message); });
   }
   $('unpack').addEventListener('click', function (e) {
     var mb = e.target.closest('[data-miss]');
@@ -1815,9 +1860,14 @@
 
   // ---------- history: spend, favourites, the family cookbook ----------
   var hist = { data: null, table: false };
+  $('history').addEventListener('click', function (e) {
+    if (!e.target.closest('#goSaver')) return;
+    post('api/settings', { brands: 'saver' }).then(function (st) { state.settings = st; renderSettings(); toast('Super saver from the next shop. Swap a dinner to re-pick this week'); }).catch(function (er) { toast('Could not save: ' + er.message); });
+  });
   function loadHistory() {
-    essGet('/api/prices').then(function (j) { hist.prices = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
-    return essGet('/api/history').then(function (j) { hist.data = j; renderHistory(); })
+    essGet('api/costs').then(function (j) { hist.costs = j; if (hist.data) renderHistory(); }).catch(function () { hist.costs = false; });
+    essGet('api/prices').then(function (j) { hist.prices = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
+    return essGet('api/history').then(function (j) { hist.data = j; renderHistory(); })
       .catch(function (e) { if (!hist.data) $('history').innerHTML = '<div class="empty">Can\'t load history: ' + esc(e.message) + '</div>'; });
   }
   function niceScale(v) { var steps = [10, 20, 25, 50, 100, 200]; for (var i = 0; i < steps.length; i++) { var s = steps[i]; if (v / s <= 4) return { max: Math.ceil(v / s) * s, step: s }; } return { max: Math.ceil(v / 500) * 500, step: 500 }; }
@@ -1876,6 +1926,7 @@
       if (f.up) bits.push('👍 ' + f.up); if (f.kids_yum) bits.push('😋 ' + f.kids_yum);
       return '<div class="fav"><span class="wk-icon" style="' + kindVars(k.c) + '">' + icon(k.k) + '</span><span><span class="fn">' + esc(f.name) + '</span><br><span class="fs">' + (f.times ? 'Cooked ' + f.times + ' time' + (f.times > 1 ? 's' : '') : 'Rated') + '</span></span><span class="fr">' + bits.join(' · ') + '</span></div>';
     }).join('') + '</div>' : '<p class="hint">Rate dinners after tea and your favourites show up here.</p>') + '</section>';
+    html = costsHtml() + html;
     html += priceHtml();
     html += '<section class="group"><h3><span>Family cookbook</span></h3>' + (j.photos.length ? '<div class="book">' + j.photos.map(function (p) {
       var r = { up: '👍', down: '👎' }[p.rating] || '', kf = { yum: '😋', ok: '😐', yuck: '🤢' }[p.kids] || '';
@@ -1898,6 +1949,36 @@
     }
   }
 
+  function costsHtml() {
+    var c = hist.costs; if (!c || !c.totals) return '';
+    var T = c.totals, card = (c.shop && c.shop.card) || 'Clubcard';
+    var html = '<section class="group costs"><h3><span>Costs and saving</span>' + (c.week_start ? '<span class="num" style="text-transform:none;letter-spacing:0">week of ' + esc(fmtDay(c.week_start, { day: 'numeric', month: 'short' })) + '</span>' : '') + '</h3>';
+    html += '<div class="cost-sum"><div><b class="num">' + money(T.total) + '</b><small>this week</small></div><div><b class="num">' + money(T.offers_saved) + '</b><small>' + esc(card) + ' and offers saved</small></div>' +
+      (T.waste_saved ? '<div><b class="num">' + money(T.waste_saved) + '</b><small>waste check saved</small></div>' : '') + '<div><b class="num">' + T.own_brand_share + '%</b><small>own brand</small></div></div>';
+    var max = Math.max.apply(null, (c.aisles || []).map(function (a) { return a.total; }).concat([1]));
+    html += '<h4 class="cost-h">Where the money goes</h4><div class="cost-bars">' + (c.aisles || []).map(function (a) {
+      return '<div class="cb"><span>' + esc(a.name) + '</span><span class="bar"><i style="width:' + Math.max(3, Math.round(a.total / max * 100)) + '%"></i></span><span class="num">' + money(a.total) + '</span></div>';
+    }).join('') + '</div>';
+    if ((c.dinners || []).length) html += '<h4 class="cost-h">Each dinner</h4><div class="pw-list">' + c.dinners.map(function (d) {
+      return '<div class="pw-item"><span class="ar dn">' + esc(d.day.slice(0, 2)) + '</span><span>' + esc(d.name) + (d.each != null ? '<small>' + money(d.each) + ' a head for ' + d.eaters + '</small>' : '') + '</span><span class="pv num">' + money(d.cost) + '</span></div>';
+    }).join('') + '</div>';
+    html += '<h4 class="cost-h">Where to save</h4>';
+    var tips = c.tips || [];
+    if (c.saver_total > 0.2 && c.brands !== 'saver') html += '<div class="saver-box"><span>Super saver would save about <b>' + money(c.saver_total) + '</b> this week by picking the cheapest version of each item.</span><button type="button" class="btn" id="goSaver">Use Super saver</button></div>';
+    html += tips.length ? '<div class="pw-list">' + tips.map(function (x) {
+      return '<div class="pw-item ' + (x.kind === 'near_offer' ? 'offer' : 'down') + '"><span class="ar">' + (x.kind === 'near_offer' ? '%' : '£') + '</span><span>' + esc(x.text) + '</span><span class="pv num">save ' + money(x.save) + '</span></div>';
+    }).join('') + '</div>' : '<p class="hint">Nothing obvious to save this week: the basket is already at the cheapest like-for-like choices.</p>';
+    var cp = c.coupons || {}, coupon = function (x, sub, now, was) { return '<div class="pw-item offer"><span class="ar">%</span><span>' + esc(x) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="pv num">' + (was != null ? '<s>' + money(was) + '</s>' : '') + (now != null ? money(now) : '') + '</span></div>'; };
+    html += '<h4 class="cost-h">Coupons and offers</h4>';
+    if ((cp.in_basket || []).length) html += '<p class="cost-sub">In this week’s basket</p><div class="pw-list">' + cp.in_basket.map(function (x) { return coupon(x.name, x.offer + ' · saves ' + money(x.saved), null, null); }).join('') + '</div>';
+    if ((cp.usual || []).length) html += '<p class="cost-sub">Things you usually buy, on offer</p><div class="pw-list">' + cp.usual.map(function (x) { return coupon(x.name, x.offer, x.now, x.was); }).join('') + '</div>';
+    if ((cp.deals || []).length) html += '<p class="cost-sub">This week’s deals</p><div class="pw-list">' + cp.deals.map(function (x) { return coupon(x.name, x.offer + (x.saving_pct ? ' · ' + x.saving_pct + '% off' : ''), x.now, x.was); }).join('') + '</div>';
+    if (!(cp.in_basket || []).length && !(cp.usual || []).length && !(cp.deals || []).length) html += '<p class="hint">No offers to show yet.</p>';
+    html += '<details class="cost-items"><summary>Every item (' + (c.items || []).length + ')</summary><div class="pw-list">' + (c.items || []).map(function (i) {
+      return '<div class="pw-item"><span class="ar it">' + i.qty + '×</span><span>' + esc(i.name) + '<small>' + esc(i.aisle) + (i.own ? ' · own brand' : '') + (i.offer ? ' · ' + i.offer : '') + '</small></span><span class="pv num">' + (i.saved ? '<s>' + money(i.shelf_total) + '</s>' : '') + money(i.line_total) + '</span></div>';
+    }).join('') + '</div></details>';
+    return html + '</section>';
+  }
   function priceHtml() {
     var p = hist.prices; if (!p) return '';
     var html = '<section class="group"><h3><span>Price watch</span>' + (p.week ? '<span class="num" style="text-transform:none;letter-spacing:0">week of ' + esc(fmtDay(p.week, { day: 'numeric', month: 'short' })) + '</span>' : '') + '</h3>';
@@ -1952,7 +2033,7 @@
   }
   function tourStep(i) {
     var s = state.settings || {}, b = (state.data && state.data.budget) || {};
-    if (i === 0) return '<div class="wl-art"><img src="/icon-192.png" alt=""></div><h2>Welcome to Kitchen</h2><p>Your family\'s dinners, sorted. Every Sunday the bot plans the week, fills the ' + esc(SHOPNOW()) + ' basket within budget and writes every recipe. You just check out.</p>';
+    if (i === 0) return '<div class="wl-art"><img src="icon-192.png" alt=""></div><h2>Welcome to Kitchen</h2><p>Your family\'s dinners, sorted. Every Sunday the bot plans the week, fills the ' + esc(SHOPNOW()) + ' basket within budget and writes every recipe. You just check out.</p>';
     if (i === 1) return '<div class="wl-art">' + icon('chef') + '</div><h2>Tea, without the thinking</h2>' + tourPoints([['plate', 'Tonight\'s dinner is always on Home'], ['chef', 'Step-by-step recipes with timers'], ['bell', 'A nudge when it\'s time to start'], ['vote', 'Ask and vote for next week\'s dinners']]);
     if (i === 2) return '<div class="wl-art">' + icon('tag') + '</div><h2>Every penny counts</h2>' + tourPoints([['tag', CARDNOW() + ' deals and multibuys come first'], ['basket', 'The waste check takes out doubles and things you\'ve got'], ['box', 'Unpack mode on delivery day'], ['list', 'Price watch spots rises and offers']]);
     if (i === 3) return '<div class="wl-art">' + icon('bell') + '</div><h2>Notifications</h2><p>A nudge when it\'s time to start tea, when the ' + esc(SHOPNOW()) + ' delivery is due, and on Saturday to vote for next week.</p>' + tourPushBox();
@@ -1979,7 +2060,7 @@
   }
   function tourGo(dl) { var n = tour.step + dl; if (n < 0) return; if (n > TOUR_LAST) return closeTour(); tour = { step: n, dir: dl }; renderTour(); }
   function tourSave(body, msg) {
-    return post('/api/settings', body).then(function (s) { state.settings = s; renderSettings(); if (!$('welcome').hidden) renderTour(); if (msg) toast(msg); })
+    return post('api/settings', body).then(function (s) { state.settings = s; renderSettings(); if (!$('welcome').hidden) renderTour(); if (msg) toast(msg); })
       .catch(function (e) { toast('Could not save: ' + e.message); });
   }
   $('welcome').addEventListener('click', function (e) {
@@ -2022,10 +2103,10 @@
 
   // ---------- AI company and model (beta) ----------
   var aiv = { data: null, models: {}, testing: false, result: null };
-  function loadAI() { return essGet('/api/ai').then(function (j) { aiv.data = j; renderAI(); loadAIModels(j.provider); }).catch(function () { /* older bot */ }); }
+  function loadAI() { return essGet('api/ai').then(function (j) { aiv.data = j; renderAI(); loadAIModels(j.provider); }).catch(function () { /* older bot */ }); }
   function loadAIModels(id, fresh) {
     if (aiv.models[id] && !fresh) return renderAI();
-    essGet('/api/ai/models?provider=' + encodeURIComponent(id)).then(function (j) { aiv.models[id] = j; renderAI(); })
+    essGet('api/ai/models?provider=' + encodeURIComponent(id)).then(function (j) { aiv.models[id] = j; renderAI(); })
       .catch(function (e) { aiv.models[id] = { models: [], error: e.message }; renderAI(); });
   }
   function renderAI() {
@@ -2073,7 +2154,7 @@
       '<dl>' + rows + '</dl>' + sw;
   }
   function saveAI(body, msg) {
-    return post('/api/settings', body).then(function (s) { state.settings = s; aiv.result = null; toast(msg); return loadAI(); })
+    return post('api/settings', body).then(function (s) { state.settings = s; aiv.result = null; toast(msg); return loadAI(); })
       .catch(function (e) { toast('Could not save: ' + e.message); loadAI(); });
   }
   $('sAiProvider').addEventListener('change', function () { var v = this.value, p = aiv.data.providers.filter(function (x) { return x.id === v; })[0]; this.blur(); $('aiOtherRow').hidden = true; saveAI({ ai_provider: v }, 'AI: ' + (p ? p.name : v)); });
@@ -2087,7 +2168,7 @@
   $('aiState').addEventListener('click', function (e) {
     if (!e.target.closest('#aiTest') || aiv.testing) return;
     aiv.testing = true; aiv.result = null; renderAI();
-    post('/api/ai/test', {}).then(function (j) { aiv.result = j; }).catch(function (er) { aiv.result = { error: er.message }; })
+    post('api/ai/test', {}).then(function (j) { aiv.result = j; }).catch(function (er) { aiv.result = { error: er.message }; })
       .then(function () { aiv.testing = false; renderAI(); loadAI(); });
   });
 
@@ -2109,7 +2190,7 @@
     var f = this.files && this.files[0], m = state.data && currentMeal(state.data).meal; this.value = '';
     if (!f || !m) return;
     toast('Saving the photo…');
-    shrinkPhoto(f, 1280).then(function (blob) { return fetch(API + '/api/photo?date=' + m.date, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob }); })
+    shrinkPhoto(f, 1280).then(function (blob) { return fetch(API + 'api/photo?date=' + m.date, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob }); })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); })
       .then(function () { toast('Photo saved to the family cookbook'); load(); if (hist.data) loadHistory(); })
       .catch(function (e) { toast('Could not save the photo: ' + e.message); });
@@ -2119,7 +2200,7 @@
   var wish = { data: null };
   function loadWish() {
     loadAway();
-    return essGet('/api/wishlist').then(function (j) { wish.data = j; renderWish(); if (PHONE && state.data && state.view === 'tonight') renderHome(state.data, todayISO()); })
+    return essGet('api/wishlist').then(function (j) { wish.data = j; renderWish(); if (PHONE && state.data && state.view === 'tonight') renderHome(state.data, todayISO()); })
       .catch(function (e) { if (!wish.data) $('nextweek').innerHTML = '<div class="empty">Can\'t load next week: ' + esc(e.message) + '</div>'; });
   }
   var away = { data: null, open: null };
@@ -2137,11 +2218,11 @@
       var b = e.target.closest('[data-tpick]'); if (!b) return;
       var id = b.getAttribute('data-tpick');
       closeModal(); $('modalBox').onclick = null;
-      post('/api/away', { date: x.date, theme: id }).then(function (j) { away.data = j; renderWish(); toast(id ? x.name + ': ' + themeName(id) + ' night' : x.name + ': no theme'); })
+      post('api/away', { date: x.date, theme: id }).then(function (j) { away.data = j; renderWish(); toast(id ? x.name + ': ' + themeName(id) + ' night' : x.name + ': no theme'); })
         .catch(function (er) { toast('Could not save: ' + er.message); });
     };
   }
-  function loadAway() { return essGet('/api/away').then(function (j) { away.data = j; renderWish(); if (PHONE && state.data && state.view === 'tonight') renderHome(state.data, todayISO()); }).catch(function () { /* older bot */ }); }
+  function loadAway() { return essGet('api/away').then(function (j) { away.data = j; renderWish(); if (PHONE && state.data && state.view === 'tonight') renderHome(state.data, todayISO()); }).catch(function () { /* older bot */ }); }
   function awayHtml() {
     var a = away.data; if (!a) return '';
     var labels = { cook: 'Cooking', takeaway: 'Takeaway', out: 'Out' };
@@ -2165,7 +2246,7 @@
     var md = e.target.closest('[data-amode]');
     if (md) {
       var date = md.getAttribute('data-adate'), mode = md.getAttribute('data-amode');
-      return post('/api/away', { date: date, mode: mode }).then(function (j) { away.data = j; renderWish(); toast(fmtDay(date, { weekday: 'long' }) + ': ' + (mode === 'takeaway' ? 'takeaway night, nothing bought for it' : mode === 'out' ? 'eating out, nothing bought for it' : 'cooking')); })
+      return post('api/away', { date: date, mode: mode }).then(function (j) { away.data = j; renderWish(); toast(fmtDay(date, { weekday: 'long' }) + ': ' + (mode === 'takeaway' ? 'takeaway night, nothing bought for it' : mode === 'out' ? 'eating out, nothing bought for it' : 'cooking')); })
         .catch(function (er) { toast('Could not save: ' + er.message); });
     }
     var th = e.target.closest('[data-atheme]');
@@ -2176,7 +2257,7 @@
     if (gs) {
       var dt = gs.getAttribute('data-adate'), k = gs.getAttribute('data-ag'), row = a.days.filter(function (x) { return x.date === dt; })[0];
       var n = Math.max(0, Math.min(12, ((row && row[k]) || 0) + Number(gs.getAttribute('data-d')))), body = { date: dt }; body[k] = n;
-      post('/api/away', body).then(function (j) { away.data = j; renderWish(); }).catch(function (er) { toast('Could not save: ' + er.message); });
+      post('api/away', body).then(function (j) { away.data = j; renderWish(); }).catch(function (er) { toast('Could not save: ' + er.message); });
     }
   });
   function renderWish(bumpName) {
@@ -2197,7 +2278,7 @@
     if (focus) $('wishInput').focus();
   }
   function wishPost(body, msg, bumpName) {
-    return post('/api/wishlist', body).then(function (j) { wish.data = j; renderWish(bumpName); if (msg) toast(msg); })
+    return post('api/wishlist', body).then(function (j) { wish.data = j; renderWish(bumpName); if (msg) toast(msg); })
       .catch(function (e) { toast('Could not save: ' + e.message); });
   }
   $('nextweek').addEventListener('submit', function (e) {
@@ -2217,7 +2298,7 @@
   var ess = { data: null, poll: null, lastSeen: null };
   function essGet(path) { return fetch(API + path, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); }); }
   function loadEss() {
-    return essGet('/api/essentials').then(function (j) {
+    return essGet('api/essentials').then(function (j) {
       var wasBusy = ess.data && (ess.data.sync.pending || ess.data.sync.running);
       ess.data = j; renderEss();
       var busyNow = j.sync.pending || j.sync.running;
@@ -2284,7 +2365,7 @@
     $('essentials').innerHTML = html;
   }
   function essAdd(id, body, quiet) {
-    return post('/api/essentials/add', Object.assign({ id: id }, body)).then(function (r) {
+    return post('api/essentials/add', Object.assign({ id: id }, body)).then(function (r) {
       if (!quiet) toast(r.qty ? (r.label + ' ×' + r.qty + (r.where === 'next' ? ' saved for next week\'s shop' : r.target === 'list' ? ' on this week\'s list' : ' – adding to the basket')) : (r.label + ' removed'));
       return loadEss().then(function () { return r; });
     }).catch(function (e) { toast('Could not update: ' + e.message); });
@@ -2303,7 +2384,7 @@
     var run = function () {
       var q = $('essQ').value.trim(); if (q.length < 2) return;
       $('essRes').innerHTML = '<div class="spinner"></div>';
-      essGet('/api/essentials/search?q=' + encodeURIComponent(q)).then(function (j) {
+      essGet('api/essentials/search?q=' + encodeURIComponent(q)).then(function (j) {
         if (!j.results.length) { $('essRes').innerHTML = '<p class="hint">Nothing found for "' + esc(q) + '". Try different words.</p>'; return; }
         $('essRes').innerHTML = j.results.map(function (r, i) {
           return '<button class="ess-res" type="button" data-i="' + i + '"' + (r.available ? '' : ' disabled') + '>' + (r.image ? '<img src="' + esc(r.image) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') +
@@ -2313,7 +2394,7 @@
         var btns = $('essRes').querySelectorAll('.ess-res');
         for (var k = 0; k < btns.length; k++) btns[k].onclick = function () {
           var r = j.results[Number(this.getAttribute('data-i'))];
-          post('/api/essentials/pick', { id: b.id, product: r, add: !!addAfter }).then(function (res) {
+          post('api/essentials/pick', { id: b.id, product: r, add: !!addAfter }).then(function (res) {
             closeModal();
             toast(addAfter && res.qty ? (b.label + ' set to ' + r.title + (res.where === 'next' ? ' – saved for next week\'s shop' : res.target === 'list' ? ' – on this week\'s list' : ' – adding to the basket')) : (b.label + ' now buys ' + r.title));
             loadEss();
@@ -2342,7 +2423,7 @@
     $('mDelete').onclick = function () {
       modal('<h4>Delete the ' + esc(b.label) + ' button?</h4><p>It comes off the page' + ((q || qn) ? ', and out of the basket and next week\'s shop' : '') + '.</p><div class="actions"><button class="btn danger" id="mYes" type="button">Delete</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
       $('mCancel').onclick = closeModal;
-      $('mYes').onclick = function () { post('/api/essentials/button', { action: 'delete', id: b.id }).then(function () { closeModal(); toast(b.label + ' button deleted'); loadEss(); }).catch(function (e) { toast('Could not delete: ' + e.message); }); };
+      $('mYes').onclick = function () { post('api/essentials/button', { action: 'delete', id: b.id }).then(function () { closeModal(); toast(b.label + ' button deleted'); loadEss(); }).catch(function (e) { toast('Could not delete: ' + e.message); }); };
     };
     var steps = $('modalBox').querySelectorAll('[data-step]');
     for (var i = 0; i < steps.length; i++) steps[i].onclick = function () {
@@ -2359,7 +2440,7 @@
     $('mCancel').onclick = closeModal;
     $('mMake').onclick = function () {
       var label = $('nbLabel').value.trim(); if (!label) { $('nbLabel').focus(); return; }
-      post('/api/essentials/button', { action: 'create', label: label, group: $('nbGroup').value, search: label }).then(function (r) {
+      post('api/essentials/button', { action: 'create', label: label, group: $('nbGroup').value, search: label }).then(function (r) {
         return loadEss().then(function () { var b = essBtn(r.id); if (b) essPicker(b, false); });
       }).catch(function (e) { toast('Could not add: ' + e.message); });
     };
@@ -2380,7 +2461,7 @@
     $('cook').hidden = false; document.body.classList.add('cooking');
     $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-wait"><div class="spinner"></div><div>Loading the recipe…</div></div>';
     wireCookHeader();
-    essGet('/api/recipe?date=' + m.date).then(function (j) { cook.data = j; (j.step_pics || []).forEach(function (x) { var im = new Image(); im.src = x.picture; }); renderCook(); })
+    essGet('api/recipe?date=' + m.date).then(function (j) { cook.data = j; (j.step_pics || []).forEach(function (x) { var im = new Image(); im.src = x.picture; }); renderCook(); })
       .catch(function () { cookMissing(m); });
   }
   function closeCook() { $('cook').hidden = true; $('cook').innerHTML = ''; document.body.classList.remove('cooking'); cook.go = null; cook.startCur = null; }
@@ -2408,7 +2489,7 @@
     wireCookHeader();
     if (canMake) $('cookMake').onclick = function () {
       $('cook').querySelector('.cook-main').innerHTML = '<div class="cook-wait"><div class="spinner"></div><div><b>Writing the full recipe…</b></div><div>This takes about 20 seconds.</div></div>';
-      post('/api/recipe/make', { date: m.date }).then(function (j) { cook.data = j; renderCook(); load(); }).catch(function (e) { cookMissing(m, 'Could not write it: ' + e.message); });
+      post('api/recipe/make', { date: m.date }).then(function (j) { cook.data = j; renderCook(); load(); }).catch(function (e) { cookMissing(m, 'Could not write it: ' + e.message); });
     };
   }
   function renderCook() {
@@ -2423,6 +2504,11 @@
     if (m.allergy_warning) side += '<div class="allergy-flag">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ', which someone in the house is allergic to. Swap this dinner.</div>';
     if (nm) side += '<section class="cook-nutri"><h3>Nutrition</h3><div class="lights">' + lightsHtml(lt) + '</div><table class="nutri-table">' + NUTRI_ROWS.map(function (x) { return '<tr><td>' + x[1] + '</td><td class="n">' + nVal(nm[x[0]], x[2]) + '</td></tr>'; }).join('') +
       '</table><p class="nutri-note">One adult portion (about ' + Math.round(nm.portion_g) + 'g); a child’s is about three quarters. An estimate from the recipe, not the packs.</p></section>';
+    var cb = state.data && state.data.carbs_on ? (m.carbs || carbOf(r.nutrition)) : null;
+    if (cb) side += '<section class="cook-carbs"><h3>Carbs</h3><table class="nutri-table">' +
+      '<tr><td>Adult</td><td class="n">' + cb.adult_g + 'g · ' + cb.adult_cp + ' CP</td></tr><tr><td>Child</td><td class="n">' + cb.child_g + 'g · ' + cb.child_cp + ' CP</td></tr><tr><td>Toddler</td><td class="n">' + cb.toddler_g + 'g · ' + cb.toddler_cp + ' CP</td></tr>' +
+      '<tr><td>Sugars (adult)</td><td class="n">' + cb.sugars_g + 'g</td></tr><tr><td>Fibre (adult)</td><td class="n">' + cb.fibre_g + 'g</td></tr></table>' +
+      '<p class="nutri-note">Per portion as served, estimated from the recipe: a child’s is about three quarters of an adult’s, a toddler’s about half. 1 CP = 10g of carbs. Don’t use these to work out insulin doses: weigh portions and check the labels.</p></section>';
     var cont = (m.contains && m.contains.length) ? m.contains : null, lc = r.label_checks || m.label_checks || [];
     if (cont || lc.length) side += '<section><h3>Allergens</h3>' + (cont ? '<p class="contains">Contains ' + esc(andList(lowerList(cont))) + ' (from the recipe).</p>' : '') + (lc.length ? '<p class="contains">Check the label on: ' + esc(lc.join(', ')) + '.</p>' : '') + '</section>';
     if (r.little_ones) side += '<section><h3>For the little ones</h3><p style="margin:0">' + esc(r.little_ones) + '</p></section>';
@@ -2443,7 +2529,7 @@
     var np = $('cookNewPic');
     if (np) np.onclick = function () {
       np.disabled = true; np.textContent = 'Making a new picture…';
-      post('/api/meal-pic/redo', { date: m.date }).then(function (x) { if (x.picture) { m.picture = x.picture; cook.meal.picture = x.picture; } toast('New picture made'); renderCook(); load(); })
+      post('api/meal-pic/redo', { date: m.date }).then(function (x) { if (x.picture) { m.picture = x.picture; cook.meal.picture = x.picture; } toast('New picture made'); renderCook(); load(); })
         .catch(function (e) { toast('Couldn’t make a picture: ' + e.message); np.disabled = false; np.textContent = 'New picture'; });
     };
     wireCookHeader();
@@ -2480,7 +2566,7 @@
     var t = { id: Date.now() + Math.random(), label: label, alexa: alexaLabel || label, end: Date.now() + minutes * 60000, done: false, lastBeep: 0 };
     cook.timers.push(t);
     toast(minutes + ' minute timer started: ' + label);
-    if (alexaOn()) post('/api/alexa/timer', { minutes: minutes, label: t.alexa }).then(function (r) { t.onEcho = !!r.ok; if (r.ok) toast(minutes + ' minute timer started: ' + label + '. The kitchen Echo has it too.'); }).catch(function () { /* the on-screen timer still runs */ });
+    if (alexaOn()) post('api/alexa/timer', { minutes: minutes, label: t.alexa }).then(function (r) { t.onEcho = !!r.ok; if (r.ok) toast(minutes + ' minute timer started: ' + label + '. The kitchen Echo has it too.'); }).catch(function () { /* the on-screen timer still runs */ });
     renderTimers();
     if (!cook.tick) cook.tick = setInterval(tickTimers, 1000);
   }
@@ -2505,7 +2591,7 @@
     if (a) cook.timers.forEach(function (t) { if (String(t.id) === a.getAttribute('data-add1')) t.end += 60000; });
     if (s) cook.timers = cook.timers.filter(function (t) {
       var keep = String(t.id) !== s.getAttribute('data-stop');
-      if (!keep && t.onEcho && !t.done) post('/api/alexa/timer/cancel', { label: t.alexa }).catch(function () {});
+      if (!keep && t.onEcho && !t.done) post('api/alexa/timer/cancel', { label: t.alexa }).catch(function () {});
       return keep;
     });
     renderTimers();
@@ -2530,7 +2616,7 @@
     var c = e.target.closest('[data-clear]'); if (!c) return;
     var place = c.getAttribute('data-clear');
     if (!c.classList.contains('armed')) { c.classList.add('armed'); c.textContent = 'Tap again to clear'; setTimeout(function () { if (c.isConnected) { c.classList.remove('armed'); c.textContent = 'Clear'; } }, 4000); return; }
-    post('/api/cupboard/place', { place: place, items: [] }).then(function () { toast(place + ' cleared'); load(); }).catch(function (er) { toast('Could not clear it: ' + er.message); });
+    post('api/cupboard/place', { place: place, items: [] }).then(function () { toast(place + ' cleared'); load(); }).catch(function (er) { toast('Could not clear it: ' + er.message); });
   });
   $('cupSnapBtn').addEventListener('click', function () { openSnap(''); });
 
@@ -2598,7 +2684,7 @@
     var sv = t.closest('#snapSave'); if (!sv || sv.disabled) return;
     var names = snap.items.filter(function (i) { return i.on; }).map(function (i) { return i.name; }), place = snap.place;
     sv.disabled = true; sv.textContent = 'Saving…';
-    post('/api/cupboard/place', { place: place, items: names }).then(function (j) {
+    post('api/cupboard/place', { place: place, items: names }).then(function (j) {
       toast('Saved ' + j.saved + ' thing' + (j.saved === 1 ? '' : 's') + ' for ' + place);
       closeSnap(); load();
     }).catch(function (er) { toast('Could not save: ' + er.message); if (snap) renderSnap(); });
@@ -2620,7 +2706,7 @@
       shrinkPhoto(f, 1600).then(function (blob) {
         if (!snap || snap.seq !== seq) return null;
         ph.url = URL.createObjectURL(blob); renderSnap();
-        return fetch(API + '/api/cupboard/scan', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob })
+        return fetch(API + 'api/cupboard/scan', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob })
           .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
       }).then(function (j) {
         if (!j || !snap || snap.seq !== seq) return;
@@ -2654,7 +2740,7 @@
   var remote = { id: null };
   function pollRemote() {
     if (document.hidden || PHONE) return;
-    fetch(API + '/api/cook/remote?after=' + (remote.id == null ? -1 : remote.id), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch(API + 'api/cook/remote?after=' + (remote.id == null ? -1 : remote.id), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (remote.id === null) { remote.id = j.id; return; }        // first look: note where we are, don't replay an old command
       if (!(j.id > remote.id)) return;
       remote.id = j.id;
@@ -2678,7 +2764,7 @@
   setInterval(pollRemote, 2500);
 
   // ---------- settings ----------
-  function loadSettings() { loadPushKey(); loadSignin(); loadAI(); return essGet('/api/settings').then(function (s) { state.settings = s; renderSettings(); }).catch(function () {}); }
+  function loadSettings() { loadPushKey(); loadSignin(); loadAI(); return essGet('api/settings').then(function (s) { state.settings = s; renderSettings(); }).catch(function () {}); }
   function renderAllergy(s) {
     var on = s.allergies || [];
     $('sAllergies').innerHTML = ALLERGEN_LIST.map(function (a) { return '<button type="button" data-al="' + a[0] + '" aria-pressed="' + (on.indexOf(a[0]) >= 0) + '">' + a[1] + '</button>'; }).join('');
@@ -2723,6 +2809,8 @@
     var s = state.settings; if (!s) return;
     fillShopNames();
     renderAllergy(s); renderPics(s); renderDiet(s); renderSpice(s);
+    $('sCarbs').checked = s.carbs === true;
+    $('sBrands').value = s.brands || 'mixed';
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
     $('sCheckout').checked = s.checkout_reminder !== false;
@@ -2753,21 +2841,52 @@
     var x = signin.data, el = $('signinState'), cls = '', msg;
     var nm = (x && x.name) || SHOPNOW();
     if (signin.busy) msg = 'Checking ' + nm + '…';
-    else if (!x || !x.state) msg = 'Not checked yet.' + (x && x.shop === 'sainsburys' && x.command ? ' First time? Sign in by hand on the VM: ' + x.command : '');
+    var inHA = state.settings && state.settings.ha, vm = function () { return inHA ? '' : ' Or on the VM: ' + ((x && x.command) || 'docker exec -it grocery-bot sh /app/tesco-signin.sh login'); };
+    if (signin.busy) { /* set above */ }
+    else if (!x || !x.state) msg = 'Not checked yet.' + (x && x.shop === 'sainsburys' ? ' First time? Tap Sign in.' + vm() : '');
     else {
       var when = x.at ? new Date(x.at).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
       if (x.state === 'ok') { cls = 'ok'; msg = 'Signed in to ' + nm + ' · checked ' + when; }
-      else if (x.state === 'expired') { cls = 'bad'; msg = 'Sign-in needed (checked ' + when + '). On the VM: ' + ((x && x.command) || 'docker exec -it grocery-bot sh /app/tesco-signin.sh login'); }
+      else if (x.state === 'expired') { cls = 'bad'; msg = 'Sign-in needed (checked ' + when + '). Tap Sign in.' + vm(); }
       else msg = 'Couldn\'t reach ' + nm + ' when it checked (' + when + '). It\'ll try again next Saturday, or tap Check now.';
     }
     el.className = 'signin-state' + (cls ? ' ' + cls : '');
-    el.innerHTML = '<span class="pdot"></span><p>' + esc(msg) + '</p><button id="signinNow" class="btn" type="button"' + (signin.busy ? ' disabled' : '') + '>Check now</button>';
+    el.innerHTML = '<span class="pdot"></span><p>' + esc(msg) + '</p><span class="btns"><button id="signinGo" class="btn solid" type="button">Sign in</button><button id="signinNow" class="btn" type="button"' + (signin.busy ? ' disabled' : '') + '>Check now</button></span>';
   }
-  function loadSignin() { return essGet('/api/signin').then(function (j) { signin.data = j; renderSignin(); }).catch(function () {}); }
+  function loadSignin() { return essGet('api/signin').then(function (j) { signin.data = j; renderSignin(); }).catch(function () {}); }
+  function signinFlow() {
+    post('api/signin/start', {}).then(function (j) {
+      if (j.kind === 'sainsburys') {
+        modal('<h4>Sign in to Sainsbury’s</h4><ol class="steps-ol"><li><a class="btn solid" href="' + esc(j.url) + '" target="_blank" rel="noopener">Open Sainsbury’s sign-in</a><br>Sign in on Sainsbury’s own page as normal.</li>' +
+          '<li>The page it ends on may look blank or show an error. That’s fine: copy the whole address from the address bar straight away (it starts https://www.sainsburys.co.uk/gol-ui/oauth/redirect?code=).</li>' +
+          '<li>Paste it here:<div class="field"><input id="sbAddr" class="set-input" autocomplete="off" placeholder="https://www.sainsburys.co.uk/gol-ui/oauth/redirect?code=…" aria-label="Address after signing in"></div></li></ol>' +
+          '<p class="hint">The code in that address works once, for about a minute. The bot never sees your password.</p><div class="actions"><button class="btn solid" id="sbDone" type="button">Finish</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
+        $('mCancel').onclick = closeModal;
+        $('sbDone').onclick = function () {
+          var v = $('sbAddr').value.trim(); if (!v) { toast('Paste the address first'); return; }
+          this.disabled = true; this.textContent = 'Checking…';
+          post('api/signin/finish', { redirect: v }).then(function (r) { closeModal(); signin.data = r; renderSignin(); toast(r.state === 'ok' ? 'Signed in to Sainsbury’s' : 'Not signed in yet: try again'); })
+            .catch(function (er) { toast(er.message); $('sbDone').disabled = false; $('sbDone').textContent = 'Finish'; });
+        };
+      } else {
+        var haNote = state.settings && state.settings.ha ? '<p class="hint">In Home Assistant, port 5900 must be switched on first: Settings, Apps, Kitchen grocery bot, Configuration, Network.</p>' : '';
+        modal('<h4>Sign in to Tesco</h4><ol class="steps-ol"><li>Screen sharing is on. Connect to <b>' + esc(j.vnc) + '</b> from your PC or Mac (Mac: Finder, Cmd+K; Windows: RealVNC Viewer) with your screen sharing password.</li>' +
+          '<li>Sign in to Tesco in the window that appears, as normal (email, password and any code Tesco sends).</li><li>Then tap Done here. Screen sharing switches itself off.</li></ol>' + haNote +
+          '<div class="actions"><button class="btn solid" id="tsDone" type="button">Done</button><button class="btn ghost" id="tsCancel" type="button">Cancel</button></div>');
+        $('tsCancel').onclick = function () { post('api/signin/cancel', {}).catch(function () {}); closeModal(); };
+        $('tsDone').onclick = function () {
+          this.disabled = true; this.textContent = 'Checking…';
+          post('api/signin/finish', {}).then(function (r) { closeModal(); signin.data = r; renderSignin(); toast(r.state === 'ok' ? 'Signed in to Tesco' : 'Not signed in yet: try again'); })
+            .catch(function (er) { toast(er.message); $('tsDone').disabled = false; $('tsDone').textContent = 'Done'; });
+        };
+      }
+    }).catch(function (er) { toast(er.message); });
+  }
   $('signinState').addEventListener('click', function (e) {
+    if (e.target.closest('#signinGo')) { signinFlow(); return; }
     if (!e.target.closest('#signinNow') || signin.busy) return;
     signin.busy = true; renderSignin();
-    post('/api/signin/check', {}).then(function (j) { signin.data = j; var nm = j.name || SHOPNOW(); toast(j.state === 'ok' ? 'Signed in to ' + nm : j.state === 'expired' ? nm + ' sign-in needed' : 'Couldn\'t reach ' + nm); })
+    post('api/signin/check', {}).then(function (j) { signin.data = j; var nm = j.name || SHOPNOW(); toast(j.state === 'ok' ? 'Signed in to ' + nm : j.state === 'expired' ? nm + ' sign-in needed' : 'Couldn\'t reach ' + nm); })
       .catch(function (er) { toast('Could not check: ' + er.message); })
       .then(function () { signin.busy = false; renderSignin(); });
   });
@@ -2792,11 +2911,22 @@
     var v = Number(b.getAttribute('data-sp'));
     saveSetting({ spice: v }, 'Spice: ' + b.textContent + ' from the next plan');
   });
+  $('sBrands').addEventListener('change', function () { var t = this.options[this.selectedIndex].text; this.blur(); saveSetting({ brands: this.value }, 'Brands: ' + t + ' from the next shop'); hist.costs = null; });
+  $('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    $('importNote').textContent = 'Importing ' + f.name + '…';
+    fetch(API + 'api/import', { method: 'POST', headers: { 'content-type': 'application/gzip' }, body: f })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); })
+      .then(function (j) { $('importNote').textContent = 'Imported: ' + (j.imported || []).join(', '); toast('Imported. Everything from the old bot is here now'); loadSettings(); load(); })
+      .catch(function (e) { $('importNote').textContent = 'Couldn’t import: ' + e.message; toast('Couldn’t import: ' + e.message); });
+    this.value = '';
+  });
+  $('sCarbs').addEventListener('change', function () { saveSetting({ carbs: this.checked }, this.checked ? 'Carb counting on: carbs show on every dinner' : 'Carb counting off'); });
   $('sStepPics').addEventListener('change', function () { saveSetting({ step_pictures: this.checked }, this.checked ? 'Step pictures on: this week’s are being made' : 'No more step pictures'); });
   $('sPics').addEventListener('change', function () { saveSetting({ pictures: this.checked }, this.checked ? 'Dinner pictures on: this week’s are being made' : 'No more dinner pictures'); });
   $('sPicQuality').addEventListener('change', function () { saveSetting({ pic_quality: this.value }, 'Picture quality: ' + this.value + ' (from the next new dinner)'); });
-  $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); this.blur(); post('/api/settings', { pic_model: v }).then(function (st) { state.settings = st; toast(v ? 'Picture model: ' + v : 'Picture model back to the usual one'); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
-  $('sPicProvider').addEventListener('change', function () { var v = this.value, t = this.options[this.selectedIndex].text; this.blur(); post('/api/settings', { pic_provider: v }).then(function (st) { state.settings = st; toast('Pictures: ' + t); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
+  $('sPicModel').addEventListener('change', function () { var v = this.value.trim(); this.blur(); post('api/settings', { pic_model: v }).then(function (st) { state.settings = st; toast(v ? 'Picture model: ' + v : 'Picture model back to the usual one'); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
+  $('sPicProvider').addEventListener('change', function () { var v = this.value, t = this.options[this.selectedIndex].text; this.blur(); post('api/settings', { pic_provider: v }).then(function (st) { state.settings = st; toast('Pictures: ' + t); loadAI(); }).catch(function (e) { toast('Could not save: ' + e.message); loadAI(); }); });
   $('sWaste').addEventListener('change', function () { saveSetting({ waste_check: this.checked }, this.checked ? 'Waste check on' : 'Waste check off: the basket keeps everything'); });
   $('sPrice').addEventListener('change', function () { saveSetting({ price_watch: this.checked }, this.checked ? 'Price watch on' : 'Price watch off'); });
   $('sSignin').addEventListener('change', function () { saveSetting({ signin_check: this.checked }, this.checked ? 'Saturday sign-in check on' : 'Saturday sign-in check off'); });
@@ -2816,7 +2946,7 @@
     if (away.data) loadAway();
   });
   function saveSetting(body, msg) {
-    post('/api/settings', body).then(function (s) { state.settings = s; renderSettings(); toast(msg || 'Saved'); load(); })
+    post('api/settings', body).then(function (s) { state.settings = s; renderSettings(); toast(msg || 'Saved'); load(); })
       .catch(function (e) { toast('Could not save: ' + e.message); loadSettings(); });
   }
   $('sTea').addEventListener('change', function () { if (this.value) saveSetting({ tea_time: this.value }, 'Tea time set to ' + fmtHM(this.value)); });
@@ -2841,7 +2971,7 @@
   setInterval(function () { load(); loadEss(); loadWish(); loadUnpack(); checkVersion(); }, REFRESH_MS);
   var pageVersion = null;
   function checkVersion() {
-    fetch(API + '/api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch(API + 'api/version', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.page) return;
       if (pageVersion === null) { pageVersion = j.page; return; }
       var busyNow = !$('cook').hidden || cook.timers.length || !$('modal').hidden || state.jobPoll || !$('snap').hidden;
@@ -2855,14 +2985,14 @@
   function pushSupported() { return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
   function b64uBytes(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
   function pushLabel() { return IOS ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Browser'; }
-  if (window.isSecureContext && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').then(function (r) { push.reg = r; return r.pushManager ? r.pushManager.getSubscription() : null; })
+  if (window.isSecureContext && 'serviceWorker' in navigator && !window.KBASE) {   // inside Home Assistant its own notifications are used instead
+    navigator.serviceWorker.register('sw.js').then(function (r) { push.reg = r; return r.pushManager ? r.pushManager.getSubscription() : null; })
       .then(function (sub) {
         push.sub = sub || null; renderPush();
-        if (sub) post('/api/push/subscribe', { subscription: sub.toJSON(), label: pushLabel() }).catch(function () {});   // make sure the bot still has this phone
+        if (sub) post('api/push/subscribe', { subscription: sub.toJSON(), label: pushLabel() }).catch(function () {});   // make sure the bot still has this phone
       }).catch(function (e) { console.log('service worker: ' + (e && e.message)); });
   }
-  function loadPushKey() { if (push.key || !pushSupported()) return; essGet('/api/push/key').then(function (j) { push.key = j.publicKey; renderPush(); }).catch(function () {}); }
+  function loadPushKey() { if (push.key || !pushSupported()) return; essGet('api/push/key').then(function (j) { push.key = j.publicKey; renderPush(); }).catch(function () {}); }
   function renderPush() {
     var g = $('pushGroup'); if (!g) return;
     g.hidden = !PHONE;                                          // phone app only; the kitchen screen talks instead
@@ -2871,7 +3001,8 @@
     if (document.activeElement !== $('pVoteTime')) $('pVoteTime').value = s.vote_time || '10:00';
     $('pVoteTime').disabled = s.push_vote === false;
     var msg, btns = '', on = false;
-    if (!window.isSecureContext) msg = 'Notifications need the app\'s secure (https) address. Open that in Safari, add it to your Home Screen, and turn them on from there.';
+    if (window.KBASE) msg = (state.settings && state.settings.ha_notify) ? 'Notifications come through the Home Assistant app on your phone. The switches below choose which ones.' : 'Notifications come through the Home Assistant app: add your phone (notify_service) in Settings, Apps, Kitchen grocery bot, Configuration.';
+    else if (!window.isSecureContext) msg = 'Notifications need the app\'s secure (https) address. Open that in Safari, add it to your Home Screen, and turn them on from there.';
     else if (IOS && !STANDALONE) msg = 'Open the Kitchen app from its Home Screen icon to turn notifications on.';
     else if (!pushSupported()) msg = 'This browser can\'t show notifications from the app.';
     else if (Notification.permission === 'denied') msg = 'Notifications are blocked for this app. Turn them on in Settings, Notifications, Kitchen, then come back here.';
@@ -2891,7 +3022,7 @@
     // subscribe straight from the tap: the iPhone only asks for permission from a tap
     push.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(push.key) })
       .then(function (sub) {
-        return post('/api/push/subscribe', { subscription: sub.toJSON(), label: pushLabel() })
+        return post('api/push/subscribe', { subscription: sub.toJSON(), label: pushLabel() })
           .then(function () { push.sub = sub; toast('Notifications on. Try Send a test.'); })
           .catch(function (e) { sub.unsubscribe(); throw e; });
       })
@@ -2901,7 +3032,7 @@
   function pushOff() {
     var sub = push.sub; if (!sub) return;
     push.busy = true;
-    post('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(function () {})
+    post('api/push/unsubscribe', { endpoint: sub.endpoint }).catch(function () {})
       .then(function () { return sub.unsubscribe(); })
       .then(function () { push.sub = null; toast('Notifications off for this phone'); })
       .catch(function (e) { toast('Could not turn off: ' + e.message); })
@@ -2909,7 +3040,7 @@
   }
   function pushTest() {
     push.busy = true;
-    post('/api/push/test', {}).then(function () { toast('Sent. It should pop up in a few seconds.'); })
+    post('api/push/test', {}).then(function () { toast('Sent. It should pop up in a few seconds.'); })
       .catch(function (e) { toast('Test failed: ' + e.message); })
       .then(function () { push.busy = false; });
   }
@@ -2929,7 +3060,7 @@
   }
 
   checkVersion();
-  fetch(API + '/api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.running && /^swap/.test(j.task || '')) busy('Swapping a dinner…'); }).catch(function () {});
+  fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.running && /^swap/.test(j.task || '')) busy('Swapping a dinner…'); }).catch(function () {});
   load(); loadEss(); loadSettings(); loadWish(); loadUnpack(); pollRemote();
   if (state.view === 'more') loadHistory();
   if (tourDue) openTour();

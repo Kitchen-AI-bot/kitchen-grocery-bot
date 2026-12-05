@@ -15,7 +15,16 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 1.1**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 1.2**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 1.2
+
+- **Home Assistant app:** the whole bot can now run inside Home Assistant, with no separate computer, Docker or YAML. Kitchen is in the sidebar. The app makes the sensors itself and sends phone notifications, the Meals calendar, Echo speech and Alexa timers straight through Home Assistant. Settings are in the app's Configuration tab, and you sign in to the shop from the kitchen page. See [the app's guide](kitchen_grocery_bot/DOCS.md).
+- **Carb counting** (for diabetes): carbs, sugars, fibre and 10g carb portions for adults, children and toddlers on every dinner (Settings → Carb counting, off by default).
+- **Costs and saving** (History): where the money goes, what offers saved, own-brand swaps, a **Brands** setting with **Super saver**, and this week's coupons and offers.
+- **Skip this week** on the Receipt tab, and **Move or back up** in Settings.
+
+**Moving to the Home Assistant app?** Follow [step 5 of its guide](kitchen_grocery_bot/DOCS.md#5-moving-from-the-docker-bot). **Staying on Docker?** Update with `git pull` and then `docker compose up -d --build`.
 
 ## What's new in 1.1
 
@@ -23,7 +32,7 @@ A home assistant for the weekly food shop. Every week it:
 - **Spice dial:** No spice, Mild, Medium, Hot or Extra hot for the grown-ups, with a mild portion kept back for the children (Settings → Spice).
 - **Step pictures:** cook mode shows an AI picture for the 3 or 4 key steps of each recipe, so you can see what it should look like. About 15p a week; switch it off in Settings → Dinner pictures.
 
-**Already running it?** Update with `git pull` and then `docker compose up -d --build`. Afterwards, look at **Settings → Diet** and **Settings → Spice**.
+After updating to 1.1, look at **Settings → Diet** and **Settings → Spice**.
 
 ## What's new in 0.11
 
@@ -76,6 +85,13 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 
 ## What you need
 
+**Two ways to run it:**
+
+- **As a Home Assistant app** (the easiest, if you have Home Assistant OS on an Intel or AMD machine). Everything is inside Home Assistant: [the app's guide](kitchen_grocery_bot/DOCS.md).
+- **With Docker** on any always-on computer: the [setup guide](docs/SETUP.md).
+
+For Docker you need:
+
 - **A computer that stays on:** a mini PC, an old laptop, a NAS or a virtual machine running 64-bit Linux on an Intel or AMD processor. Raspberry Pi and other ARM computers aren't supported yet.
   - It needs about 4 GB of memory and 10 GB of disk space.
 - **Docker** on that computer. The guide shows how to install it.
@@ -86,10 +102,11 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 ## Get started
 
 1. **[Safety and privacy](docs/SAFETY.md):** please read this first.
-2. **[Setup guide](docs/SETUP.md):** from nothing to your first basket, step by step.
-3. **[Home Assistant and Echo](docs/HOME-ASSISTANT.md):** optional extras.
-4. **[Testing](docs/TESTING.md):** what to try, and how to report problems.
-5. **[Changes](CHANGELOG.md):** what's new in each release.
+2. **[Home Assistant app](kitchen_grocery_bot/DOCS.md):** install it from Home Assistant's app store, step by step.
+3. **[Setup guide (Docker)](docs/SETUP.md):** from nothing to your first basket, step by step.
+4. **[Home Assistant and Echo for the Docker version](docs/HOME-ASSISTANT.md):** optional extras (the app does these itself).
+5. **[Testing](docs/TESTING.md):** what to try, and how to report problems.
+6. **[Changes](CHANGELOG.md):** what's new in each release.
 
 ## Important
 

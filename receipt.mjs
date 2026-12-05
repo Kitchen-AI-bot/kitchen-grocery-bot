@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
   r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES,
-  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel,
+  allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel, carbInfo,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 
@@ -27,6 +27,7 @@ export function buildReceipt() {
   const thisOrder = order && order.week_start === weekStart ? order : null;
   const status = mode === "list" ? "list" : thisOrder ? thisOrder.status : "basket";
   const SHOP = SHOPS[shopId(preview.shop)];          // the shop this week was priced at (Tesco or Sainsbury's)
+  const CARBS_ON = settings().carbs === true;          // carb counting (Settings)
 
   const dateOf = d => (weekStart ? dateForDay(weekStart, d) : d);
   const subs = new Map(((thisOrder && thisOrder.substitutions) || []).map(s => [String(s.id), s]));
@@ -95,6 +96,7 @@ export function buildReceipt() {
       hc: { adults: h.adults, kids: h.kids, toddlers: h.toddlers },
       nutrition: rec && rec.recipe && rec.recipe.nutrition ? rec.recipe.nutrition : null,
       lights: rec && rec.recipe && rec.recipe.nutrition ? trafficLights(rec.recipe.nutrition) : null,
+      carbs: CARBS_ON && rec && rec.recipe && rec.recipe.nutrition ? carbInfo(rec.recipe.nutrition) : undefined,
       contains: rec && rec.recipe && rec.recipe.allergens ? rec.recipe.allergens.map(k => ALLERGENS[k] ? ALLERGENS[k].name : k) : null,
       allergy_warning: rec && rec.recipe && ALLERGY.length ? (() => {
         const hit = new Set();
@@ -144,6 +146,7 @@ export function buildReceipt() {
     allergies: ALLERGY.map(a => a.name),
     diets: dietList().map(d => d.name),
     spice: spiceLevel() != null ? SPICE[spiceLevel()].name : null,
+    carbs_on: CARBS_ON,
     settings: { tea_time: st.tea_time, start_nudge: st.start_nudge, freezer_reminder: st.freezer_reminder, freezer_time: st.freezer_time, alexa_timers: st.alexa_timers },
     missing: preview.missing || [],
     location: c.home_location && Number.isFinite(Number(c.home_location.lat)) ? { lat: Number(c.home_location.lat), lng: Number(c.home_location.lng) } : null,   // for the Auto theme's sunset

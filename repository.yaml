@@ -1,0 +1,4 @@
+# Home Assistant app repository: Settings > Apps > App store > ⋮ > Repositories, add this repository's GitHub address
+name: Kitchen grocery bot
+url: https://github.com/Kitchen-AI-bot/kitchen-grocery-bot
+maintainer: Kitchen grocery bot testers

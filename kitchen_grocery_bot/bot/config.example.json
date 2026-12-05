@@ -1,0 +1,149 @@
+{
+  "shop": "tesco",
+  "people": 4,
+  "headcount": {
+    "Mon": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Tue": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Wed": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Thu": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Fri": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Sat": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    },
+    "Sun": {
+      "adults": 2,
+      "kids": 2,
+      "toddlers": 0
+    }
+  },
+  "weekly_budget_gbp": 120,
+  "extras_allowance_gbp": 20,
+  "dinners_per_week": 7,
+  "quick_meal_days": [
+    "Mon"
+  ],
+  "quick_meal_max_minutes": 30,
+  "delivery": {
+    "weekday": "Mon",
+    "start": "18:00",
+    "end": "19:00"
+  },
+  "avoid_repeat_weeks": 3,
+  "dislikes": [
+    "mushrooms",
+    "olives"
+  ],
+  "dietary_notes": "Family-friendly dinners built around meat or fish. Nothing too spicy unless it's a theme night.",
+  "family_notes": "A family of two adults and two children. Regular favourites: spaghetti bolognese, fajitas, fish and chips, roast chicken.",
+  "home_location": {
+    "lat": 52.5,
+    "lng": -1.5
+  },
+  "openai_model": "gpt-4o",
+  "clubcard_first": true,
+  "fill_mode": "basket",
+  "budget_tolerance_gbp": 2,
+  "replan_rounds": 2,
+  "estimate_slack": 1.35,
+  "max_items": 70,
+  "pinned_staples": [
+    {
+      "name": "Tesco British Semi Skimmed Milk 2.272L, 4 Pints",
+      "sku": "254656543",
+      "qty": 2,
+      "est_price_gbp": 1.65
+    },
+    {
+      "name": "Tesco Small Bananas 6 Pack",
+      "sku": "285157326",
+      "qty": 2,
+      "est_price_gbp": 0.75
+    }
+  ],
+  "extras": {
+    "fixed": [],
+    "rotating_count": 5,
+    "rotating_pool": [
+      {
+        "term": "crisps multipack",
+        "qty": 1
+      },
+      {
+        "term": "biscuits",
+        "qty": 1
+      },
+      {
+        "term": "yogurt 6 pack",
+        "qty": 1
+      },
+      {
+        "term": "apple juice 1l",
+        "qty": 1
+      },
+      {
+        "term": "orange squash 1.5l",
+        "qty": 1
+      },
+      {
+        "term": "chocolate mousse 6 pack",
+        "qty": 1
+      },
+      {
+        "term": "mini cheddars",
+        "qty": 1
+      },
+      {
+        "term": "jaffa cakes",
+        "qty": 1
+      }
+    ]
+  },
+  "prefer_brands": true,
+  "brand_terms": [
+    "chips",
+    "fish fingers",
+    "fish fillets",
+    "peas",
+    "pasta sauce",
+    "bolognese",
+    "soy sauce",
+    "stir fry sauce",
+    "fajita",
+    "kiev",
+    "burger buns",
+    "tortilla",
+    "wraps",
+    "multipack",
+    "biscuits",
+    "squash",
+    "juice",
+    "mousse",
+    "garlic bread",
+    "sausage rolls",
+    "stock cube",
+    "cheese slices",
+    "mashed potato"
+  ]
+}

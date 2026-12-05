@@ -46,6 +46,18 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## Home Assistant app testers
+
+If you try the app version ([its guide](../kitchen_grocery_bot/DOCS.md)), please check:
+
+- [ ] **Install:** did it build and start? How long did the build take, and on what machine?
+- [ ] **Kitchen in the sidebar:** do the pages, pictures, cook mode and Settings all work, on the PC and in the phone app?
+- [ ] **Sensors:** do the `sensor.grocery_*` and `sensor.tea_tonight` sensors appear and update after the weekly shop?
+- [ ] **Notifications:** did "basket ready" and "what's for tea" reach your phone, and does tapping one open Kitchen? Does the dinner picture show away from home?
+- [ ] **Echo:** does "time to start tea" speak, and do cook mode timers start on the Echo?
+- [ ] **Sign-in:** did Settings → Sign in work for your shop?
+- [ ] **Moving:** if you came from the Docker bot, did the import bring your history and sign-in across?
+
 ## Known rough edges
 
 - **Tesco sign-in:** it lasts a few weeks, then needs doing again by hand (setup guide, step 6). The Saturday sign-in check warns you first.
@@ -55,7 +67,8 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - **Phone app notifications:** these need https (Tailscale or similar), which isn't covered in this release. Home Assistant notifications work without it.
 - **Voice cook mode** ("Alexa, next step") is experimental.
 - **Prices** are the shop's at the time of the run; the checkout total can differ slightly.
-- **Raspberry Pi** isn't supported.
+- **Raspberry Pi** isn't supported, for Docker or the Home Assistant app.
+- **Home Assistant app (new in 1.2):** tested against a copy of Home Assistant's app setup, not every real installation yet. The Tesco sign-in needs port 5900 switched on while you sign in.
 
 ## Reporting a problem
 

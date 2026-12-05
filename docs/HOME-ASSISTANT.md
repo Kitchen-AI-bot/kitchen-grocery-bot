@@ -1,5 +1,7 @@
 # Home Assistant and Echo Show (optional)
 
+> **Using the Home Assistant app version?** You don't need this page. The app makes the sensors and sends the phone notifications, the Meals calendar, Echo speech and timers by itself. For the Alexa voice answers and voice cook mode, use [`home-assistant/app/kitchen_voice.yaml`](../home-assistant/app/kitchen_voice.yaml). See [the app's guide](../kitchen_grocery_bot/DOCS.md). This page is for the Docker version.
+
 Everything here is optional. The bot works on its own. With Home Assistant you also get:
 
 - **"Tesco basket ready" on your phone** after the weekly run, with a **Skip this week** button.

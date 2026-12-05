@@ -32,7 +32,7 @@ export const cfg = () => {
 export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_reminder: true, freezer_time: "19:30", alexa_timers: true, checkout_reminder: true, checkout_time: "20:30", push_start: true, push_delivery: true, push_vote: true, vote_time: "10:00",
   waste_check: true, drinks_per_week: 1, regular_away: {}, signin_check: true, signin_time: "09:30", price_watch: true,
   allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low",
-  diets: [], spice: null, step_pictures: true };
+  diets: [], spice: null, step_pictures: true, carbs: false, brands: "mixed" };
 export function settings() { return { ...SETTING_DEFAULTS, ...(readJSON(DATA + "settings.json", {}) || {}) }; }
 export function saveSettings(s) { writeJSON(DATA + "settings.json", { ...s, updated: new Date().toISOString() }); }
 export const hhmmToMins = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -54,10 +54,10 @@ export function mealMinutes(meal, recipe) {
 // sainsburys.py (pysainsburys). Neither ever checks out or pays.
 export const SHOPS = {
   tesco: { id: "tesco", name: "Tesco", card: "Clubcard", site: "the Tesco app or website",
-    signin: "docker exec -it grocery-bot sh /app/tesco-signin.sh login",
+    signin: process.env.HA_MODE === "1" ? "Kitchen > Settings > Sign in" : "docker exec -it grocery-bot sh /app/tesco-signin.sh login",
     search: q => `https://www.tesco.com/groceries/en-GB/search?query=${encodeURIComponent(q)}` },
   sainsburys: { id: "sainsburys", name: "Sainsbury's", card: "Nectar", site: "the Sainsbury's app or website",
-    signin: "docker exec -it grocery-bot sh /app/sainsburys-signin.sh",
+    signin: process.env.HA_MODE === "1" ? "Kitchen > Settings > Sign in" : "docker exec -it grocery-bot sh /app/sainsburys-signin.sh",
     search: q => `https://www.sainsburys.co.uk/gol-ui/SearchResults/${encodeURIComponent(q)}` },
 };
 export function shopId(v) {
@@ -65,8 +65,8 @@ export function shopId(v) {
   return k.startsWith("sainsbury") ? "sainsburys" : "tesco";
 }
 export function shop() {
-  let v = "tesco";
-  try { v = JSON.parse(readFileSync(APP + "config.json", "utf8")).shop; } catch { /* default */ }
+  let v = process.env.SHOP || "";              // the Home Assistant app's "shop" option wins
+  if (!v) try { v = JSON.parse(readFileSync(APP + "config.json", "utf8")).shop; } catch { /* default */ }
   return SHOPS[shopId(v)];
 }
 const SB_PY = process.env.SB_PYTHON || (existsSync("/opt/sb/bin/python") ? "/opt/sb/bin/python" : "python3");
@@ -461,6 +461,15 @@ export function keySteps(rec) {
 }
 // file name for a step's picture: the dinner plus the step's wording (a rewritten step gets a new picture)
 export const stepPicKey = (mealName, stepText) => `${mealPicKey(mealName).slice(0, 60)}-s${createHash("sha1").update(String(stepText)).digest("hex").slice(0, 10)}`;
+// carb counting (Settings → Carb counting): per portion as served, from the recipe's estimate.
+// A child's portion is about three quarters of an adult's and a toddler's about half (the same as the shopping).
+// Carb portions (CP) are 10g, rounded to the nearest half.
+export function carbInfo(n) {
+  if (!n || !Number.isFinite(Number(n.carbs_g))) return null;
+  const g = Number(n.carbs_g), cp = x => Math.round((x / 10) * 2) / 2, r = x => Math.round(x);
+  return { adult_g: r(g), child_g: r(g * 0.75), toddler_g: r(g * 0.5), adult_cp: cp(g), child_cp: cp(g * 0.75), toddler_cp: cp(g * 0.5),
+    sugars_g: Math.round(Number(n.sugars_g) * 10) / 10, fibre_g: Math.round(Number(n.fibre_g) * 10) / 10 };
+}
 export const NUTRI_KEYS = ["kcal", "protein_g", "carbs_g", "sugars_g", "fat_g", "saturates_g", "fibre_g", "salt_g"];
 export function tidyNutrition(n) {
   if (!n || typeof n !== "object") return null;
@@ -480,6 +489,16 @@ export function shortName(s) {
     .replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|ltr|litre|pints?|pack|pk|x)\b/gi, "")
     .replace(/\b\d+\s*x\s*\d+(\.\d+)?\s*(g|ml)\b/gi, "")
     .replace(/[,()]/g, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40) || String(s).toLowerCase();
+}
+// shop own brands (Tesco, Sainsbury's and their value ranges): "own brand" in the cost breakdown and Super saver
+export const OWN_BRAND = /^(tesco|hearty food co|grower'?s? harvest|creamfields|h\.?w\.? nevills|rosedene|stockwell|boswell|euro shopper|everyday essentials|sainsbury'?s|by sainsbury'?s|stamford street|hubbard'?s)\b/i;
+export const isOwnBrand = (title, brand = "") => OWN_BRAND.test(String(brand || "")) || OWN_BRAND.test(String(title || ""));
+// pack size from a product name, e.g. "4x400g" -> "4x400g", "Beef Mince 500G" -> "500g" (null if none)
+export function packSize(title) {
+  const t = String(title || "").toLowerCase().replace(/\s+/g, "");
+  const m = /(\d+)x(\d+(?:\.\d+)?)(g|kg|ml|l)\b/.exec(t) || /(\d+(?:\.\d+)?)(g|kg|ml|l|ltr|litre)(?![a-z])/.exec(t);
+  if (!m) { const p = /(\d+)(pack|pk)\b/.exec(t); return p ? p[1] + "pack" : null; }
+  return m.length === 4 ? `${m[1]}x${m[2]}${m[3]}` : `${m[1]}${m[2].replace(/ltr|litre/, "l")}`;
 }
 // a product's page: Tesco's go by product number; Sainsbury's by the page address their search gave (else a search)
 export function productLink(sku, title = "", link = null, shopKey = "tesco") {

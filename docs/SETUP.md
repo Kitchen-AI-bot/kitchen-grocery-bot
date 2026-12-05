@@ -1,6 +1,8 @@
 # Setup guide
 
-This takes you from nothing to your first Tesco basket filled by the bot. It's written for beginners: every step tells you what to type and what you should see. If you know Docker, skim the commands.
+> **Got Home Assistant OS?** The bot can run as a Home Assistant app instead, with no Docker or separate computer. It's quicker to set up: follow [the app's guide](../kitchen_grocery_bot/DOCS.md) instead of this one.
+
+This takes you from nothing to your first Tesco basket filled by the bot using Docker. It's written for beginners: every step tells you what to type and what you should see. If you know Docker, skim the commands.
 
 Allow about an hour the first time. Most of it is waiting for downloads.
 

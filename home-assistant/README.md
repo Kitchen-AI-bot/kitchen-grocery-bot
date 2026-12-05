@@ -1,5 +1,7 @@
 # Home Assistant files (optional)
 
+**Home Assistant app users:** you only need [`app/kitchen_voice.yaml`](app/kitchen_voice.yaml), and only for the Alexa voice answers and voice cook mode. The app does everything else itself. The rest of this folder is for the Docker version.
+
 See [docs/HOME-ASSISTANT.md](../docs/HOME-ASSISTANT.md) for the step-by-step setup.
 
 - `packages/`: the two package files. They go in `/config/packages/` on your Home Assistant.
