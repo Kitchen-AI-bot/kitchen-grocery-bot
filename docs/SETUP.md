@@ -292,8 +292,13 @@ It only works on your home Wi-Fi. Notifications from the phone app itself need a
 
 Open **More → Settings** on the phone, or the **Settings** tab on the kitchen page:
 
-- **Cooking:** tea time (the start-cooking reminder works back from it), defrost reminder, Alexa timers.
+- **Cooking:** tea time (the start-cooking reminder works back from it), **Cook with** (oven, air fryer, or both: recipes and plans follow it), defrost reminder, Alexa timers.
 - **Budget:** food, and snacks & drinks.
+- **Breakfast and lunch:** off unless you switch them on. Each has its own budget on top of dinners.
+  - Breakfast: quick weekday breakfasts, and weekend fry-ups on Saturday, Sunday or both.
+  - Lunch: 15-minute lunches, healthy lunches, or both, on every day, weekdays or weekends.
+  - **Update this week** adds them to this week's basket now. Otherwise they start with the next shop.
+- **Freezer:** freezer ideas on or off. When it's on, photograph the freezer from Cupboard → **Freezer**, and the Cupboard tab suggests dinners that use it up.
 - **Shopping checks:** the waste check, drinks a week, and the price watch.
 - **Regular nights:** nights nobody cooks every week (takeaway or out).
 - **Tesco (or Sainsbury's) sign-in:** a Saturday check, or **Check now**. It also shows which shop is set.
@@ -315,7 +320,7 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
   Each dinner keeps its picture when it comes round again, so it's only paid for once.
 
   **Pictures of the key steps** adds a picture to 3 or 4 steps of each recipe (how browned the mince should be, how thick the sauce is, the finished plate), shown with those steps in cook mode. That's about 25 pictures a week, roughly 15p on low quality. Switch it off on its own if you just want the dinner pictures.
-- **Appearance:** light, dark or auto.
+- **Appearance:** the look (**Rich and photo-led**, **Dark and premium**, **Bright and playful** or **Classic**, for the whole house), then light, dark or auto for this screen.
 
 One-off changes for next week (takeaway nights, guests, theme nights, requests and votes) are on **Week**, under next week's dinners.
 

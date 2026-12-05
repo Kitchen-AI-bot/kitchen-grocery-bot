@@ -15,7 +15,17 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 1.2**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 1.3**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 1.3
+
+- **A new look** (Settings → Appearance): **Rich and photo-led**, **Dark and premium**, **Bright and playful**, or **Classic**. The look is set for the whole house.
+- **Breakfast and lunch** (Settings, off unless you switch them on). Each has its own budget. Breakfast can be quick weekday breakfasts and weekend fry-ups; lunch can be 15-minute lunches or healthy lunches. They go in the basket under Breakfast & lunch.
+- **Freezer ideas:** photograph the freezer (Cupboard → Freezer) and the bot suggests dinners that use it up. Add the ones you like to next week.
+- **Price history:** "30% cheaper than usual" on the receipt, and tap any product to see its price week by week.
+- **Oven or air fryer** (Settings → Cooking): recipes and plans for an air fryer instead of an oven, or both, with a switch on tonight's card.
+
+**Updating:** on Docker, run `git pull` and then `docker compose up -d --build`. In the Home Assistant app, tap **Update** (or copy the new `kitchen_grocery_bot` folder, then **Rebuild**). After updating, look at **Settings → Appearance**, **Settings → Breakfast and lunch** and **Settings → Cooking**.
 
 ## What's new in 1.2
 

@@ -1,5 +1,62 @@
 # Changes
 
+## 1.3.0 (December 2026)
+
+### A new look (Settings → Appearance)
+
+- **Three new looks**, plus the old one:
+  - **Rich and photo-led** (the new default): warm colours, frosted glass over tonight's dinner photo, and serif headings.
+  - **Dark and premium**: black with gold and emerald, and big numbers. It's always dark.
+  - **Bright and playful**: sunny colours, chunky cards, and a colour for each day of the week.
+  - **Classic**: the original green look.
+- The look is saved for the whole house, so the Echo Show and every phone match. Light, Auto and Dark still work with Rich and photo-led, Bright and playful, and Classic.
+- The fonts (Lora and Poppins, both under the SIL Open Font License) come with the bot, so the Echo Show doesn't need to fetch them from the internet.
+
+### Breakfast and lunch (Settings → Breakfast and lunch)
+
+- **Both are off unless you switch them on.** Each has its own weekly budget (£12 for breakfast and £25 for lunch to start), added on top of the dinner budget.
+- **Breakfast styles:**
+  - **Quick weekday breakfasts**: porridge, cereal, toast, yoghurt and fruit, in 5 minutes or less.
+  - **Weekend fry-ups** on Saturday, Sunday or both. It's a veggie fry-up if the diet says so.
+- **Lunch styles:**
+  - **15-minute lunches**
+  - **Healthy lunches**: salads, soups and wraps, with more veg and less fat, sugar and salt.
+  - Lunch every day, on weekdays only (packed lunches), or at weekends only.
+- **One shopping list for the week**, under **Breakfast & lunch** in the basket.
+  - Anything the weekly staples already bring isn't bought twice.
+  - If the list goes over budget, cheaper matches are picked.
+  - Allergies and the house diet apply to breakfast and lunch too.
+- **Where you see them:**
+  - Today's breakfast and lunch are on tonight's card. Tap one for the steps, and for the carbs if carb counting is on.
+  - Each day in the week list shows B: and L:.
+  - The totals get a third ring.
+  - Home Assistant's `sensor.tea_tonight` gains `breakfast` and `lunch`.
+- **Update this week** plans breakfast and lunch straight away and adds them to the basket. If you've switched them off, it takes them out instead.
+
+### Freezer ideas (Cupboard)
+
+- **Take a photo of the freezer**, the same way as a cupboard: Cupboard → **Freezer**. The bot reads what's in it.
+- **"Ideas from your freezer"** then suggests four dinners that use it up, each with the few extra things to buy. **Add to next week** puts your pick on next week's plan as a family request. Nothing is planned unless you choose it.
+- Switch it off in Settings → Freezer.
+
+### Price history
+
+- **On the receipt:** anything 15% or more cheaper (or dearer) than its usual price is marked, for example **"30% cheaper than usual"**. Until a product has three weeks of history, the receipt says "than last time" instead of "than usual".
+- **Tap any product with history** to see its price week by week. The chart marks offer weeks and shows the usual, lowest and highest prices.
+- **History → This week against usual prices** lists the biggest drops and rises. The price watch rows open the chart too.
+- Prices are remembered after each Sunday shop, so the marks appear from the second week.
+
+### Oven or air fryer (Settings → Cooking → Cook with)
+
+- **Oven** works as before.
+- **Air fryer (no oven):** every dinner is planned for the hob and a family-size air fryer, with no big bakes or whole roasts. Recipes give the air fryer temperature, the time, batches, and when to shake halfway. Fry-ups use the air fryer too.
+- **Oven and air fryer:** recipes add a complete air fryer method wherever it helps, for example for chips, chicken or fish. A **Cook it in: Oven | Air fryer** switch appears on tonight's card and in cook mode, and each screen remembers which one you picked.
+- When you change this setting, tonight's recipe and the rest of the week's are rewritten for your kitchen.
+
+### Also
+
+- The same request can't be added to next week twice.
+
 ## 1.2.0 (December 2026)
 
 ### Home Assistant app (everything in Home Assistant)

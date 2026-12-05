@@ -27,7 +27,9 @@ To plan dinners and write recipes, the bot sends the AI company you chose:
 - **Dislikes, `family_notes` and `dietary_notes` from `config.json`:** these are sent as written. So don't put names, health details or anything else you'd rather keep private in them. "No mushrooms", "one child is vegetarian" and "mild spice" are all fine.
 - Recent dinners, ratings and requests, so it doesn't repeat itself.
 - The current Clubcard (or Nectar) deals and the products in your basket.
-- **Cupboard photos,** when you use that feature. Take photos of the cupboard only, with no people, letters or screens in shot.
+- **Cupboard and freezer photos,** when you use that feature. Take photos of the cupboard or freezer only, with no people, letters or screens in shot. For freezer ideas, the freezer list (just the food names) is sent too.
+- **For breakfast and lunch** (when switched on): who's eating each day, the breakfast and lunch budgets, and the styles you picked.
+- **Whether you cook with an oven, an air fryer or both.**
 - **Your allergy list, diet and spice level,** so the plans and recipes follow them.
 - **For step pictures:** each key step's description and the dinner's name.
 - **For dinner pictures:** each dinner's name and main ingredients go to whichever company makes the pictures (Settings → Dinner pictures). Nothing else is sent.
@@ -45,6 +47,8 @@ The allergy setting is a **helper, not a guarantee**:
 The **diet** setting works the same way: it guides the AI and checks product names, but it can't read ingredient lists or certify anything (halal, kosher or gluten free). Check labels as you normally would.
 
 The nutrition figures are estimates from the recipes, for everyday interest. They aren't medical or dietary advice.
+
+**Breakfast and lunch** follow the same allergy and diet rules as dinners, with the same limits: the bot checks product names and the AI's plan, not ingredient lists.
 
 **Carb counting** works the same way. The carbs and 10g carb portions are AI estimates from each recipe, and real portions, brands and cooking change them. Don't use them to work out insulin doses. Weigh, check labels, and follow your diabetes team's advice.
 

@@ -7,6 +7,8 @@ import {
   allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel, carbInfo,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
+import { priceStats } from "./pricewatch.mjs";
+import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
 
 export function buildReceipt() {
   const c = cfg();
@@ -28,6 +30,7 @@ export function buildReceipt() {
   const status = mode === "list" ? "list" : thisOrder ? thisOrder.status : "basket";
   const SHOP = SHOPS[shopId(preview.shop)];          // the shop this week was priced at (Tesco or Sainsbury's)
   const CARBS_ON = settings().carbs === true;          // carb counting (Settings)
+  const priceStore = (readJSON(DATA + "prices.json", { items: {} }) || {}).items || {};   // price history (pricewatch.mjs)
 
   const dateOf = d => (weekStart ? dateForDay(weekStart, d) : d);
   const subs = new Map(((thisOrder && thisOrder.substitutions) || []).map(s => [String(s.id), s]));
@@ -37,6 +40,7 @@ export function buildReceipt() {
     // Clubcard price only when this quantity actually gets the deal (multi-buys need enough of them)
     const unitCC = l.line_total < l.shelf_total - 0.004 ? l.line_total / l.qty : null;
     const sku = String(l.sku);
+    const ps = priceStats(priceStore[sku], weekStart, l.qty ? l.line_total / l.qty : null);   // against this product's own price history
     let st = l.fill_status === "not_added" ? "not_added" : "ok";
     if (subs.has(sku)) st = "substituted";
     if (unav.has(sku)) st = "unavailable";
@@ -50,10 +54,14 @@ export function buildReceipt() {
       image: l.image || pics[sku] || null,
       allergy: ALLERGY.length && allergyHits(l.title, ALLERGY).length ? allergyHits(l.title, ALLERGY) : undefined,
       offer: l.mixed_offer || undefined,
+      usual: ps ? ps.usual : undefined, price_basis: ps && (ps.cheaper_pct || ps.dearer_pct) ? ps.basis : undefined,
+      cheaper_pct: ps && ps.cheaper_pct ? ps.cheaper_pct : undefined, dearer_pct: ps && ps.dearer_pct ? ps.dearer_pct : undefined,
+      price_weeks: ps ? ps.weeks : 0,
     };
   };
   const items = [
     ...preview.dinnerLines.map(l => toItem(l, "meal")),
+    ...(preview.dayMealLines || []).map(l => ({ ...toItem(l, "daymeal"), for: l.for, cheaper_pick: l.cheaper_pick || undefined })),
     ...preview.staples.map(l => toItem(l, "staple")),
     ...preview.extraLines.map(l => toItem(l, "extra")),
     ...(preview.essentialLines || []).map(l => ({ ...toItem(l, l.carried ? "carried" : "essential"), essential_id: l.essential_id })),
@@ -97,6 +105,7 @@ export function buildReceipt() {
       nutrition: rec && rec.recipe && rec.recipe.nutrition ? rec.recipe.nutrition : null,
       lights: rec && rec.recipe && rec.recipe.nutrition ? trafficLights(rec.recipe.nutrition) : null,
       carbs: CARBS_ON && rec && rec.recipe && rec.recipe.nutrition ? carbInfo(rec.recipe.nutrition) : undefined,
+      air_fryer: rec && rec.recipe && rec.recipe.air_fryer && rec.recipe.air_fryer.suitable ? (rec.recipe.air_fryer.main ? "only" : "option") : null,
       contains: rec && rec.recipe && rec.recipe.allergens ? rec.recipe.allergens.map(k => ALLERGENS[k] ? ALLERGENS[k].name : k) : null,
       allergy_warning: rec && rec.recipe && ALLERGY.length ? (() => {
         const hit = new Set();
@@ -124,6 +133,16 @@ export function buildReceipt() {
     high: Object.fromEntries(["fat_g", "saturates_g", "sugars_g", "salt_g"].map(k => [k, withN.filter(m => m.lights && m.lights[k] === "high").length])),
   } : null;
   const counted = items.filter(i => i.status !== "not_added");
+  // breakfast and lunch (Settings): the week's plan, its budget and what it cost
+  const dmf = readJSON(DATA + "daymeals-latest.json");
+  const dmOn = dayMealsOn() && dmf && dmf.week_start === weekStart;
+  const dmMeal = m => { const date = dateOf(m.day); return { ...m, date, dow: m.day, day: DAY_NAMES[m.day], carbs: CARBS_ON && m.carbs_g ? carbInfo({ carbs_g: m.carbs_g }) : undefined }; };
+  const day_meals = dmOn ? {
+    on: true, budget: preview.budget && preview.budget.daymeals != null ? { breakfast: preview.budget.breakfast || 0, lunch: preview.budget.lunch || 0, total: preview.budget.daymeals } : dayMealBudget(),
+    costs: { breakfast: (preview.daymeal_costs || {}).breakfast || 0, lunch: (preview.daymeal_costs || {}).lunch || 0, total: preview.totals.daymeals || 0 },
+    styles: dmf.styles || null, breakfasts: (dmf.breakfasts || []).map(dmMeal), lunches: (dmf.lunches || []).map(dmMeal),
+    priced: !!preview.dayMealLines, cheaper_picks: preview.daymeal_cheaper_picks || 0,
+  } : { on: dayMealsOn(), pending: dayMealsOn() };
   const t = preview.totals;
   const previous_meals = prev && prev.week_start && prev.week_start !== weekStart ? prev.meals : (prev && prev.previous_meals) || [];
 
@@ -133,7 +152,7 @@ export function buildReceipt() {
     delivery: delDate ? { start: londonISO(delDate, del.start), end: londonISO(delDate, del.end) } : null,
     budget: preview.budget,
     totals: {
-      dinners: t.dinners, staples: t.staples, food: t.food, extras: t.extras, essentials: t.essentials || 0,
+      dinners: t.dinners, staples: t.staples, food: t.food, extras: t.extras, essentials: t.essentials || 0, daymeals: t.daymeals || 0,
       budgeted: t.budgeted != null ? t.budgeted : t.total, total: t.total,
       subtotal: t.shelf, clubcard_savings: t.savings, offer_savings: t.savings,
       item_count: counted.reduce((s, i) => s + i.qty, 0), line_count: counted.length,
@@ -142,7 +161,7 @@ export function buildReceipt() {
       waste_saved: t.waste_saved || 0,
     },
     app_version: VERSION,
-    meals, previous_meals, items, nutrition,
+    meals, previous_meals, items, nutrition, day_meals,
     allergies: ALLERGY.map(a => a.name),
     diets: dietList().map(d => d.name),
     spice: spiceLevel() != null ? SPICE[spiceLevel()].name : null,
@@ -165,7 +184,7 @@ export function buildReceipt() {
   if (weekStart && receipt.totals.total > 0) {
     const sp = readJSON(DATA + "spend.json", { weeks: {} });
     const charged = thisOrder && thisOrder.total != null ? thisOrder.total : null;
-    sp.weeks[weekStart] = { total: charged ?? receipt.totals.total, food: receipt.totals.food, extras: receipt.totals.extras, essentials: receipt.totals.essentials,
+    sp.weeks[weekStart] = { total: charged ?? receipt.totals.total, food: receipt.totals.food, extras: receipt.totals.extras, essentials: receipt.totals.essentials, daymeals: receipt.totals.daymeals || 0,
       savings: receipt.totals.clubcard_savings || 0, waste_saved: receipt.totals.waste_saved || 0, budget: (preview.budget && preview.budget.food != null) ? r2(preview.budget.food + (preview.budget.extras || 0)) : null, status,
       nutrition: nutrition && nutrition.adult_avg ? { ...nutrition.adult_avg, dinners: nutrition.adult_dinners } : (sp.weeks[weekStart] && sp.weeks[weekStart].nutrition) || null };
     const keys = Object.keys(sp.weeks).sort(); for (const k of keys.slice(0, -52)) delete sp.weeks[k];

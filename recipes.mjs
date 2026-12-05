@@ -4,16 +4,18 @@
 //        node recipes.mjs --day Tue       just that day (rewrites it)
 //        node recipes.mjs --date 2026-12-08
 //        node recipes.mjs --force         rewrite the whole week
+//        node recipes.mjs --appliance     rewrite today's and later dinners written for a different oven / air fryer setting
 // Writes data/recipes.json. Uses the AI chosen in Settings (ai.mjs).
 import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition, shop as shopNow,
-  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, dietLimitProblems, SPICE, spiceLevel } from "./lib.mjs";
+  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, dietLimitProblems, SPICE, spiceLevel, appliance } from "./lib.mjs";
 const SHOPN = shopNow().name;                 // "Tesco" or "Sainsbury's"
 import { chatJSON, aiReady } from "./ai.mjs";
 
 const c = cfg();
 const argv = process.argv.slice(2);
 const argAfter = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
-const ONE_DAY = argAfter("--day"), ONE_DATE = argAfter("--date"), FORCE = argv.includes("--force");
+const ONE_DAY = argAfter("--day"), ONE_DATE = argAfter("--date"), FORCE = argv.includes("--force"), REDO_APPLIANCE = argv.includes("--appliance");
+const KIT = appliance();                       // "oven", "airfryer" (no oven) or "both" (Settings → Cooking)
 const aiProblem = aiReady();
 if (aiProblem) { console.error(aiProblem); process.exit(1); }
 
@@ -34,7 +36,7 @@ const schema = {
   strict: true,
   schema: {
     type: "object", additionalProperties: false,
-    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones", "nutrition", "allergens", "label_checks", "key_steps"],
+    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones", "nutrition", "allergens", "label_checks", "key_steps", "air_fryer"],
     properties: {
       serves: { type: "string" },
       prep_minutes: { type: "integer" },
@@ -70,6 +72,16 @@ const schema = {
         type: "array",
         items: { type: "object", additionalProperties: false, required: ["step", "shows"], properties: { step: { type: "integer" }, shows: { type: "string" } } },
       },
+      air_fryer: {
+        type: "object", additionalProperties: false, required: ["suitable", "temp_c", "minutes", "steps"],
+        properties: {
+          suitable: { type: "boolean" }, temp_c: { type: "integer" }, minutes: { type: "integer" },
+          steps: {
+            type: "array",
+            items: { type: "object", additionalProperties: false, required: ["text", "minutes", "timer"], properties: { text: { type: "string" }, minutes: { type: "integer" }, timer: { type: "string" } } },
+          },
+        },
+      },
     },
   },
 };
@@ -102,6 +114,9 @@ function prompt(meal, day, date) {
     `- "serves": e.g. "2 adults and 1 child".`,
     `- "prep_minutes" and "cook_minutes" as whole numbers.`,
     `- "oven_c", "fan_c", "gas_mark": the oven temperature if the oven or grill is used, otherwise 0 for all three.`,
+    KIT === "airfryer" ? `- KITCHEN: this family has NO OVEN, only a hob, a microwave and an AIR FRYER. Write "steps" using the air fryer and hob only: say the air fryer temperature and time, how much fits in one go (cook in batches if needed, keeping the first batch warm), and to shake or turn halfway. Set "oven_c", "fan_c" and "gas_mark" to 0. Set "air_fryer" to {"suitable": true, "temp_c": the air fryer temperature (°C), "minutes": the air fryer cooking time, "steps": []}.`
+      : KIT === "both" ? `- KITCHEN: this family has an oven AND an air fryer. Write "steps" for the oven as normal. In "air_fryer": if the air fryer would do part of this dish well (chips, wedges, chicken, fish, sausages, roast veg, meatballs...), give the complete method again using the air fryer instead of the oven: "suitable": true, "temp_c" (air fryer °C), "minutes" (air fryer cooking time) and "steps" (the full step list, same format as "steps", with batches and shaking halfway where needed). If the air fryer doesn't help (a soup, stew, curry or pasta made on the hob), "suitable": false, "temp_c": 0, "minutes": 0 and empty "steps".`
+      : `- "air_fryer": {"suitable": false, "temp_c": 0, "minutes": 0, "steps": []}.`,
     `- "equipment": the pans, trays and tools needed (short names).`,
     `- "ingredients": every ingredient with a UK "amount" (g, ml, tsp, tbsp, or a count like "2 fillets" or "half the bag") and "item"; "source" is shop, cupboard or basics.`,
     `- "steps": 5 to 12 clear steps in order, 1 to 3 sentences each, written for a busy home cook. Say the heat (low, medium, high), timings and what it should look like ("until golden", "no pink in the middle"). Run things side by side where sensible so everything is ready together (say when to start the sides). For any step with a wait (boiling, simmering, oven, resting) set "minutes" to that wait and "timer" to a 1 to 3 word label like "Pasta" or "Chicken in oven"; otherwise minutes 0 and timer "".`,
@@ -145,6 +160,7 @@ function check(rec, attempt = 1) {
 }
 const tidy = rec => ({
   ...rec,
+  ...(KIT === "airfryer" ? { oven_c: 0, fan_c: 0, gas_mark: 0 } : {}),            // no oven in this kitchen
   prep_minutes: Math.max(0, rec.prep_minutes | 0), cook_minutes: Math.max(0, rec.cook_minutes | 0),
   steps: rec.steps.map(s => ({ text: String(s.text).trim(), minutes: Math.max(0, Math.min(240, s.minutes | 0)), timer: s.minutes > 0 ? String(s.timer || "Timer").slice(0, 30) : "" })),
   tips: (rec.tips || []).slice(0, 3), equipment: (rec.equipment || []).slice(0, 10),
@@ -152,6 +168,15 @@ const tidy = rec => ({
   label_checks: (rec.label_checks || []).map(x => String(x).slice(0, 60)).slice(0, 4),
   key_steps: [...new Map((rec.key_steps || []).filter(k => Number.isInteger(k.step) && k.step >= 1 && k.step <= rec.steps.length)
     .map(k => [k.step, { step: k.step, shows: String(k.shows || "").trim().slice(0, 140) }])).values()].sort((a, b) => a.step - b.step).slice(0, 4),
+  // the air fryer method: the main steps already are it with no oven; with both, a second full method (or none)
+  air_fryer: (() => {
+    const a = rec.air_fryer || {};
+    const steps = (a.steps || []).map(s => ({ text: String(s.text).trim(), minutes: Math.max(0, Math.min(240, s.minutes | 0)), timer: s.minutes > 0 ? String(s.timer || "Timer").slice(0, 30) : "" })).filter(s => s.text);
+    if (KIT === "airfryer") return { suitable: true, main: true, temp_c: Math.max(0, Math.min(230, a.temp_c | 0)), minutes: Math.max(0, a.minutes | 0), steps: [] };
+    if (KIT === "both" && a.suitable && steps.length >= 3) return { suitable: true, main: false, temp_c: Math.max(0, Math.min(230, a.temp_c | 0)), minutes: Math.max(0, a.minutes | 0), steps };
+    return { suitable: false, main: false, temp_c: 0, minutes: 0, steps: [] };
+  })(),
+  appliance: KIT,
 });
 
 // which dinners need a recipe
@@ -163,7 +188,9 @@ for (const [i, meal] of plan.meals.entries()) {
   if (ONE_DAY && day !== ONE_DAY) continue;
   if (ONE_DATE && date !== ONE_DATE) continue;
   const have = store.recipes[date];
-  if (!FORCE && !ONE_DAY && !ONE_DATE && have && have.name === meal.name) continue;
+  if (REDO_APPLIANCE) {                              // Settings → Cooking changed: rewrite tonight's and later ones written for the other kitchen
+    if (date < londonToday() || !have || have.name !== meal.name || ((have.recipe && have.recipe.appliance) || "oven") === KIT) continue;
+  } else if (!FORCE && !ONE_DAY && !ONE_DATE && have && have.name === meal.name) continue;
   todo.push({ meal, day, date });
 }
 if (!todo.length) { console.log(JSON.stringify({ ok: true, written: 0, note: "every dinner already has a recipe" })); process.exit(0); }

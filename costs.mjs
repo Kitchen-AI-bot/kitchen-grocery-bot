@@ -12,7 +12,7 @@ const AISLES = [
   ["Bread and bakery", /\b(bread|wraps|tortillas?|buns|rolls|naan|pittas?|baguettes?|bagels?|garlic bread|pastry)\b/i],
   ["Fruit and veg", /\b(onions?|peppers?|carrots?|potato(es)?|tomato(es)?|lettuce|cucumber|garlic|mushrooms?|broccoli|sweetcorn|spinach|veg|vegetables?|salad|lemons?|limes?|avocados?|courgettes?|cabbage|leeks?|herbs|coriander|parsley|ginger|chillies|chilli|celery|cauliflower|beansprouts|spring onions?)\b/i],
 ];
-const aisle = l => l.essential ? (l.carried ? "Carried over" : "Household") : l.staple ? "Staples" : l.extra ? "Snacks and drinks"
+const aisle = l => l.essential ? (l.carried ? "Carried over" : "Household") : l.staple ? "Staples" : l.extra ? "Snacks and drinks" : l.daymeal ? "Breakfast and lunch"
   : (AISLES.find(([, re]) => re.test(`${l.term || ""} ${l.title || ""}`)) || ["Other"])[0];
 
 export function buildCosts() {
@@ -20,7 +20,7 @@ export function buildCosts() {
   const plan = readJSON(DATA + "plan-latest.json");
   if (!pv || !plan) return null;
   const c = cfg(), hc = planConfig(c, plan), SHOP = SHOPS[shopId(pv.shop)];
-  const all = [...(pv.dinnerLines || []), ...(pv.staples || []), ...(pv.extraLines || []), ...(pv.essentialLines || [])]
+  const all = [...(pv.dinnerLines || []), ...(pv.dayMealLines || []), ...(pv.staples || []), ...(pv.extraLines || []), ...(pv.essentialLines || [])]
     .filter(l => l.fill_status !== "not_added");
   const t = pv.totals || {};
 
@@ -29,7 +29,7 @@ export function buildCosts() {
     const saved = r2((l.shelf_total ?? l.line_total) - l.line_total);
     return { name: l.title, short: l.short || shortName(l.title), qty: l.qty, price: l.price, line_total: l.line_total, shelf_total: l.shelf_total ?? l.line_total,
       saved: saved > 0.004 ? saved : 0, offer: saved > 0.004 ? (l.mixed_offer || l.clubcard || null) : null, aisle: aisle(l), own: isOwnBrand(l.title, l.brand),
-      for: l.staple ? "staple" : l.extra ? "snacks" : l.essential ? "household" : (l.days || []).join(", ") };
+      for: l.staple ? "staple" : l.extra ? "snacks" : l.essential ? "household" : l.daymeal ? l.for : (l.days || []).join(", ") };
   }).sort((a, b) => b.line_total - a.line_total);
   const byAisle = {};
   for (const i of items) { const a = byAisle[i.aisle] || (byAisle[i.aisle] = { name: i.aisle, total: 0, items: 0, saved: 0 }); a.total = r2(a.total + i.line_total); a.items += i.qty; a.saved = r2(a.saved + i.saved); }
@@ -85,6 +85,7 @@ export function buildCosts() {
   return {
     week_start: pv.week_start, shop: { id: SHOP.id, name: SHOP.name, card: SHOP.card }, brands: settings().brands || "mixed",
     totals: { total: t.total, shelf: t.shelf, offers_saved: t.savings || 0, waste_saved: t.waste_saved || 0, food: t.food, extras: t.extras, essentials: t.essentials || 0,
+      daymeals: t.daymeals || 0, budget_daymeals: pv.budget && pv.budget.daymeals || 0, breakfast: pv.daymeal_costs ? pv.daymeal_costs.breakfast : 0, lunch: pv.daymeal_costs ? pv.daymeal_costs.lunch : 0,
       budget_food: pv.budget && pv.budget.food, budget_extras: pv.budget && pv.budget.extras, own_brand_share: items.length ? Math.round((items.filter(i => i.own).length / items.length) * 100) : 0 },
     dinners, aisles: Object.values(byAisle).sort((a, b) => b.total - a.total), items,
     tips: tips.slice(0, 12), saver_total: saverTotal,

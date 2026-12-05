@@ -75,6 +75,8 @@ async function setState(id, state, attributes, force) {
   await core("POST", `/states/${id}`, body);
   lastSent.set(id, sig);
 }
+// breakfast or lunch today (Settings), for sensor.tea_tonight
+const dmToday = (r, date, k) => { const x = r && r.day_meals && r.day_meals.on ? (r.day_meals[k] || []).find(y => y.date === date) : null; return x ? x.name : null; };
 export async function haPublish({ costs = null, job = null, version = "", signin = null } = {}) {
   if (!HA || process.env.PUBLISH_SENSORS === "0") return;
   const force = Date.now() - lastFull > 15 * 60e3;          // Home Assistant forgets these on a restart: send them again now and then
@@ -105,7 +107,8 @@ export async function haPublish({ costs = null, job = null, version = "", signin
       entity_picture: m && m.picture ? m.picture : null, picture_url: m && m.picture ? m.picture : "", ingredients: m ? m.ingredients || [] : [], people: m ? m.people || "" : "",
       cook_minutes: m ? m.cook_minutes || 0 : 0, steps: m ? m.steps || [] : [], kcal: m && m.nutrition ? m.nutrition.kcal : 0, nutrition: m && m.nutrition ? m.nutrition : {},
       lights: m && m.lights ? m.lights : {}, contains: m && m.contains ? m.contains : [], allergy_warning: m && m.allergy_warning ? m.allergy_warning : [],
-      carbs: st.carbs && m && m.carbs ? m.carbs : null }, force);
+      carbs: st.carbs && m && m.carbs ? m.carbs : null,
+      breakfast: dmToday(r, today, "breakfasts"), lunch: dmToday(r, today, "lunches"), air_fryer: m && m.air_fryer ? m.air_fryer : null }, force);
   }
   if (costs && costs.totals) {
     await setState("sensor.grocery_costs", costs.totals.total, { friendly_name: "Grocery costs", icon: "mdi:cash-multiple", unit_of_measurement: "GBP", device_class: "monetary",

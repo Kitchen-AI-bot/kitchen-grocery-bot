@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, nextWeekStart, r2,
   basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings, shop,
-  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, SPICE, spiceLevel,
+  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, SPICE, spiceLevel, appliance,
 } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 
@@ -112,6 +112,13 @@ function spiceText() {
   const kids = cookDays.some(d => { const h = headcount(c, d); return h.kids || h.toddlers; });
   return `SPICE: the adults like their food ${SPICE[SPICE_L].rule}.${kids && SPICE_L >= 2 ? " Choose dishes where a mild portion can easily be kept back for the children (the heat goes in at the end, or chilli and hot sauce served on the side)." : ""}`;
 }
+// Settings → Cooking: an oven, an air fryer instead of an oven, or both
+function kitchenText() {
+  const k = appliance();
+  if (k === "airfryer") return `KITCHEN: there is NO OVEN, only a hob, a microwave and an air fryer. Every dinner must cook on the hob or in a family-size air fryer (no lasagne, big bakes, whole roasts or traybakes that need an oven; a chicken thigh "roast dinner" with air fryer potatoes is fine).`;
+  if (k === "both") return `KITCHEN: there is an oven and an air fryer. Dishes where the air fryer does the work (chips, wedges, chicken, fish, sausages, roast veg) are welcome on busy nights.`;
+  return "";
+}
 function rules() {
   return [
     `WHO IS EATING (portions change day to day - buy for that day's people only, never for the whole household every night):`,
@@ -126,6 +133,7 @@ function rules() {
     ALLERGY.length ? `ALLERGIES IN THE HOUSE - STRICT, SAFETY CRITICAL: someone in this house is allergic to ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}. No dinner may contain any of these, not even as a minor ingredient, sauce, seasoning, stock or topping. Choose dishes that are naturally free of them, or use a clearly labelled free-from version and say so in the search_term (e.g. "gluten free pasta", "dairy free cheese"). Avoid foods that commonly hide them (for gluten: sausages, burgers, breaded or battered foods, stock cubes, soy sauce; for milk: butter, cheese, cream sauces; for fish: Worcestershire sauce).` : "",
     dietPrompt(DIET),
     spiceText(),
+    kitchenText(),
     `Do not use: ${c.dislikes.length ? c.dislikes.join(", ") : "(no restrictions)"}. Dietary notes: ${c.dietary_notes || "none"}.`,
     `Family notes: ${c.family_notes}`,
     `RULES: (1) If a meal includes fish fingers (a kid meal), add an adult supplement as a separate ingredient in the same meal, e.g. breaded haddock fillets or scampi, plus chips and peas. (2) Burgers: buy at least one burger and one bun per person eating that day; ${S.name} buns come in 4 packs. (3) Chicken kievs, nuggets and dippers: everyone eating that day needs at least one piece, so state the pack size in the search_term (e.g. 'chicken kievs 2 pack') and choose the quantity so there are enough pieces. (4) Peas: always use 'garden peas 1kg', never 'frozen peas'. (5) Potatoes: only one potato side per meal, never combine mash with chips or other potatoes; one mashed potato pack is enough.`,

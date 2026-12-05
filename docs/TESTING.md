@@ -46,6 +46,14 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 1.3: please try
+
+- [ ] **Looks:** which look do you keep (Settings → Appearance)? Does anything look wrong or hard to read on your screen, in light or dark?
+- [ ] **Breakfast and lunch:** switch them on, then tap **Update this week**. Do the ideas suit your family? Did the shopping fit the budgets? Did anything get bought twice?
+- [ ] **Freezer ideas:** photograph the freezer (Cupboard → Freezer). Did it read the packs? Were the ideas any good, and did **Add to next week** put the dinner on next week's plan?
+- [ ] **Price history:** after two Sunday shops, do the "cheaper than usual" marks look right? Tap a product to see the chart.
+- [ ] **Air fryer:** set Settings → Cooking → Cook with. Are the air fryer temperatures and times right for your air fryer?
+
 ## Home Assistant app testers
 
 If you try the app version ([its guide](../kitchen_grocery_bot/DOCS.md)), please check:

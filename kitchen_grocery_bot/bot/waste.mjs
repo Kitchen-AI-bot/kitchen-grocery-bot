@@ -55,7 +55,7 @@ export function wasteCheck({ lines, staples, essentialLines, weekStart, cupItems
   const kept = new Set((keep || []).map(s => String(s).toLowerCase()));
   const isKept = l => kept.has(String(l.term || "").toLowerCase());
   const sku = l => String(l.sku);
-  const where = l => (l.extra ? "snacks & drinks" : "dinners");
+  const where = l => (l.extra ? "snacks & drinks" : l.daymeal ? "breakfast & lunch" : "dinners");
   const drop = (l, why, how = "removed", saved = null) => {
     const i = lines.indexOf(l);
     if (i < 0) return;
@@ -75,7 +75,7 @@ export function wasteCheck({ lines, staples, essentialLines, weekStart, cupItems
   for (const l of lines.filter(x => x.extra)) { if (seen.has(sku(l)) && !isKept(l)) drop(l, "the same product twice"); else seen.add(sku(l)); }
   // 3. one pack covers two dinners: keep one line with the bigger quantity instead of adding them up
   const bySku = new Map();
-  for (const l of lines.filter(x => !x.extra)) { if (!bySku.has(sku(l))) bySku.set(sku(l), []); bySku.get(sku(l)).push(l); }
+  for (const l of lines.filter(x => !x.extra && !x.daymeal)) { if (!bySku.has(sku(l))) bySku.set(sku(l), []); bySku.get(sku(l)).push(l); }
   for (const group of bySku.values()) {
     if (group.length < 2 || !SHARE.test(group.map(g => `${g.term} ${g.title}`).join(" "))) continue;
     const [first, ...rest] = group;

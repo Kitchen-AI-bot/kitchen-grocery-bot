@@ -889,6 +889,249 @@
   .signin-state .btns { display: flex; gap: .4rem; flex-wrap: wrap; }
   .skip-week .set-row { padding: .5rem .2rem .8rem; }
   .skip-week .btn.armed { background: var(--red); color: #fff; border-color: transparent; }
+  /* ---------- 1.3.0: looks (Settings > Appearance), breakfast and lunch, freezer ideas, price history ---------- */
+  @font-face { font-family: "Lora"; src: url("fonts/lora.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("fonts/poppins-regular.ttf") format("truetype"); font-weight: 300 400; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("fonts/poppins-medium.ttf") format("truetype"); font-weight: 500 600; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("fonts/poppins-bold.ttf") format("truetype"); font-weight: 700 900; font-display: swap; }
+  .hero.has-photo { background-image: linear-gradient(135deg, rgba(8,35,28,.9) 0%, rgba(8,35,28,.62) 55%, rgba(8,35,28,.25) 100%), var(--hero-pic); }
+  html[data-look] .hero.has-photo { background-image: var(--hero-pic); }
+  [data-theme=dark] .hero-meta span.tl.low { color: #1d6b35; } [data-theme=dark] .hero-meta span.tl.medium { color: #8a5a00; } [data-theme=dark] .hero-meta span.tl.high { color: #a12a1c; }
+  /* look: photo */
+  html[data-look=photo] { --bg: #f4ede3; --card: rgba(255,252,247,.74); --card-2: rgba(255,252,247,.6); --ink: #2a1f17; --ink-2: #6b5a4c; --ink-3: #9c8a7a; --line: rgba(80,50,30,.12); --hair: rgba(80,50,30,.08);
+    --accent: #b5482a; --accent-2: #d0643f; --accent-soft: rgba(181,72,42,.12); --on-accent: #fff; --chip: rgba(255,255,255,.62); --soft: rgba(120,80,50,.07); --seg: rgba(120,80,50,.08); --tag: rgba(120,80,50,.08);
+    --hero-1: #3a1f12; --hero-2: #7a3a20; --hero-3: #b5482a; --radius: 26px; --r-sm: 15px;
+    --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 30px rgba(70,40,20,.12); --shadow-lift: 0 18px 44px rgba(70,40,20,.18); }
+  html[data-look=photo] body { font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); }
+  html[data-look=photo] body::before { content: ""; position: fixed; inset: -10%; z-index: -1; background: var(--tonight-pic, none) center/cover; filter: blur(70px) saturate(1.5); opacity: .55; transform: scale(1.1); }
+  html[data-look=photo] body::after { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 0% 0%, rgba(244,237,227,.2), rgba(244,237,227,.75) 70%); }
+  html[data-look=photo] .card { -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(255,255,255,.65); }
+  html[data-look=photo] .top h1, html[data-look=photo] .hero h2, html[data-look=photo] .total .big, html[data-look=photo] .weeklist .m span { font-family: "Lora", Georgia, "Times New Roman", serif; }
+  html[data-look=photo] .top h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.01em; }
+  html[data-look=photo] .total .big { font-weight: 650; letter-spacing: -.01em; }
+  html[data-look=photo] .brand { background: linear-gradient(140deg, #7a3a20, #d0643f); box-shadow: 0 6px 18px rgba(181,72,42,.35); border-radius: 16px; }
+  html[data-look=photo] .hero { min-height: 11rem; align-items: flex-end; padding: 1.3rem 1.4rem; }
+  html[data-look=photo] .hero.has-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(25,12,5,.88) 0%, rgba(25,12,5,.35) 50%, rgba(25,12,5,0) 80%); }
+  html[data-look=photo] .hero > * { position: relative; z-index: 1; }
+  html[data-look=photo] .hero h2 { font-size: 2.35rem; font-weight: 650; line-height: 1.05; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  html[data-look=photo] .hero .eyebrow { color: #ffd9b8; letter-spacing: .14em; }
+  html[data-look=photo] .hero-icon { width: 4.4rem; height: 4.4rem; border-radius: 20px; box-shadow: 0 10px 28px rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.8); }
+  html[data-look=photo] .hero-meta > span:not(.hero-lights):not(.tl) { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.22); }
+  html[data-look=photo] .hero-art { display: none; }
+  html[data-look=photo] .weeklist button { min-height: 3.4rem; grid-template-columns: 3rem 2.9rem minmax(0,1fr) auto; }
+  html[data-look=photo] .wk-icon { width: 3rem; height: 3rem; border-radius: 14px; box-shadow: 0 4px 12px rgba(70,40,20,.18); }
+  html[data-look=photo] .weeklist .m span { font-size: 1.05rem; font-weight: 600; }
+  html[data-look=photo] .weeklist button.today { background: linear-gradient(90deg, rgba(181,72,42,.16), rgba(181,72,42,.03)); box-shadow: inset 3px 0 0 var(--accent); }
+  html[data-look=photo] .tabs { background: rgba(120,80,50,.08); border: 1px solid rgba(255,255,255,.5); }
+  html[data-look=photo] .tabs [role=tab][aria-selected=true] { background: #fff; color: var(--accent); box-shadow: 0 4px 14px rgba(70,40,20,.14); }
+  html[data-look=photo] .group h3 { background: transparent; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  html[data-look=photo] .btn.solid { background: linear-gradient(135deg, #b5482a, #d9714a); box-shadow: 0 8px 20px rgba(181,72,42,.32); }
+  html[data-look=photo] .thumb { box-shadow: 0 3px 10px rgba(70,40,20,.10); }
+  html[data-look=photo] .bnav { background: rgba(255,252,247,.72); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border: 1px solid rgba(255,255,255,.7); }
+  @media (max-width: 760px) { html[data-look=photo] .hero { min-height: 14rem; } html[data-look=photo] .hero h2 { font-size: 2rem; } }
+  
+  html[data-look=photo] .hero.has-photo .hero-icon { display: none; }
+  html[data-look=photo] .hero-meta span.hero-lights { background: none; border: 0; }
+  html[data-look=photo] .hero-meta span.tl.low { background: #dff3e4; color: #1d6b35; } html[data-look=photo] .hero-meta span.tl.medium { background: #fdf0d2; color: #8a5a00; } html[data-look=photo] .hero-meta span.tl.high { background: #fbe0dc; color: #a12a1c; }
+  /* look: midnight */
+  html[data-look=midnight] { --bg: #08090b; --card: #111418; --card-2: #151a1f; --ink: #f3f1ea; --ink-2: #a7abaf; --ink-3: #6b7177; --line: rgba(255,255,255,.08); --hair: rgba(255,255,255,.06);
+    --accent: #34d3a0; --accent-2: #19b3d1; --accent-soft: rgba(52,211,160,.12); --on-accent: #03140f; --gold: #e9bd62;
+    --amber: #f1b54e; --amber-soft: rgba(241,181,78,.13); --red: #ff7a6e; --red-soft: rgba(255,122,110,.13);
+    --chip: rgba(255,255,255,.05); --soft: rgba(255,255,255,.06); --tag: rgba(255,255,255,.07); --track: rgba(255,255,255,.08); --seg: rgba(255,255,255,.04); --timer: #1b2026;
+    --hero-1: #04140f; --hero-2: #0b3a2d; --hero-3: #126a52; --radius: 22px;
+    --shadow: 0 0 0 1px rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.05) inset, 0 20px 50px rgba(0,0,0,.55); --shadow-lift: 0 0 0 1px rgba(255,255,255,.1), 0 26px 60px rgba(0,0,0,.65); color-scheme: dark; }
+  html[data-look=midnight] body { background: radial-gradient(60% 50% at 10% 0%, rgba(52,211,160,.10), transparent 70%), radial-gradient(50% 45% at 100% 100%, rgba(233,189,98,.08), transparent 70%), var(--bg); font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html[data-look=midnight] .card { background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012)), var(--card); }
+  html[data-look=midnight] .top h1, html[data-look=midnight] .hero h2, html[data-look=midnight] .total .big { font-family: "Poppins", -apple-system, sans-serif; }
+  html[data-look=midnight] .top h1 { font-weight: 700; letter-spacing: -.03em; }
+  html[data-look=midnight] .total .big { font-weight: 400; font-size: 2.6rem; letter-spacing: -.04em; background: linear-gradient(180deg, #fff3d6, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html[data-look=midnight] .brand { background: linear-gradient(140deg, #0b3a2d, #34d3a0); box-shadow: 0 0 0 1px rgba(52,211,160,.4), 0 0 24px rgba(52,211,160,.35); }
+  html[data-look=midnight] .pill.basket, html[data-look=midnight] .pill.list { background: rgba(233,189,98,.12); color: var(--gold); box-shadow: 0 0 0 1px rgba(233,189,98,.3); }
+  html[data-look=midnight] .tonight { box-shadow: 0 0 0 1px rgba(233,189,98,.28), 0 0 40px rgba(233,189,98,.08), 0 26px 60px rgba(0,0,0,.6); }
+  html[data-look=midnight] .hero { min-height: 11rem; align-items: flex-end; }
+  html[data-look=midnight] .hero.has-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,9,11,.95) 0%, rgba(8,9,11,.4) 55%, rgba(8,9,11,.05) 100%); }
+  html[data-look=midnight] .hero > * { position: relative; z-index: 1; }
+  html[data-look=midnight] .hero .eyebrow { color: var(--gold); letter-spacing: .18em; }
+  html[data-look=midnight] .hero h2 { font-size: 2.2rem; font-weight: 750; letter-spacing: -.03em; }
+  html[data-look=midnight] .hero-icon { box-shadow: 0 0 0 1px rgba(233,189,98,.5), 0 10px 30px rgba(0,0,0,.6); }
+  html[data-look=midnight] .hero-meta > span:not(.hero-lights):not(.tl) { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  html[data-look=midnight] .hero-art { display: none; }
+  html[data-look=midnight] .weeklist button.today { background: linear-gradient(90deg, rgba(52,211,160,.16), rgba(52,211,160,0)); box-shadow: inset 3px 0 0 var(--accent), 0 0 24px rgba(52,211,160,.06); }
+  html[data-look=midnight] .wk-icon { box-shadow: 0 0 0 1px rgba(255,255,255,.1); }
+  html[data-look=midnight] .weeklist .badge { color: var(--gold); background: rgba(233,189,98,.12); }
+  html[data-look=midnight] .tabs { background: rgba(255,255,255,.035); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  html[data-look=midnight] .tabs [role=tab][aria-selected=true] { background: rgba(255,255,255,.08); color: #fff; box-shadow: inset 0 -2px 0 var(--gold), 0 0 0 1px rgba(255,255,255,.08); }
+  html[data-look=midnight] .count { background: var(--gold); color: #1b1300; }
+  html[data-look=midnight] .group h3 { background: #12161a; }
+  html[data-look=midnight] .row .line { color: #fff; }
+  html[data-look=midnight] .thumb { background: #f4f2ec; }
+  html[data-look=midnight] .btn.solid { background: linear-gradient(135deg, #34d3a0, #19b3d1); color: #02120d; box-shadow: 0 0 24px rgba(52,211,160,.35); }
+  html[data-look=midnight] .btn { background: rgba(52,211,160,.1); }
+  html[data-look=midnight] .bnav { background: rgba(17,20,24,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 20px 50px rgba(0,0,0,.6); }
+  html[data-look=midnight] .bnav button[aria-current=true] { color: var(--gold); }
+  html[data-look=midnight] .bnav button[aria-current=true] .ic { background: rgba(233,189,98,.14); }
+  @media (max-width: 760px) { html[data-look=midnight] .hero { min-height: 14rem; } }
+  
+  html[data-look=midnight] .hero.has-photo .hero-icon { display: none; }
+  html[data-look=midnight] .hero-meta span.hero-lights { background: none; border: 0; }
+  html[data-look=midnight] .hero-meta span.tl.low { background: #dff3e4; color: #1d6b35; } html[data-look=midnight] .hero-meta span.tl.medium { background: #fdf0d2; color: #8a5a00; } html[data-look=midnight] .hero-meta span.tl.high { background: #fbe0dc; color: #a12a1c; }
+  /* look: sunny */
+  html[data-look=sunny] { --bg: #fff6ec; --card: #ffffff; --card-2: #fffaf4; --ink: #1f1a3a; --ink-2: #5d5878; --ink-3: #9a95b3; --line: #f1e6da; --hair: rgba(31,26,58,.07);
+    --accent: #ff5a3c; --accent-2: #ff8a3d; --accent-soft: #ffe7e0; --on-accent: #fff; --amber: #b86b00; --amber-soft: #fff1c9;
+    --chip: #fff7ef; --soft: #fff1e4; --tag: #fff1e4; --seg: #ffeede; --hero-1: #ff5a3c; --hero-2: #ff7a59; --hero-3: #ffb347; --radius: 30px; --r-sm: 18px;
+    --shadow: 0 2px 0 #f1e3d3, 0 12px 28px rgba(255,120,60,.10); --shadow-lift: 0 4px 0 #f1e3d3, 0 18px 36px rgba(255,120,60,.16); }
+  html[data-look=sunny] body { font-family: "Poppins", ui-rounded, "Nunito", -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(40% 40% at 0% 0%, #ffe1d1 0%, transparent 70%), radial-gradient(45% 45% at 100% 10%, #d8f6ec 0%, transparent 70%), radial-gradient(50% 50% at 60% 110%, #fff0b8 0%, transparent 70%), var(--bg); }
+  html[data-look=sunny] .card { border: 2px solid #f6ebdf; }
+  html[data-look=sunny] .top h1 { font-weight: 700; letter-spacing: -.02em; }
+  html[data-look=sunny] .total .big { font-weight: 700; color: var(--accent); }
+  html[data-look=sunny] .brand { background: linear-gradient(140deg, #ff5a3c, #ffb347); border-radius: 18px; box-shadow: 0 4px 0 #e0431f; transform: rotate(-6deg); }
+  html[data-look=sunny] .pill.basket, html[data-look=sunny] .pill.list { background: #fff1c9; color: #8a5200; box-shadow: 0 2px 0 #f2d98a; }
+  html[data-look=sunny] .hero { min-height: 11rem; align-items: flex-end; border-radius: 26px 26px 0 0; }
+  html[data-look=sunny] .hero.has-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(20deg, rgba(255,72,40,.92) 0%, rgba(255,110,70,.55) 40%, rgba(255,180,70,0) 75%); }
+  html[data-look=sunny] .hero > * { position: relative; z-index: 1; }
+  html[data-look=sunny] .hero h2 { font-size: 2.15rem; font-weight: 700; letter-spacing: -.02em; }
+  html[data-look=sunny] .hero .eyebrow { color: #fff; background: rgba(255,255,255,.22); display: inline-block; padding: .15rem .6rem; border-radius: 999px; }
+  html[data-look=sunny] .hero-icon { border-radius: 22px; transform: rotate(-4deg); box-shadow: 0 6px 0 rgba(0,0,0,.12); }
+  html[data-look=sunny] .hero-meta > span:not(.hero-lights):not(.tl) { background: #fff; color: #e0431f; font-weight: 700; }
+  html[data-look=sunny] .hero-art { display: none; }
+  html[data-look=sunny] .ing { background: #fff7ef; box-shadow: inset 0 0 0 2px #f6ebdf; }
+  html[data-look=sunny] .btn { border-radius: 16px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.06); }
+  html[data-look=sunny] .btn.solid { background: #ff5a3c; box-shadow: 0 4px 0 #d63d1f; }
+  html[data-look=sunny] .weeklist { gap: .3rem; }
+  html[data-look=sunny] .weeklist button { border-radius: 18px; min-height: 3.2rem; }
+  html[data-look=sunny] .weeklist li:nth-child(7n+1) { --dc: #ff5a3c; } html[data-look=sunny] .weeklist li:nth-child(7n+2) { --dc: #ff9f1c; }
+  html[data-look=sunny] .weeklist li:nth-child(7n+3) { --dc: #f7c548; } html[data-look=sunny] .weeklist li:nth-child(7n+4) { --dc: #2ec4b6; }
+  html[data-look=sunny] .weeklist li:nth-child(7n+5) { --dc: #3a86ff; } html[data-look=sunny] .weeklist li:nth-child(7n+6) { --dc: #8b5cf6; } html[data-look=sunny] .weeklist li:nth-child(7n+7) { --dc: #ff4f8b; }
+  html[data-look=sunny] .weeklist .d b { color: var(--dc); font-weight: 800; }
+  html[data-look=sunny] .wk-icon { border-radius: 14px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--dc) 35%, transparent); }
+  html[data-look=sunny] .weeklist button.today { background: color-mix(in srgb, var(--dc) 14%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dc) 55%, transparent); }
+  html[data-look=sunny] .weeklist .badge { background: #e3f9f2; color: #0f8f78; }
+  html[data-look=sunny] .tabs { background: #fff1e4; border-radius: 20px; }
+  html[data-look=sunny] .tabs [role=tab] { border-radius: 15px; font-weight: 700; }
+  html[data-look=sunny] .tabs [role=tab][aria-selected=true] { background: #ff5a3c; color: #fff; box-shadow: 0 3px 0 #d63d1f; }
+  html[data-look=sunny] .count { background: #2ec4b6; }
+  html[data-look=sunny] .thumb { border-radius: 16px; }
+  html[data-look=sunny] .bnav { border-radius: 26px; border: 2px solid #f6ebdf; box-shadow: 0 4px 0 #f1e3d3, 0 16px 34px rgba(255,120,60,.16); }
+  html[data-look=sunny] .bnav button[aria-current=true] .ic { background: #ff5a3c; color: #fff; }
+  
+  html[data-look=sunny] .hero.has-photo .hero-icon { display: none; }
+  html[data-look=sunny] .hero-meta span.hero-lights { background: none; border: 0; }
+  html[data-look=sunny] .hero-meta span.tl.low { background: #dff3e4; color: #1d6b35; } html[data-look=sunny] .hero-meta span.tl.medium { background: #fdf0d2; color: #8a5a00; } html[data-look=sunny] .hero-meta span.tl.high { background: #fbe0dc; color: #a12a1c; }
+  @media (max-width: 760px) { html[data-look=sunny] .hero { min-height: 14rem; } }
+  /* photo look, dark (Auto at night, or Dark) */
+  html[data-look=photo][data-theme=dark] { --bg: #16100c; --card: rgba(40,29,22,.74); --card-2: rgba(40,29,22,.6); --ink: #f6ece2; --ink-2: #c8b6a6; --ink-3: #917d6c; --line: rgba(255,225,200,.12); --hair: rgba(255,225,200,.08);
+    --accent: #ec8059; --accent-2: #f39a72; --accent-soft: rgba(236,128,89,.16); --on-accent: #1d0e06; --chip: rgba(255,240,225,.06); --soft: rgba(255,240,225,.07); --seg: rgba(255,240,225,.06); --tag: rgba(255,240,225,.08); --track: rgba(255,240,225,.1); --timer: #2b1f17;
+    --amber: #f2b552; --amber-soft: rgba(242,181,82,.14); --red: #ff8a7a; --red-soft: rgba(255,138,122,.14);
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px rgba(0,0,0,.45); --shadow-lift: 0 18px 44px rgba(0,0,0,.55); color-scheme: dark; }
+  html[data-look=photo][data-theme=dark] body::after { background: radial-gradient(120% 90% at 0% 0%, rgba(22,16,12,.35), rgba(22,16,12,.86) 70%); }
+  html[data-look=photo][data-theme=dark] .card { border-color: rgba(255,235,215,.09); }
+  html[data-look=photo][data-theme=dark] .tabs [role=tab][aria-selected=true] { background: rgba(255,240,225,.12); color: #ffd3bd; }
+  html[data-look=photo][data-theme=dark] .bnav { background: rgba(40,29,22,.8); border-color: rgba(255,235,215,.1); }
+  html[data-look=photo][data-theme=dark] .thumb { background: #f6efe6; }
+  /* sunny look, dark */
+  html[data-look=sunny][data-theme=dark] { --bg: #1a1630; --card: #241f3e; --card-2: #2a2447; --ink: #fff4ea; --ink-2: #cfc7ea; --ink-3: #8e86b2; --line: #3a3359; --hair: rgba(255,244,234,.08);
+    --accent: #ff7a5c; --accent-2: #ffa05c; --accent-soft: rgba(255,122,92,.18); --on-accent: #fff; --amber: #ffc94a; --amber-soft: rgba(255,201,74,.16); --red: #ff8a8a; --red-soft: rgba(255,138,138,.16);
+    --chip: #2c2649; --soft: #2c2649; --tag: #332c54; --seg: #2c2649; --track: #3a3359; --timer: #2c2649;
+    --shadow: 0 2px 0 #120f24, 0 12px 28px rgba(0,0,0,.35); --shadow-lift: 0 4px 0 #120f24, 0 18px 36px rgba(0,0,0,.45); color-scheme: dark; }
+  html[data-look=sunny][data-theme=dark] body { background: radial-gradient(40% 40% at 0% 0%, rgba(255,90,60,.18) 0%, transparent 70%), radial-gradient(45% 45% at 100% 10%, rgba(46,196,182,.14) 0%, transparent 70%), radial-gradient(50% 50% at 60% 110%, rgba(247,197,72,.12) 0%, transparent 70%), var(--bg); }
+  html[data-look=sunny][data-theme=dark] .card { border-color: #342d55; }
+  html[data-look=sunny][data-theme=dark] .ing { background: #2c2649; box-shadow: inset 0 0 0 2px #3a3359; }
+  html[data-look=sunny][data-theme=dark] .tabs { background: #2c2649; }
+  html[data-look=sunny][data-theme=dark] .weeklist button.today { background: color-mix(in srgb, var(--dc) 22%, #241f3e); }
+  html[data-look=sunny][data-theme=dark] .weeklist .badge { background: rgba(46,196,182,.18); color: #7fe3d6; }
+  html[data-look=sunny][data-theme=dark] .bnav { border-color: #342d55; box-shadow: 0 4px 0 #120f24, 0 16px 34px rgba(0,0,0,.4); }
+  html[data-look=sunny][data-theme=dark] .pill.basket, html[data-look=sunny][data-theme=dark] .pill.list { background: rgba(255,201,74,.16); color: #ffd36e; box-shadow: none; }
+  html[data-look=sunny][data-theme=dark] .thumb { background: #fff; }
+  /* the look picker */
+  .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr)); gap: .55rem; margin: .5rem 0 .4rem; }
+  .look-grid button { border: 0; padding: 0; text-align: left; background: var(--chip); border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair); font: inherit; color: var(--ink); display: flex; flex-direction: column; }
+  .look-grid button[aria-checked=true] { box-shadow: inset 0 0 0 2.5px var(--accent), 0 6px 18px rgba(0,0,0,.08); }
+  .look-grid .lk-sw { display: grid; grid-template-columns: 1fr 1.6fr; grid-template-rows: 1fr 1fr; gap: 5px; height: 4rem; padding: 7px; }
+  .look-grid .lk-sw i { border-radius: 7px; display: block; }
+  .look-grid .lk-sw i:first-child { grid-row: span 2; }
+  .lk-photo { background: linear-gradient(135deg, #f4ede3, #e9cdb3); } .lk-photo i { background: rgba(255,255,255,.75); } .lk-photo i:first-child { background: linear-gradient(0deg, #3a1f12, #b5482a); }
+  .lk-midnight { background: radial-gradient(70% 70% at 0% 0%, rgba(52,211,160,.3), transparent), #08090b; } .lk-midnight i { background: #151a1f; box-shadow: 0 0 0 1px rgba(255,255,255,.08); } .lk-midnight i:first-child { box-shadow: 0 0 0 1px rgba(233,189,98,.6); background: linear-gradient(0deg, #08090b, #126a52); }
+  .lk-sunny { background: linear-gradient(135deg, #ffe1d1, #d8f6ec); } .lk-sunny i { background: #fff; } .lk-sunny i:first-child { background: linear-gradient(20deg, #ff5a3c, #ffb347); }
+  .lk-classic { background: #f2f0e9; } .lk-classic i { background: #fff; } .lk-classic i:first-child { background: linear-gradient(135deg, #134638, #3a9b7d); }
+  .look-grid .lk-t { padding: .45rem .65rem .6rem; font-weight: 700; font-size: .88rem; line-height: 1.2; }
+  .look-grid .lk-t small { display: block; margin-top: .1rem; font-weight: 550; color: var(--ink-3); font-size: .74rem; line-height: 1.25; }
+  /* breakfast and lunch */
+  .today-meals { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .45rem; margin: 0 0 .75rem; }
+  .tm { border: 0; text-align: left; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); border-radius: 14px; padding: .5rem .65rem; display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: .05rem .6rem; align-items: center; font: inherit; color: var(--ink); min-height: 3.2rem; }
+  .tm:active { transform: scale(.98); }
+  .tm .tm-ic { grid-row: span 2; width: 2.1rem; height: 2.1rem; border-radius: 11px; display: grid; place-items: center; background: var(--amber-soft); color: var(--amber); }
+  .tm.lunch .tm-ic { background: var(--accent-soft); color: var(--accent); }
+  .tm .tm-ic svg { width: 1.2rem; height: 1.2rem; }
+  .tm small { color: var(--ink-3); font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .07em; }
+  .tm b { font-weight: 650; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .weeklist .m .dm { display: block; color: var(--ink-3); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dm-modal h4 { margin: .15rem 0 .35rem; }
+  .dm-bits { color: var(--ink-2); font-weight: 650; margin: 0 0 .5rem; }
+  .dm-uses { margin: .2rem 0 .6rem; }
+  .dm-sub { margin-left: .9rem; padding-left: .8rem; border-left: 2px solid var(--line); }
+  .day-tog { display: inline-flex; gap: .3rem; }
+  .day-tog button { border: 0; font: inherit; font-weight: 700; font-size: .82rem; min-height: 2.2rem; padding: 0 .7rem; border-radius: 10px; background: var(--chip); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair); }
+  .day-tog button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .day-tog button:disabled { opacity: .45; }
+  .tag.dmt { background: var(--amber-soft); color: var(--amber); }
+  .totals.three { grid-template-columns: 1fr 1fr 1fr auto; gap: .9rem; }
+  @media (max-width: 760px) { .totals.three { grid-template-columns: 1fr 1fr; } .totals.three .ringbox:nth-of-type(3) { grid-column: 1 / -1; } }
+  /* price history */
+  .tag.cheaper { background: #dff3e4; color: #1d6b35; } .tag.dearer { background: var(--amber-soft); color: var(--amber); }
+  [data-theme=dark] .tag.cheaper { background: #1f3a28; color: #8fd8a3; }
+  .row.has-ph { cursor: pointer; }
+  .row.has-ph:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  .row .ph-ic { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; margin-left: .35rem; color: var(--ink-3); vertical-align: -.2rem; }
+  .row .ph-ic svg { width: 1rem; height: 1rem; }
+  .pw-item[data-psku] { cursor: pointer; }
+  .ph-name { margin: -.2rem 0 .4rem; color: var(--ink-2); font-weight: 600; }
+  .ph-verdict { margin: 0 0 .5rem; font-weight: 750; padding: .4rem .7rem; border-radius: 10px; display: inline-block; }
+  .ph-verdict.good { background: #dff3e4; color: #1d6b35; } .ph-verdict.bad { background: var(--amber-soft); color: var(--amber); }
+  [data-theme=dark] .ph-verdict.good { background: #1f3a28; color: #8fd8a3; }
+  .ph-chart svg { width: 100%; height: auto; display: block; }
+  .ph-chart .ax { stroke: var(--line); stroke-width: 1; }
+  .ph-chart .yl, .ph-chart .xl { fill: var(--ink-3); font-size: 10px; font-weight: 650; }
+  .ph-chart .usual { stroke: var(--ink-3); stroke-dasharray: 4 4; stroke-width: 1; opacity: .7; }
+  .ph-chart .shelf { fill: none; stroke: var(--ink-3); stroke-width: 1.5; opacity: .35; }
+  .ph-chart .paid { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ph-chart .pt { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+  .ph-chart .offer { fill: var(--accent); stroke: color-mix(in srgb, var(--accent) 35%, transparent); stroke-width: 4; }
+  .ph-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .4rem; margin: .5rem 0; }
+  .ph-facts div { background: var(--chip); border-radius: 12px; padding: .45rem .6rem; box-shadow: inset 0 0 0 1px var(--hair); }
+  .ph-facts small { display: block; color: var(--ink-3); font-size: .72rem; font-weight: 700; }
+  .ph-facts b { font-size: 1.05rem; }
+  /* freezer ideas */
+  .cs-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .frz { margin-top: .9rem; padding: .8rem .9rem; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, #3a86ff 9%, var(--card)), var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #3a86ff 22%, transparent); }
+  .frz-h { display: flex; align-items: center; gap: .7rem; }
+  .frz-ic { width: 2.4rem; height: 2.4rem; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, #3a86ff 16%, transparent); color: #2d6fd6; flex: none; }
+  [data-theme=dark] .frz-ic { color: #8ab4ff; }
+  .frz-ic svg { width: 1.35rem; height: 1.35rem; }
+  .frz-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .frz-t small { color: var(--ink-3); font-size: .82rem; }
+  .frz-list { display: flex; flex-direction: column; margin-top: .55rem; }
+  .frz-i { display: flex; align-items: center; gap: .7rem; padding: .6rem 0; border-top: 1px solid var(--hair); }
+  .frz-b { flex: 1; min-width: 0; }
+  .frz-b small { display: block; color: var(--ink-2); font-size: .85rem; margin-top: .1rem; }
+  .frz-b .meta { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+  .tag.frz-tag { display: inline-flex; align-items: center; gap: .25rem; background: color-mix(in srgb, #3a86ff 14%, transparent); color: #2d6fd6; }
+  [data-theme=dark] .tag.frz-tag { color: #8ab4ff; }
+  .tag.frz-tag svg { width: .8rem; height: .8rem; }
+  .btn.sm { min-height: 2.2rem; padding: .3rem .8rem; font-size: .85rem; }
+
+  /* 1.3.0: oven or air fryer switch */
+  .method-tog { display: flex; align-items: center; gap: .3rem; margin: 0 0 .7rem; flex-wrap: wrap; }
+  .method-tog > span { color: var(--ink-3); font-size: .74rem; font-weight: 750; text-transform: uppercase; letter-spacing: .07em; margin-right: .25rem; }
+  .method-tog button { border: 0; font: inherit; font-weight: 700; font-size: .86rem; min-height: 2.3rem; padding: 0 .9rem; border-radius: 999px; background: var(--chip); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair); }
+  .method-tog button[aria-checked=true] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+  .cook-method { margin: 0 .6rem 0 auto; }
+  /* 1.3.0: look fixes - the eyebrow stays readable over bright photos; the week keeps a few rows on the kitchen screen */
+  html[data-look] .hero .eyebrow { text-shadow: 0 1px 10px rgba(0,0,0,.55); }
+  html[data-look=photo] .hero.has-photo::after { background: linear-gradient(0deg, rgba(25,12,5,.9) 0%, rgba(25,12,5,.6) 55%, rgba(25,12,5,.2) 100%); }
+  html[data-look=midnight] .hero.has-photo::after { background: linear-gradient(0deg, rgba(8,9,11,.95) 0%, rgba(8,9,11,.6) 55%, rgba(8,9,11,.2) 100%); }
+  html[data-look=sunny] .hero.has-photo::after { background: linear-gradient(20deg, rgba(255,72,40,.94) 0%, rgba(255,110,70,.65) 45%, rgba(255,160,70,.25) 100%); }
+  @media (min-width: 761px) { .week { min-height: 11.5rem; } html[data-look] .hero { min-height: 9.5rem; } }
 </style>
 </head>
 <body>
@@ -917,7 +1160,9 @@
         <div id="tArt" class="hero-art" aria-hidden="true"></div>
       </div>
       <div class="tonight-body">
+        <div id="tDayMeals" class="today-meals" hidden></div>
         <ul id="tIngredients" class="checklist" aria-label="Ingredients"></ul>
+        <div id="tMethod" class="method-tog" role="radiogroup" aria-label="Cook it in" hidden><span>Cook it in</span><button type="button" role="radio" data-method="oven">Oven</button><button type="button" role="radio" data-method="airfryer">Air fryer</button></div>
         <div class="actions">
           <button id="tCook" class="btn solid" type="button" hidden>How to make it</button>
           <button id="tShow" class="btn" type="button" hidden>Receipt</button>
@@ -961,7 +1206,8 @@
     <div id="changes" class="panel" role="tabpanel" hidden></div>
     <div id="history" class="panel" role="tabpanel" hidden><div class="empty">Loading history…</div></div>
     <div id="cupboard" class="panel" role="tabpanel" hidden>
-      <div id="cupSnap" class="cup-snap" hidden><span class="cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="cs-t"><b>Photograph a cupboard</b><small>The bot reads what's in it and adds it here. Take another any time to update it.</small></span><button id="cupSnapBtn" class="btn solid" type="button">Take a photo</button></div>
+      <div id="cupSnap" class="cup-snap" hidden><span class="cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="cs-t"><b>Photograph a cupboard or the freezer</b><small>The bot reads what's in it and adds it here. Take another any time to update it.</small></span><span class="cs-btns"><button id="cupSnapBtn" class="btn solid" type="button">Cupboard</button><button id="frzSnapBtn" class="btn" type="button">Freezer</button></span></div>
+      <section id="frz" class="frz" hidden></section>
       <h3 style="margin-top:.9rem">Already in the cupboard</h3>
       <p class="hint">The bot knows these are in, so it won't buy them. Remove things as they run out.</p>
       <div id="cupChips" class="cup-groups"></div>
@@ -973,6 +1219,7 @@
       <section class="set-group">
         <h3>Cooking</h3>
         <div class="set-row"><span><b>Tea time</b><small>The bot works back from this to say when to start cooking</small></span><input id="sTea" type="time" step="300" aria-label="Tea time"></div>
+        <div class="set-row"><span><b>Cook with</b><small id="applNote">Recipes are written for what you have</small></span><select id="sAppliance" class="set-select" aria-label="Cook with"><option value="oven">Oven</option><option value="airfryer">Air fryer (no oven)</option><option value="both">Oven and air fryer</option></select></div>
         <div class="set-row"><span><b>Tell me when to start cooking</b><small>The kitchen Echo says when it's time to start tea</small></span><label class="sw"><input id="sStart" type="checkbox" aria-label="Tell me when to start cooking"><i></i></label></div>
         <div class="set-row"><span><b>Defrost reminder</b><small>The night before a meat or fish dinner, from Thursday on</small></span><input id="sFreezeTime" type="time" step="300" aria-label="Defrost reminder time"><label class="sw"><input id="sFreeze" type="checkbox" aria-label="Defrost reminder"><i></i></label></div>
         <div class="set-row"><span><b>Checkout reminder</b><small>A phone alert at 8:30pm the night before delivery if the basket isn't checked out</small></span><label class="sw"><input id="sCheckout" type="checkbox" aria-label="Checkout reminder"><i></i></label></div>
@@ -990,12 +1237,34 @@
         <div class="set-row"><span><b>Food</b><small>Dinners and weekly staples, from the next shop</small></span><input id="sFood" type="range" min="60" max="160" step="5" aria-label="Food budget"><output id="sFoodV" class="num"></output></div>
         <div class="set-row"><span><b>Snacks &amp; drinks</b><small>Snacks, juice and treats, from the next shop</small></span><input id="sSnack" type="range" min="0" max="50" step="5" aria-label="Snacks and drinks budget"><output id="sSnackV" class="num"></output></div>
       </section>
+      <section class="set-group" id="dmGroup">
+        <h3>Breakfast and lunch</h3>
+        <p class="hint">Off unless you switch them on. Each has its own weekly budget on top of the dinner budget, and goes in the basket under Breakfast &amp; lunch.</p>
+        <div class="set-row"><span><b>Plan breakfasts</b><small>Every day, for whoever's eating that day</small></span><label class="sw"><input id="sBf" type="checkbox" aria-label="Plan breakfasts"><i></i></label></div>
+        <div class="dm-sub" id="bfOpts" hidden>
+          <div class="set-row"><span><b>Quick weekday breakfasts</b><small>Porridge, cereal, toast, yoghurt and fruit: 5 minutes or less</small></span><label class="sw"><input id="sBfQuick" type="checkbox" aria-label="Quick weekday breakfasts"><i></i></label></div>
+          <div class="set-row"><span><b>Weekend fry-ups</b><small>A full English, or a veggie one if the diet says so</small></span><span class="day-tog" id="sFryDays"><button type="button" data-fd="Sat">Sat</button><button type="button" data-fd="Sun">Sun</button></span><label class="sw"><input id="sBfFry" type="checkbox" aria-label="Weekend fry-ups"><i></i></label></div>
+          <div class="set-row"><span><b>Breakfast budget</b><small>For the whole week, from the next shop</small></span><input id="sBfBudget" type="range" min="3" max="60" step="1" aria-label="Breakfast budget"><output id="sBfBudgetV" class="num"></output></div>
+        </div>
+        <div class="set-row"><span><b>Plan lunches</b><small>Quick or healthy, on the days you choose</small></span><label class="sw"><input id="sLn" type="checkbox" aria-label="Plan lunches"><i></i></label></div>
+        <div class="dm-sub" id="lnOpts" hidden>
+          <div class="set-row"><span><b>15-minute lunches</b><small>Hot or cold, ready in 15 minutes or less</small></span><label class="sw"><input id="sLnQuick" type="checkbox" aria-label="15-minute lunches"><i></i></label></div>
+          <div class="set-row"><span><b>Healthy lunches</b><small>Lighter: salads, soups, wraps, more veg, less fat, sugar and salt</small></span><label class="sw"><input id="sLnHealthy" type="checkbox" aria-label="Healthy lunches"><i></i></label></div>
+          <div class="set-row"><span><b>Lunch on</b><small>Weekdays suits packed lunches for work or school</small></span><select id="sLnDays" class="set-select" aria-label="Lunch days"><option value="every">Every day</option><option value="weekdays">Weekdays</option><option value="weekend">Weekends</option></select></div>
+          <div class="set-row"><span><b>Lunch budget</b><small>For the whole week, from the next shop</small></span><input id="sLnBudget" type="range" min="5" max="100" step="1" aria-label="Lunch budget"><output id="sLnBudgetV" class="num"></output></div>
+        </div>
+        <div class="set-row"><span><b>This week</b><small id="dmNowNote">Plans them now and adds them to this week's basket</small></span><button id="dmNow" class="btn" type="button">Update this week</button></div>
+      </section>
       <section class="set-group">
         <h3>Shopping checks</h3>
         <div class="set-row"><span><b>Brands</b><small id="brandNote">Branded: well-known brands first. Mixed: brands only where you said so. Super saver: always the cheapest, usually the shop’s own brand</small></span><select id="sBrands" class="set-select" aria-label="Brands"><option value="branded">Branded</option><option value="mixed">Mixed</option><option value="saver">Super saver</option></select></div>
         <div class="set-row"><span><b>Waste check</b><small>Before the basket is filled: takes out doubles, things already in, and long-lasting things bought lately</small></span><label class="sw"><input id="sWaste" type="checkbox" aria-label="Waste check"><i></i></label></div>
         <div class="set-row"><span><b>Drinks a week</b><small>Squash, juice and pop from snacks &amp; drinks. Essentials you tap in yourself count first</small></span><span class="stepper"><button type="button" id="sDrinksDown" aria-label="One fewer">−</button><output id="sDrinks" class="num">1</output><button type="button" id="sDrinksUp" aria-label="One more">+</button></span></div>
         <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on <span class="cardn">Clubcard</span>. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
+      </section>
+      <section class="set-group">
+        <h3>Freezer</h3>
+        <div class="set-row"><span><b>Freezer ideas</b><small>From a photo of the freezer (Cupboard): dinners that use it up. You choose which go on next week</small></span><label class="sw"><input id="sFrzIdeas" type="checkbox" aria-label="Freezer ideas"><i></i></label></div>
       </section>
       <section class="set-group">
         <h3>Allergies</h3>
@@ -1053,6 +1322,13 @@
       </section>
       <section class="set-group">
       <h3>Appearance</h3>
+      <div class="look-grid" id="sLook" role="radiogroup" aria-label="Look">
+        <button type="button" role="radio" data-look-set="photo"><span class="lk-sw lk-photo"><i></i><i></i><i></i></span><span class="lk-t">Rich and photo-led<small>Warm colours, frosted glass, tonight's photo</small></span></button>
+        <button type="button" role="radio" data-look-set="midnight"><span class="lk-sw lk-midnight"><i></i><i></i><i></i></span><span class="lk-t">Dark and premium<small>Black with gold and emerald. Always dark</small></span></button>
+        <button type="button" role="radio" data-look-set="sunny"><span class="lk-sw lk-sunny"><i></i><i></i><i></i></span><span class="lk-t">Bright and playful<small>Sunny colours, a colour for each day</small></span></button>
+        <button type="button" role="radio" data-look-set="classic"><span class="lk-sw lk-classic"><i></i><i></i><i></i></span><span class="lk-t">Classic<small>The original green look</small></span></button>
+      </div>
+      <p id="lookHint" class="hint"></p>
       <div class="seg" role="radiogroup" aria-label="Light or dark">
         <button type="button" role="radio" data-theme-set="light">Light</button>
         <button type="button" role="radio" data-theme-set="auto">Auto</button>
@@ -1170,6 +1446,8 @@
   // ---------- icons, meal colours ----------
   var SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var ICONS = {
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.4 4.6 2.6 1.5 2.6-1.5M9.4 19.4l2.6-1.5 2.6 1.5"/>',
+    chart: '<path d="M4 19.5h16"/><path d="m5 15.5 4.2-4.6 3.3 3 6.5-7.4"/><path d="M15 6.5h4v4"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.5 3.6 5.4 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.4-3.6-8.5s1.2-6 3.6-8.5z"/>',
     takeaway: '<path d="M5.5 8h13l-1.1 11.3a2 2 0 0 1-2 1.7H8.6a2 2 0 0 1-2-1.7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
     out: '<path d="M7 3v7a2 2 0 0 0 2 2v9"/><path d="M11 3v7a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1.2-3 3.6-3 6.5V13h3"/>',
@@ -1252,6 +1530,20 @@
   var HOME = { lat: 52.5, lng: -1.5 };                   // for sunrise and sunset (Auto theme); config.json home_location overrides it
   var THEME_KEY = 'kitchen.theme';
   var themeMode = qs.get('theme') || store(THEME_KEY) || 'light';   // light unless you pick Dark or Auto
+  // the look (Settings > Appearance): photo (Rich and photo-led, the default), midnight (Dark and premium, always dark),
+  // sunny (Bright and playful) or classic. Saved for the whole house; remembered here so the page doesn't flash.
+  var LOOKS = { photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+  var lookNow = LOOKS[qs.get('look')] ? qs.get('look') : LOOKS[store('kitchen.look')] ? store('kitchen.look') : 'photo';
+  function setLookAttr() { if (lookNow === 'classic') document.documentElement.removeAttribute('data-look'); else document.documentElement.setAttribute('data-look', lookNow); }
+  setLookAttr();
+  function applyLook(l) {
+    if (!LOOKS[l]) l = 'photo';
+    lookNow = l; store('kitchen.look', l); setLookAttr();
+    var bs = document.querySelectorAll('[data-look-set]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', String(bs[i].getAttribute('data-look-set') === l));
+    var h = $('lookHint'); if (h) h.textContent = l === 'midnight' ? 'Dark and premium is always dark, so Light, Auto and Dark below don’t change it.' : 'Light, Auto or Dark below works with this look.';
+    applyTheme();
+  }
   function sunTimes(day) {                               // sunrise/sunset for HOME (the standard NOAA/SunCalc method)
     var rad = Math.PI / 180, dayMs = 864e5, J1970 = 2440588, J2000 = 2451545;
     var toJ = function (x) { return x.valueOf() / dayMs - 0.5 + J1970; }, fromJ = function (j) { return new Date((j + 0.5 - J1970) * dayMs); };
@@ -1269,11 +1561,11 @@
   }
   function isNight() { var now = new Date(), t = sunTimes(now); return t ? (now < t.rise || now >= t.set) : false; }
   function applyTheme() {
-    var dark = themeMode === 'dark' || (themeMode !== 'light' && isNight());
+    var dark = lookNow === 'midnight' || themeMode === 'dark' || (themeMode !== 'light' && isNight());
     var want = dark ? 'dark' : 'light', root = document.documentElement;
     if (root.getAttribute('data-theme') !== want) {
       root.setAttribute('data-theme', want);
-      var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', dark ? '#0d1211' : '#f2f0e9');
+      var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', lookNow === 'midnight' ? '#08090b' : dark ? '#0d1211' : lookNow === 'photo' ? '#f4ede3' : lookNow === 'sunny' ? '#fff6ec' : '#f2f0e9');
     }
     var t = sunTimes(new Date()), segs = document.querySelectorAll('[data-theme-set]');
     for (var i = 0; i < segs.length; i++) segs[i].setAttribute('aria-checked', String(segs[i].getAttribute('data-theme-set') === themeMode));
@@ -1334,7 +1626,8 @@
     $('tIcon').innerHTML = icon(kind.k); $('tArt').innerHTML = icon(kind.k);
     var heroPic = mealPic(m);
     $('tHero').classList.toggle('has-photo', !!heroPic);
-    if (heroPic) $('tHero').style.backgroundImage = 'linear-gradient(135deg, rgba(8,35,28,.9) 0%, rgba(8,35,28,.62) 55%, rgba(8,35,28,.25) 100%), url("' + heroPic + '")';
+    if (heroPic) $('tHero').style.setProperty('--hero-pic', 'url("' + heroPic + '")');
+    if (heroPic) document.documentElement.style.setProperty('--tonight-pic', 'url("' + heroPic + '")'); else document.documentElement.style.removeProperty('--tonight-pic');
     var meta = [];
     var gN = m && m.guests ? (m.guests.adults || 0) + (m.guests.kids || 0) : 0;
     if (m && m.away) meta.push(icon(m.away === 'takeaway' ? 'takeaway' : 'out') + 'No cooking tonight');
@@ -1343,10 +1636,19 @@
     if (m && m.theme_name) meta.unshift('<b class="th">' + icon('globe') + esc(m.theme_name) + ' night</b>');
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
     if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
+    if (m && !m.away && (m.air_fryer === 'only' || (m.air_fryer === 'option' && cookMethod() === 'airfryer'))) meta.push('<b class="kc">Air fryer</b>');
     if (m && !m.away && m.nutrition) meta.push('<b class="kc">' + Math.round(m.nutrition.kcal) + ' kcal</b>');
     if (m && !m.away && m.carbs && d.carbs_on) meta.push('<b class="kc">' + m.carbs.adult_g + 'g carbs · ' + m.carbs.adult_cp + ' CP</b>');
     $('tMeta').innerHTML = meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') +
       (m && !m.away && (m.lights || m.allergy_warning) ? '<span class="hero-lights">' + (m.allergy_warning ? '<span class="tl high">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ': swap it</span>' : '') + lightsHtml(m.lights) + '</span>' : '');
+    var tmEl = $('tMethod'), useAF = cookMethod() === 'airfryer';
+    tmEl.hidden = !(m && !m.away && m.air_fryer === 'option');
+    var mb = tmEl.querySelectorAll('[data-method]'); for (var mi = 0; mi < mb.length; mi++) mb[mi].setAttribute('aria-checked', String((mb[mi].getAttribute('data-method') === 'airfryer') === useAF));
+    var tdm = m ? dayMealsFor(d, m.date) : null, tdmEl = $('tDayMeals');
+    tdmEl.hidden = !(tdm && (tdm.b || tdm.l));
+    tdmEl.innerHTML = tdmEl.hidden ? '' : [['b', 'Breakfast', 'egg', tdm.b], ['l', 'Lunch', 'salad', tdm.l]].filter(function (x) { return x[3]; }).map(function (x) {
+      return '<button type="button" class="tm ' + (x[0] === 'b' ? 'breakfast' : 'lunch') + '" data-dm="' + x[0] + '|' + esc(m.date) + '"><span class="tm-ic">' + icon(x[2]) + '</span><small>' + x[1] + (x[3].minutes ? ' · ' + x[3].minutes + ' min' : '') + '</small><b>' + esc(x[3].name) + '</b></button>';
+    }).join('');
     var ul = $('tIngredients'); ul.innerHTML = '';
     if (m) {
       var key = m.date, done = checked[key] || {}, byId = itemsById(d), ids = m.item_ids || [];
@@ -1431,6 +1733,34 @@
     wn.hidden = !(PHONE && d.nutrition && d.nutrition.adult);
     wn.innerHTML = wn.hidden ? '' : weekNutriHtml(d.nutrition);
   }
+  // breakfast and lunch (Settings): the day's two, if they're planned
+  function dayMealsFor(d, date) {
+    var dm = d && d.day_meals; if (!dm || !dm.on || !dm.breakfasts) return null;
+    var f = function (l) { return (l || []).filter(function (x) { return x.date === date; })[0] || null; };
+    return { b: f(dm.breakfasts), l: f(dm.lunches) };
+  }
+  function dmLine(d, date) {
+    var x = dayMealsFor(d, date); if (!x || !(x.b || x.l)) return '';
+    return '<small class="dm">' + [x.b ? 'B: ' + esc(x.b.name) : '', x.l ? 'L: ' + esc(x.l.name) : ''].filter(Boolean).join(' · ') + '</small>';
+  }
+  function openDayMeal(kind, date) {
+    var d = state.data, x = dayMealsFor(d, date); if (!x) return;
+    var m = kind === 'b' ? x.b : x.l; if (!m) return;
+    var label = kind === 'b' ? (m.fryup ? 'Fry-up' : 'Breakfast') : 'Lunch';
+    var bits = [m.minutes ? m.minutes + ' min' : '', m.kcal ? m.kcal + ' kcal' : '', d.carbs_on && m.carbs ? m.carbs.adult_g + 'g carbs · ' + m.carbs.adult_cp + ' CP' : ''].filter(Boolean);
+    modal('<div class="dm-modal"><div class="eyebrow">' + esc(label) + ' · ' + esc(fmtDay(date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h4>' + esc(m.name) + '</h4>' +
+      (bits.length ? '<p class="dm-bits num">' + bits.map(esc).join(' · ') + '</p>' : '') +
+      ((m.uses || []).length ? '<div class="chips dm-uses">' + m.uses.map(function (u) { return '<span class="chip">' + esc(u) + '</span>'; }).join('') + '</div>' : '') +
+      ((m.steps || []).length ? '<ol class="steps-ol">' + m.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('') + '</ol>' : '') +
+      (d.carbs_on && m.carbs ? '<p class="hint">Carbs are an estimate from the plan, not for insulin doses.</p>' : '') +
+      '<div class="actions"><button class="btn solid" id="mCancel" type="button">Close</button></div></div>');
+    $('mCancel').onclick = closeModal;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dm]'); if (!b) return;
+    var p = b.getAttribute('data-dm').split('|'); openDayMeal(p[0], p[1]);
+  });
+
   function renderWeek(d, today) {
     renderWeekExtras(d);
     var ol = $('weekList'); ol.innerHTML = '';
@@ -1449,7 +1779,7 @@
       else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
       b.innerHTML = (mealPic(m) ? '<span class="wk-icon pic"><img src="' + esc(mealPic(m)) + '" alt="" loading="lazy"></span>' : '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span>') + '<span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
-        '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + '</span>' + badge;
+        '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + dmLine(d, m.date) + '</span>' + badge;
       b.addEventListener('click', function () { state.selected = m.date; state.filter = null; if (PHONE) { state.view = 'tonight'; window.scrollTo(0, 0); } render(); });
       li.setAttribute('data-date', m.date);
       li.appendChild(b);
@@ -1467,8 +1797,8 @@
     var name = '', ds = (it.meals || []).slice().sort();
     if (it.group === 'meal' && ds.length && state.data) { var mm = mealFor(state.data, ds[0]); name = mm ? mm.name : ''; }
     var kind = it.group === 'meal' ? mealKind(name) : null;
-    var ic = kind ? kind.k : it.group === 'extra' ? 'snack' : it.group === 'staple' ? 'staple' : 'basket';
-    var c = kind ? kind.c : it.group === 'extra' ? '#b98a16' : it.group === 'staple' ? '#2f7fb5' : '#1f6f5c';
+    var ic = kind ? kind.k : it.group === 'extra' ? 'snack' : it.group === 'staple' ? 'staple' : it.group === 'daymeal' ? 'egg' : 'basket';
+    var c = kind ? kind.c : it.group === 'extra' ? '#b98a16' : it.group === 'staple' ? '#2f7fb5' : it.group === 'daymeal' ? '#c27c0e' : '#1f6f5c';
     var q = it.qty > 1 ? '<em class="q num">' + esc(it.qty) + '×</em>' : '';
     return '<span class="thumb' + (it.image ? '' : ' noimg') + '" style="' + kindVars(c) + '">' + (it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : '') + icon(ic) + q + '</span>';
   }
@@ -1478,23 +1808,64 @@
     if (it.status === 'unavailable') { cls += ' is-unav'; change = '<div class="change">Not available, refunded</div>'; }
     if (it.status === 'not_added') { cls += ' is-unav'; change = '<div class="change">Could not add to the basket – add it by hand</div>'; }
     if (state.filter && (it.meals || []).indexOf(state.filter) === -1) cls += ' hidden';
-    var tags = (it.meals || []).map(function (dt) { return '<span class="tag">' + esc(shortDay(dt)) + '</span>'; }).join('');
+    var tags = it.group === 'daymeal' && it.for ? '<span class="tag dmt">' + esc(it.for.charAt(0).toUpperCase() + it.for.slice(1)) + '</span>' : (it.meals || []).map(function (dt) { return '<span class="tag">' + esc(shortDay(dt)) + '</span>'; }).join('');
     var unit = it.clubcard_price != null ? it.clubcard_price : it.price, meta = '';
     if (it.qty > 1) meta += '<span class="num">' + money(unit) + ' each</span>';
     if (it.clubcard_text) meta += '<span class="tag cc">' + esc(it.offer || it.clubcard_text) + '</span>';
     if (it.allergy) meta += '<span class="tag allergy">Check label: ' + esc(andList(lowerList(it.allergy))) + '</span>';
+    if (it.cheaper_pct) meta += '<span class="tag cheaper">' + it.cheaper_pct + '% cheaper than ' + (it.price_basis === 'usual' ? 'usual' : 'last time') + '</span>';
+    else if (it.dearer_pct) meta += '<span class="tag dearer">' + it.dearer_pct + '% dearer than ' + (it.price_basis === 'usual' ? 'usual' : 'last time') + '</span>';
     if (it.picked_instead_of) meta += '<span>instead of ' + esc(it.picked_instead_of) + '</span>';
     if (listMode || it.status === 'not_added') meta += '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open in ' + esc(SHOPN()) + '</a>';
     var shelf = it.clubcard_price != null ? '<s class="num">' + money(it.qty * it.price) + '</s>' : '';
-    return '<div class="' + cls + '">' + thumb(it) + '<div class="name"><span>' + esc(it.name) + '</span>' +
-      ((tags || meta) ? '<div class="meta">' + tags + meta + '</div>' : '') + change + '</div><span class="line">' + shelf + '<b class="num">' + money(it.line_total) + '</b></span></div>';
+    var ph = it.price_weeks > 0 && it.id;
+    return '<div class="' + cls + (ph ? ' has-ph' : '') + '"' + (ph ? ' data-psku="' + esc(it.id) + '" title="Price history"' : '') + '>' + thumb(it) + '<div class="name"><span>' + esc(it.name) + '</span>' +
+      ((tags || meta) ? '<div class="meta">' + tags + meta + '</div>' : '') + change + '</div><span class="line">' + shelf + '<b class="num">' + money(it.line_total) + '</b>' + (ph ? '<i class="ph-ic">' + icon('chart') + '</i>' : '') + '</span></div>';
   }
+
+  // ---------- price history (tap a product on the receipt, or in History) ----------
+  function priceChart(h) {
+    var W = 340, H = 150, L = 42, R = 12, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
+    var pts = (h.history || []).filter(function (x) { return x.unit > 0; }); if (!pts.length) return '';
+    var lo = Math.min.apply(null, pts.map(function (x) { return Math.min(x.unit, x.price); })), hi = Math.max.apply(null, pts.map(function (x) { return Math.max(x.unit, x.price); }));
+    if (hi - lo < 0.2) { hi += 0.1; lo = Math.max(0, lo - 0.1); }
+    var X = function (i) { return L + (pts.length === 1 ? iw / 2 : (iw * i) / (pts.length - 1)); }, Y = function (v) { return T + ih - ((v - lo) / (hi - lo)) * ih; };
+    var line = pts.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.unit).toFixed(1); }).join(' ');
+    var shelf = pts.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.price).toFixed(1); }).join(' ');
+    var svg = '<line class="ax" x1="' + L + '" y1="' + (T + ih) + '" x2="' + (W - R) + '" y2="' + (T + ih) + '"/>' +
+      [hi, (hi + lo) / 2, lo].map(function (v) { return '<text class="yl" x="' + (L - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + money(v) + '</text>'; }).join('') +
+      (h.stats && h.stats.usual ? '<line class="usual" x1="' + L + '" y1="' + Y(h.stats.usual).toFixed(1) + '" x2="' + (W - R) + '" y2="' + Y(h.stats.usual).toFixed(1) + '"/>' : '') +
+      '<path class="shelf" d="' + shelf + '"/><path class="paid" d="' + line + '"/>' +
+      pts.map(function (x, i) { return '<circle class="' + (x.cc ? 'offer' : 'pt') + '" cx="' + X(i).toFixed(1) + '" cy="' + Y(x.unit).toFixed(1) + '" r="' + (x.cc ? 4.5 : 3.5) + '"><title>' + esc(fmtDay(x.week, { day: 'numeric', month: 'short' })) + ': ' + money(x.unit) + (x.cc ? ' (' + esc(x.cc) + ')' : '') + '</title></circle>'; }).join('') +
+      pts.map(function (x, i) { return (pts.length <= 8 || i % 2 === pts.length % 2 || i === pts.length - 1) ? '<text class="xl" x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(fmtDay(x.week, { day: 'numeric', month: 'short' })) + '</text>' : ''; }).join('');
+    return '<div class="chart ph-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Price each week">' + svg + '</svg></div>';
+  }
+  function openPrice(sku) {
+    modal('<div class="spinner"></div><h4>Price history</h4>');
+    essGet('api/prices/item?sku=' + encodeURIComponent(sku)).then(function (h) {
+      var st = h.stats || {}, last = (h.history || []).slice(-1)[0];
+      var now = last ? last.unit : null, verdict = '';
+      if (st.cheaper_pct) verdict = '<p class="ph-verdict good">' + st.cheaper_pct + '% cheaper than ' + (st.basis === 'usual' ? 'usual' : 'last time') + ' this week</p>';
+      else if (st.dearer_pct) verdict = '<p class="ph-verdict bad">' + st.dearer_pct + '% dearer than ' + (st.basis === 'usual' ? 'usual' : 'last time') + ' this week</p>';
+      var facts = [now != null ? ['This week', money(now)] : null, st.usual ? [st.basis === 'usual' ? 'Usual' : 'Last time', money(st.usual)] : null, h.low != null ? ['Lowest', money(h.low)] : null, h.high != null ? ['Highest', money(h.high)] : null].filter(Boolean);
+      modal('<h4>Price history</h4><p class="ph-name">' + esc(h.title) + '</p>' + verdict + priceChart(h) +
+        '<div class="ph-facts">' + facts.map(function (f) { return '<div><small>' + f[0] + '</small><b class="num">' + f[1] + '</b></div>'; }).join('') + '</div>' +
+        '<p class="hint">Price paid each week, with offers (dots with a ring were on offer); the faint line is the shelf price. ' + (h.history.length < 3 ? 'More weeks build up after each Sunday shop.' : h.history.length + ' weeks so far.') + '</p>' +
+        '<div class="actions"><button class="btn solid" id="mCancel" type="button">Close</button></div>');
+      $('mCancel').onclick = closeModal;
+    }).catch(function (er) { modal('<h4>Price history</h4><p>' + esc(er.message) + '</p><div class="actions"><button class="btn solid" id="mCancel" type="button">Close</button></div>'); $('mCancel').onclick = closeModal; });
+  }
+  document.addEventListener('click', function (e) {
+    var r = e.target.closest('[data-psku]'); if (!r || e.target.closest('a, button')) return;
+    openPrice(r.getAttribute('data-psku'));
+  });
 
   function renderReceipt(d) {
     var items = d.items || [], listMode = d.mode === 'list';
     var first = function (it) { return (it.meals && it.meals.length) ? it.meals.slice().sort()[0] : '9999'; };
     var groups = [
       { title: 'Dinners', items: items.filter(function (i) { return i.group === 'meal'; }).sort(function (a, b) { return first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : a.name.localeCompare(b.name); }) },
+      { title: 'Breakfast & lunch · own budget', items: items.filter(function (i) { return i.group === 'daymeal'; }) },
       { title: 'Weekly staples', items: items.filter(function (i) { return i.group === 'staple'; }) },
       { title: 'Snacks & drinks', items: items.filter(function (i) { return i.group === 'extra'; }) },
       { title: 'Essentials · outside the budget', items: items.filter(function (i) { return i.group === 'essential'; }) },
@@ -1585,7 +1956,9 @@
   }
   function renderTotals(d) {
     var t = d.totals || {}, b = d.budget || {}, o = d.order || {};
-    $('totals').innerHTML = ring('Food', t.food, b.food) + ring('Snacks & drinks', t.extras, b.extras) +
+    var dmb = d.day_meals && d.day_meals.on && d.day_meals.budget ? d.day_meals.budget.total : 0;
+    $('totals').classList.toggle('three', !!dmb);
+    $('totals').innerHTML = ring('Food', t.food, b.food) + ring('Snacks & drinks', t.extras, b.extras) + (dmb ? ring('Breakfast & lunch', t.daymeals, dmb) : '') +
       '<div class="sum">' + (t.clubcard_savings ? '<div class="save num">' + icon('tag') + 'Offers save ' + money(t.clubcard_savings) + '</div>' : '') +
       '<div class="tot num">' + money(t.total) + '</div>' + (function () {
         var bits = [];
@@ -1701,14 +2074,14 @@
         .catch(function (e) { closeModal(); toast('Could not swap: ' + e.message); });
     };
   }
-  function busy(msg) {
+  function busy(msg, what) {
     modal('<div class="spinner"></div><h4>' + esc(msg) + '</h4><p>This page updates on its own when it\'s done.</p>');
     clearInterval(state.jobPoll);
     state.jobPoll = setInterval(function () {
       fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
         if (j.running) return;
         clearInterval(state.jobPoll); closeModal();
-        toast(j.ok ? (j.message || 'Done') : ('Swap failed: ' + (j.message || 'unknown error')));
+        toast(j.ok ? (j.message || 'Done') : ((what || 'Swap') + ' failed: ' + (j.message || 'unknown error')));
         state.selected = null; load();
       }).catch(function () { /* keep polling */ });
     }, 3000);
@@ -1927,7 +2300,7 @@
       return '<div class="fav"><span class="wk-icon" style="' + kindVars(k.c) + '">' + icon(k.k) + '</span><span><span class="fn">' + esc(f.name) + '</span><br><span class="fs">' + (f.times ? 'Cooked ' + f.times + ' time' + (f.times > 1 ? 's' : '') : 'Rated') + '</span></span><span class="fr">' + bits.join(' · ') + '</span></div>';
     }).join('') + '</div>' : '<p class="hint">Rate dinners after tea and your favourites show up here.</p>') + '</section>';
     html = costsHtml() + html;
-    html += priceHtml();
+    html += vsUsualHtml() + priceHtml();
     html += '<section class="group"><h3><span>Family cookbook</span></h3>' + (j.photos.length ? '<div class="book">' + j.photos.map(function (p) {
       var r = { up: '👍', down: '👎' }[p.rating] || '', kf = { yum: '😋', ok: '😐', yuck: '🤢' }[p.kids] || '';
       return '<figure><img src="' + esc(p.url) + '" alt="' + esc(p.name) + '" loading="lazy"><figcaption>' + esc(p.name) + '<small>' + esc(fmtDay(p.date, { weekday: 'short', day: 'numeric', month: 'short' })) + (r || kf ? ' · ' + r + ' ' + kf : '') + '</small></figcaption></figure>';
@@ -1979,21 +2352,36 @@
     }).join('') + '</div></details>';
     return html + '</section>';
   }
+  function vsUsualHtml() {
+    var its = (state.data && state.data.items || []).filter(function (i) { return i.status !== 'not_added'; });
+    var ch = its.filter(function (i) { return i.cheaper_pct; }).sort(function (a, b) { return b.cheaper_pct - a.cheaper_pct; });
+    var de = its.filter(function (i) { return i.dearer_pct; }).sort(function (a, b) { return b.dearer_pct - a.dearer_pct; });
+    var tracked = its.filter(function (i) { return i.price_weeks > 0; }).length;
+    var row = function (i, good) {
+      var unit = i.qty ? i.line_total / i.qty : i.price;
+      return '<div class="pw-item ' + (good ? 'down' : 'up') + '" data-psku="' + esc(i.id) + '"><span class="ar">' + (good ? '▼' : '▲') + '</span><span>' + esc(i.short || i.name) + '<small>' + (good ? i.cheaper_pct + '% cheaper' : i.dearer_pct + '% dearer') + ' than ' + (i.price_basis === 'usual' ? 'usual' : 'last time') + '</small></span><span class="pv num"><s>' + money(i.usual) + '</s>' + money(unit) + '</span></div>';
+    };
+    var html = '<section class="group"><h3><span>This week against usual prices</span></h3>';
+    if (!tracked) return html + '<p class="hint">Prices are remembered after each Sunday shop. From next week, things that are 15% or more cheaper (or dearer) than usual are marked here and on the receipt. Tap any product on the receipt to see its price history.</p></section>';
+    html += ch.length ? '<div class="pw-list">' + ch.slice(0, 10).map(function (i) { return row(i, true); }).join('') + '</div>' : '<p class="hint">Nothing in this week\'s shop is much cheaper than usual.</p>';
+    if (de.length) html += '<h3 style="margin-top:1rem"><span>Dearer than usual</span></h3><div class="pw-list">' + de.slice(0, 6).map(function (i) { return row(i, false); }).join('') + '</div>';
+    return html + '<p class="hint">Tap any product, here or on the receipt, to see its price week by week.</p></section>';
+  }
   function priceHtml() {
     var p = hist.prices; if (!p) return '';
     var html = '<section class="group"><h3><span>Price watch</span>' + (p.week ? '<span class="num" style="text-transform:none;letter-spacing:0">week of ' + esc(fmtDay(p.week, { day: 'numeric', month: 'short' })) + '</span>' : '') + '</h3>';
     if (p.on === false) html += '<p class="hint">Price watch is off. Turn it on in Settings, under Shopping checks.</p>';
     else if (!p.week) html += '<p class="hint">Prices are recorded after each Sunday shop. Changes show here from the second week.</p>';
     else {
-      var item = function (cls, ar, name, sub, was, now) { return '<div class="pw-item ' + cls + '"><span class="ar">' + ar + '</span><span>' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="pv num">' + (was != null ? '<s>' + money(was) + '</s>' : '') + money(now) + '</span></div>'; };
+      var item = function (cls, ar, name, sub, was, now, sku) { return '<div class="pw-item ' + cls + '"' + (sku ? ' data-psku="' + esc(sku) + '"' : '') + '><span class="ar">' + ar + '</span><span>' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="pv num">' + (was != null ? '<s>' + money(was) + '</s>' : '') + money(now) + '</span></div>'; };
       var rows = [];
-      (p.rises || []).forEach(function (x) { rows.push(item('up', '▲', x.short, 'up ' + money(x.diff) + (x.in_basket ? ' · in this week\'s shop' : ''), x.was, x.now)); });
-      (p.drops || []).forEach(function (x) { rows.push(item('down', '▼', x.short, 'down ' + money(-x.diff), x.was, x.now)); });
-      (p.new_offers || []).slice(0, 5).forEach(function (x) { rows.push(item('offer', '%', x.short, x.offer + (x.in_basket ? ' · in this week\'s shop' : ''), x.was, x.now)); });
-      (p.fav_offers || []).slice(0, 5).forEach(function (x) { rows.push(item('offer', '%', x.short, 'favourite on offer, not in the basket · ' + x.offer, x.was, x.now)); });
+      (p.rises || []).forEach(function (x) { rows.push(item('up', '▲', x.short, 'up ' + money(x.diff) + (x.in_basket ? ' · in this week\'s shop' : ''), x.was, x.now, x.sku)); });
+      (p.drops || []).forEach(function (x) { rows.push(item('down', '▼', x.short, 'down ' + money(-x.diff), x.was, x.now, x.sku)); });
+      (p.new_offers || []).slice(0, 5).forEach(function (x) { rows.push(item('offer', '%', x.short, x.offer + (x.in_basket ? ' · in this week\'s shop' : ''), x.was, x.now, x.sku)); });
+      (p.fav_offers || []).slice(0, 5).forEach(function (x) { rows.push(item('offer', '%', x.short, 'favourite on offer, not in the basket · ' + x.offer, x.was, x.now, x.sku)); });
       html += rows.length ? '<div class="pw-list">' + rows.join('') + '</div>' : '<p class="hint">' + (p.learning ? 'Learning your usual shop. Price changes show here from next week.' : 'No price changes worth mentioning this week.') + '</p>';
       var usual = (p.usual || []).filter(function (u) { return u.was != null && Math.abs(u.now - u.was) >= 0.05; });
-      if (usual.length) html += '<h3 style="margin-top:1rem"><span>Your usual shop, last 4 weeks</span></h3><div class="pw-list">' + usual.slice(0, 8).map(function (u) { var up = u.now > u.was; return item(up ? 'up' : 'down', up ? '▲' : '▼', u.short, 'bought ' + u.times + ' times lately', u.was, u.now); }).join('') + '</div>';
+      if (usual.length) html += '<h3 style="margin-top:1rem"><span>Your usual shop, last 4 weeks</span></h3><div class="pw-list">' + usual.slice(0, 8).map(function (u) { var up = u.now > u.was; return item(up ? 'up' : 'down', up ? '▲' : '▼', u.short, 'bought ' + u.times + ' times lately', u.was, u.now, u.sku); }).join('') + '</div>';
     }
     if ((p.months || []).length) html += '<h3 style="margin-top:1rem"><span>By month</span></h3><table class="tbl"><thead><tr><th>Month</th><th class="n">Shops</th><th class="n">Spent</th><th class="n">Offers</th><th class="n">Waste check</th></tr></thead><tbody>' +
       p.months.map(function (m) { return '<tr><td>' + esc(m.name) + '</td><td class="n">' + m.shops + '</td><td class="n">' + money(m.total) + '</td><td class="n">' + money(m.clubcard) + '</td><td class="n">' + (m.waste ? money(m.waste) : '–') + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -2453,6 +2841,16 @@
   });
 
 
+  // oven or air fryer: with both, each recipe can have an air fryer way too; this device remembers which you picked
+  function cookMethod() { return store('kitchen.method') === 'airfryer' ? 'airfryer' : 'oven'; }
+  function setCookMethod(v) { store('kitchen.method', v === 'airfryer' ? 'airfryer' : 'oven'); }
+  $('tMethod').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-method]'); if (!b) return;
+    setCookMethod(b.getAttribute('data-method')); render();
+    toast(b.getAttribute('data-method') === 'airfryer' ? 'How to make it uses the air fryer' : 'How to make it uses the oven');
+  });
+  function recipeSteps(r) { var af = r && r.air_fryer; return af && af.suitable && !af.main && af.steps && af.steps.length && cookMethod() === 'airfryer' ? af.steps : r.steps; }
+
   // ---------- cook mode ----------
   var cook = { meal: null, data: null, step: 0, timers: [], audio: null, tick: null };
   function cookKey(k) { return 'kitchen.cook.' + k + '.' + (cook.meal ? cook.meal.date : ''); }
@@ -2471,13 +2869,21 @@
     if (serves) meta.push('Serves <b>' + esc(serves) + '</b>');
     if (r) { if (r.prep_minutes) meta.push('Prep <b>' + r.prep_minutes + ' min</b>'); if (r.cook_minutes) meta.push('Cook <b>' + r.cook_minutes + ' min</b>'); }
     else if (m.cook_minutes) meta.push('About <b>' + m.cook_minutes + ' min</b>');
-    if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
+    var af = r && r.air_fryer && r.air_fryer.suitable ? r.air_fryer : null, afNow = af && (af.main || (cookMethod() === 'airfryer' && af.steps && af.steps.length));
+    if (afNow && af.temp_c) meta.push('Air fryer <b>' + af.temp_c + '°C</b>' + (af.minutes ? ' for ' + af.minutes + ' min' : ''));
+    else if (afNow) meta.push('<b>Air fryer</b>');
+    else if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
     var kind = mealKind(m.name);
     var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for the ' + esc(SHOPN()) + ' swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
     return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
+      (af && !af.main && af.steps && af.steps.length ? '<div class="method-tog cook-method" role="radiogroup" aria-label="Cook it in"><button type="button" role="radio" data-cmethod="oven" aria-checked="' + String(!afNow) + '">Oven</button><button type="button" role="radio" data-cmethod="airfryer" aria-checked="' + String(!!afNow) + '">Air fryer</button></div>' : '') +
       '<button id="cookClose" class="btn ghost" type="button">Close</button></header>';
   }
-  function wireCookHeader() { $('cookClose').onclick = closeCook; }
+  function wireCookHeader() {
+    $('cookClose').onclick = closeCook;
+    var cm = $('cook').querySelector('.cook-method');
+    if (cm) cm.onclick = function (e) { var b = e.target.closest('[data-cmethod]'); if (!b) return; setCookMethod(b.getAttribute('data-cmethod')); cook.step = 0; store(cookKey('step'), 0); renderCook(); render(); };
+  }
   function cookMissing(m, msg) {
     var canMake = inThisWeek(state.data, m);
     var steps = m.steps || [];
@@ -2493,7 +2899,7 @@
     };
   }
   function renderCook() {
-    var m = cook.meal, j = cook.data, r = j.recipe, n = r.steps.length;
+    var m = cook.meal, j = cook.data, r = j.recipe, steps = recipeSteps(r), alt = steps !== r.steps, n = steps.length;
     if (cook.step >= n) cook.step = n - 1;
     var ticks = store(cookKey('ing')) || {};
     var side = '<section><h3>Ingredients</h3><ul class="cook-ings">' + r.ingredients.map(function (g, i) {
@@ -2513,12 +2919,12 @@
     if (cont || lc.length) side += '<section><h3>Allergens</h3>' + (cont ? '<p class="contains">Contains ' + esc(andList(lowerList(cont))) + ' (from the recipe).</p>' : '') + (lc.length ? '<p class="contains">Check the label on: ' + esc(lc.join(', ')) + '.</p>' : '') + '</section>';
     if (r.little_ones) side += '<section><h3>For the little ones</h3><p style="margin:0">' + esc(r.little_ones) + '</p></section>';
     if (r.tips && r.tips.length) side += '<section><h3>Tips</h3><ul class="plain">' + r.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
-    var cur = r.steps[cook.step];
-    var spics = {}; (j.step_pics || []).forEach(function (x) { spics[x.index] = x; });
+    var cur = steps[cook.step];
+    var spics = {}; if (!alt) (j.step_pics || []).forEach(function (x) { spics[x.index] = x; });   // step pictures are for the oven steps
     var sp = spics[cook.step];
     var main = '<div class="cook-progress"><i style="width:' + Math.round((cook.step + 1) / n * 100) + '%"></i></div><div class="cook-now"><div class="eyebrow">Step ' + (cook.step + 1) + ' of ' + n + (cur.minutes ? ' · ' + cur.minutes + ' min' : '') + '</div><p>' + esc(cur.text) + '</p>' +
       (sp ? '<figure class="step-pic"><img src="' + esc(sp.picture) + '" alt="' + esc(sp.shows) + '" loading="lazy"><figcaption>' + esc(sp.shows) + '</figcaption></figure>' : '') + '</div>' +
-      '<div class="cook-list">' + r.steps.map(function (st, i) {
+      '<div class="cook-list">' + steps.map(function (st, i) {
         return '<button type="button" class="cstep' + (i === cook.step ? ' cur' : i < cook.step ? ' done' : '') + '" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span>' + esc(st.text) + '</span><span class="tm">' + (spics[i] ? '<span class="cam" title="Has a picture">' + icon('camera') + '</span>' : '') + (st.minutes ? '⏱ ' + st.minutes + ' min' : '') + '</span></button>';
       }).join('') + '</div>' +
       '<div class="cook-nav"><button id="cBack" class="btn ghost" type="button"' + (cook.step ? '' : ' disabled') + '>Back</button>' +
@@ -2606,7 +3012,7 @@
       .catch(function (e) { state.error = e; renderStatus(); if (!state.data) $('week').textContent = "Can't load this week's shop yet."; });
   }
 
-  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'history') loadHistory(); } });
+  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'cupboard') loadFreezer(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'history') loadHistory(); } });
   $('clearFilter').addEventListener('click', function () { state.filter = null; render(); });
   $('tBack').addEventListener('click', function () { state.selected = null; state.filter = null; render(); });
   $('cupChips').addEventListener('click', function (e) {
@@ -2619,6 +3025,44 @@
     post('api/cupboard/place', { place: place, items: [] }).then(function () { toast(place + ' cleared'); load(); }).catch(function (er) { toast('Could not clear it: ' + er.message); });
   });
   $('cupSnapBtn').addEventListener('click', function () { openSnap(''); });
+  $('frzSnapBtn').addEventListener('click', function () { openSnap('Freezer'); });
+  var frz = { data: null, added: {}, t: null };
+  function loadFreezer() {
+    return essGet('api/freezer').then(function (j) {
+      frz.data = j; renderFreezer();
+      clearTimeout(frz.t);
+      if (j.on && j.items.length && (j.busy || (j.stale && frz.waiting))) frz.t = setTimeout(loadFreezer, 4000); else frz.waiting = false;
+    }).catch(function () { /* older bot */ });
+  }
+  function renderFreezer() {
+    var el = $('frz'), j = frz.data; if (!el) return;
+    if (!j || !j.on) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    var busyNow = j.busy || (frz.waiting && j.stale);
+    var h = '<div class="frz-h"><span class="frz-ic">' + icon('snow') + '</span><span class="frz-t"><b>Ideas from your freezer</b><small>' + (j.items.length ? j.items.length + ' thing' + (j.items.length === 1 ? '' : 's') + ' in the freezer list' : 'Photograph the freezer' + (PHONE ? ' (button above)' : ' on your phone, under Cupboard') + ' and the bot suggests dinners that use it up.') + '</small></span>' +
+      (j.items.length ? '<button class="btn ghost sm" type="button" id="frzNew"' + (busyNow ? ' disabled' : '') + '>' + (busyNow ? 'Thinking…' : j.ideas.length ? 'New ideas' : 'Get ideas') + '</button>' : '') + '</div>';
+    if (j.ideas.length) h += '<div class="frz-list">' + j.ideas.map(function (x, i) {
+      var done = frz.added[x.name];
+      return '<div class="frz-i"><div class="frz-b"><b>' + esc(x.name) + '</b>' + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '<div class="meta"><span class="tag frz-tag">' + icon('snow') + esc(andList(x.uses)) + '</span>' + (x.buy.length ? '<span class="tag">+ ' + esc(x.buy.join(', ')) + '</span>' : '') + '<span class="tag num">' + x.minutes + ' min</span></div></div>' +
+        '<button class="btn sm' + (done ? ' ghost' : ' solid') + '" type="button" data-frz="' + i + '"' + (done ? ' disabled' : '') + '>' + (done ? 'Added' : 'Add to next week') + '</button></div>';
+    }).join('') + '</div>' + (j.stale && !busyNow ? '<p class="hint">The freezer list has changed since these ideas. Tap New ideas.</p>' : '');
+    else if (j.items.length && !busyNow) h += '<p class="hint">' + esc(j.note || 'Tap Get ideas for dinners that use what\'s in the freezer.') + '</p>';
+    el.innerHTML = h;
+  }
+  $('frz').addEventListener('click', function (e) {
+    if (e.target.closest('#frzNew')) {
+      frz.waiting = true; renderFreezer();
+      post('api/freezer/ideas', {}).then(function (j) { frz.waiting = false; frz.data = j; renderFreezer(); toast(j.ideas.length ? j.ideas.length + ' ideas from the freezer' : 'No ideas this time'); })
+        .catch(function (er) { frz.waiting = false; renderFreezer(); toast('Couldn\'t get ideas: ' + er.message); });
+      return;
+    }
+    var b = e.target.closest('[data-frz]'); if (!b || b.disabled || !frz.data) return;
+    var x = frz.data.ideas[+b.getAttribute('data-frz')]; if (!x) return;
+    b.disabled = true;
+    post('api/wishlist', { action: 'add', text: (x.name + ' (freezer)').slice(0, 60) }).then(function () {
+      frz.added[x.name] = true; renderFreezer(); toast('Added to next week: ' + x.name + '. The bot uses what\'s in the freezer.'); loadWish();
+    }).catch(function (er) { b.disabled = false; toast('Couldn\'t add it: ' + er.message); });
+  });
 
   // ---------- cupboard photo: which cupboard, photos, tick list, save ----------
   var snap = null;
@@ -2687,6 +3131,7 @@
     post('api/cupboard/place', { place: place, items: names }).then(function (j) {
       toast('Saved ' + j.saved + ' thing' + (j.saved === 1 ? '' : 's') + ' for ' + place);
       closeSnap(); load();
+      if (/freez/i.test(place)) { frz.waiting = true; setTimeout(loadFreezer, 1500); }
     }).catch(function (er) { toast('Could not save: ' + er.message); if (snap) renderSnap(); });
   });
   $('snap').addEventListener('input', function (e) { if (snap && e.target.id === 'snapName') { snap.place = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 30); snapRefreshFoot(); } });
@@ -2805,11 +3250,29 @@
       : (pc.name ? 'Using ' + pc.name + '. ' : '') + (pc.provider === 'gemini' ? 'Google’s image model, a few pence a picture.' : pc.provider === 'openrouter' ? 'An image model on OpenRouter, using your OpenRouter key (the same one Claude uses), a few pence a picture.' : pc.provider === 'local' ? 'Your own picture server at the local AI address, free.' : pc.provider === 'openai' ? '' : '');
     $('picModelNote').textContent = pc && pc.provider === 'openrouter' ? 'Any OpenRouter model that makes images, e.g. google/gemini-2.5-flash-image' : pc && pc.provider === 'local' ? 'The model name your picture server uses' : 'Leave it as it is unless you want a different one';
   }
+  function renderDayMealSettings(s) {
+    $('sBf').checked = s.breakfast === true; $('sLn').checked = s.lunch === true;
+    $('bfOpts').hidden = s.breakfast !== true; $('lnOpts').hidden = s.lunch !== true;
+    $('sBfQuick').checked = s.bf_quick !== false; $('sBfFry').checked = s.bf_fryup !== false;
+    var fd = s.fryup_days || ['Sat', 'Sun'], fb = $('sFryDays').querySelectorAll('[data-fd]');
+    for (var i = 0; i < fb.length; i++) { fb[i].setAttribute('aria-pressed', String(fd.indexOf(fb[i].getAttribute('data-fd')) !== -1)); fb[i].disabled = s.bf_fryup === false; }
+    $('sLnQuick').checked = s.lunch_quick !== false; $('sLnHealthy').checked = s.lunch_healthy !== false;
+    $('sLnDays').value = s.lunch_days || 'every';
+    if (document.activeElement !== $('sBfBudget')) $('sBfBudget').value = s.breakfast_budget_gbp || 12;
+    if (document.activeElement !== $('sLnBudget')) $('sLnBudget').value = s.lunch_budget_gbp || 25;
+    $('sBfBudgetV').textContent = '£' + $('sBfBudget').value; $('sLnBudgetV').textContent = '£' + $('sLnBudget').value;
+    $('dmNowNote').textContent = s.breakfast === true || s.lunch === true ? 'Plans them now and adds them to this week\'s basket. Otherwise they start with the next shop' : 'Takes breakfast and lunch out of this week\'s basket, if they\'re in it';
+  }
   function renderSettings() {
     var s = state.settings; if (!s) return;
     fillShopNames();
     renderAllergy(s); renderPics(s); renderDiet(s); renderSpice(s);
     $('sCarbs').checked = s.carbs === true;
+    renderDayMealSettings(s);
+    $('sAppliance').value = s.appliance || 'oven';
+    $('applNote').textContent = s.appliance === 'airfryer' ? 'No oven: dinners and recipes use the air fryer and hob' : s.appliance === 'both' ? 'Recipes add an air fryer way where it helps; pick Oven or Air fryer on tonight’s card' : 'Recipes are written for the oven and hob';
+    $('sFrzIdeas').checked = s.freezer_ideas !== false;
+    applyLook(LOOKS[qs.get('look')] ? qs.get('look') : (s.look || 'photo'));
     $('sBrands').value = s.brands || 'mixed';
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
@@ -2920,6 +3383,37 @@
       .then(function (j) { $('importNote').textContent = 'Imported: ' + (j.imported || []).join(', '); toast('Imported. Everything from the old bot is here now'); loadSettings(); load(); })
       .catch(function (e) { $('importNote').textContent = 'Couldn’t import: ' + e.message; toast('Couldn’t import: ' + e.message); });
     this.value = '';
+  });
+  $('sBf').addEventListener('change', function () { saveSetting({ breakfast: this.checked }, this.checked ? 'Breakfasts on from the next shop. Tap Update this week to add them now' : 'Breakfasts off from the next shop'); });
+  $('sLn').addEventListener('change', function () { saveSetting({ lunch: this.checked }, this.checked ? 'Lunches on from the next shop. Tap Update this week to add them now' : 'Lunches off from the next shop'); });
+  $('sBfQuick').addEventListener('change', function () { saveSetting({ bf_quick: this.checked }, this.checked ? 'Quick weekday breakfasts' : 'Weekday breakfasts can take a bit longer'); });
+  $('sBfFry').addEventListener('change', function () { saveSetting({ bf_fryup: this.checked }, this.checked ? 'Fry-ups at the weekend' : 'No fry-ups'); });
+  $('sLnQuick').addEventListener('change', function () { saveSetting({ lunch_quick: this.checked }, this.checked ? 'Lunches in 15 minutes or less' : 'Lunches can take longer'); });
+  $('sLnHealthy').addEventListener('change', function () { saveSetting({ lunch_healthy: this.checked }, this.checked ? 'Healthy lunches' : 'Any lunches'); });
+  $('sLnDays').addEventListener('change', function () { saveSetting({ lunch_days: this.value }, 'Lunch on ' + this.options[this.selectedIndex].text.toLowerCase()); });
+  $('sFryDays').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fd]'); if (!b || b.disabled) return;
+    var cur = (state.settings && state.settings.fryup_days) || ['Sat', 'Sun'], d = b.getAttribute('data-fd');
+    var next = (cur.indexOf(d) === -1 ? cur.concat([d]) : cur.filter(function (x) { return x !== d; })).sort(function (a, b) { return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(a) - ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(b); });
+    if (!next.length) { toast('Keep one day, or switch fry-ups off'); return; }
+    saveSetting({ fryup_days: next }, 'Fry-ups on ' + next.map(function (x) { return x === 'Sat' ? 'Saturday' : 'Sunday'; }).join(' and '));
+  });
+  $('sBfBudget').addEventListener('input', function () { $('sBfBudgetV').textContent = '£' + this.value; });
+  $('sLnBudget').addEventListener('input', function () { $('sLnBudgetV').textContent = '£' + this.value; });
+  $('sBfBudget').addEventListener('change', function () { saveSetting({ breakfast_budget_gbp: Number(this.value) }, 'Breakfast budget £' + this.value + ' a week'); });
+  $('sLnBudget').addEventListener('change', function () { saveSetting({ lunch_budget_gbp: Number(this.value) }, 'Lunch budget £' + this.value + ' a week'); });
+  $('dmNow').addEventListener('click', function () {
+    post('api/daymeals/plan', {}).then(function () { busy('Planning breakfast and lunch…', 'Breakfast and lunch'); }).catch(function (er) { toast('Couldn\'t start: ' + er.message); });
+  });
+  $('sFrzIdeas').addEventListener('change', function () { saveSetting({ freezer_ideas: this.checked }, this.checked ? 'Freezer ideas on' : 'Freezer ideas off'); loadFreezer(); });
+  $('sLook').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-look-set]'); if (!b) return;
+    var l = b.getAttribute('data-look-set'); applyLook(l);
+    saveSetting({ look: l }, LOOKS[l] + ' look, on every screen');
+  });
+  $('sAppliance').addEventListener('change', function () {
+    var v = this.value;
+    saveSetting({ appliance: v }, v === 'airfryer' ? 'Air fryer: tonight’s and later recipes are being rewritten for it' : v === 'both' ? 'Oven and air fryer: recipes add an air fryer way where it helps' : 'Oven recipes');
   });
   $('sCarbs').addEventListener('change', function () { saveSetting({ carbs: this.checked }, this.checked ? 'Carb counting on: carbs show on every dinner' : 'Carb counting off'); });
   $('sStepPics').addEventListener('change', function () { saveSetting({ step_pictures: this.checked }, this.checked ? 'Step pictures on: this week’s are being made' : 'No more step pictures'); });
@@ -3061,7 +3555,7 @@
 
   checkVersion();
   fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.running && /^swap/.test(j.task || '')) busy('Swapping a dinner…'); }).catch(function () {});
-  load(); loadEss(); loadSettings(); loadWish(); loadUnpack(); pollRemote();
+  load(); loadEss(); loadSettings(); loadWish(); loadUnpack(); pollRemote(); loadFreezer();
   if (state.view === 'more') loadHistory();
   if (tourDue) openTour();
   if (qs.get('tab')) state.tab = qs.get('tab');

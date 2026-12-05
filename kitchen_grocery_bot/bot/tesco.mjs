@@ -10,6 +10,7 @@ import {
   shop, essProduct, dietList, dietCheckers, dietNeedsHits, isOwnBrand,
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
+import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
 
 const c = cfg();
 const SHOP = shop();                       // Tesco or Sainsbury's
@@ -71,6 +72,21 @@ if (ALLERGY.length || DIET_STRICT.length) {   // snacks and drinks too (and vege
 const rotTerms = new Set(extrasPick.rotating.map(r => r.term));
 for (const e of [...extrasPick.fixed, ...extrasPick.rotating]) {
   merged.set("extras:" + e.term.toLowerCase(), { term: e.term, qty: e.qty || 1, byDay: {}, meals: ["extras"] });
+}
+
+// ---------- 1c. breakfast and lunch (Settings; both off unless switched on, with their own budget) ----------
+const dmFile = readJSON(DATA + "daymeals-latest.json");
+const DM = dmFile && dmFile.week_start === plan.week_start && dayMealsOn() ? dmFile : null;
+const DM_BUDGET = DM ? dayMealBudget() : { breakfast: 0, lunch: 0, total: 0 };
+if (DM) for (const s of DM.shopping || []) {
+  if (!s.search_term || !(s.quantity >= 1)) continue;
+  const cup = inCupboard(s.search_term, cupItems);
+  if (cup) { cupboardUsed.push({ term: s.search_term, day: "daymeals", item: cup.name }); continue; }
+  const k = "dm:" + s.search_term.toLowerCase().trim();
+  const cur = merged.get(k) || { term: s.search_term, qty: 0, byDay: {}, meals: ["daymeals"], dmFor: [] };
+  cur.qty = Math.min(8, cur.qty + s.quantity);
+  cur.dmFor = [...new Set([...cur.dmFor, ...(s.for === "both" ? ["breakfast", "lunch"] : [s.for])])];
+  merged.set(k, cur);
 }
 
 // ---------- 2. search the shop (with a per-week cache so swaps only search new items) ----------
@@ -193,13 +209,14 @@ for (const m of merged.values()) {
       try { cands = pickAll(simple); } catch { /* missing */ }
     }
   }
-  const extra = m.meals[0] === "extras";
-  if (!cands.length) { missing.push({ term: m.term, days: extra ? [] : [...new Set(m.meals)], extra }); continue; }
+  const extra = m.meals[0] === "extras", daymeal = m.meals[0] === "daymeals";
+  if (!cands.length) { missing.push({ term: m.term, days: extra || daymeal ? [] : [...new Set(m.meals)], extra, daymeal: daymeal || undefined }); continue; }
   const p = cands[0];
+  const dmFor = daymeal ? (m.dmFor.length === 2 ? "breakfast and lunch" : m.dmFor[0]) : null;
   lines.push({
     fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null, link: p.link || null,
-    days: extra ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : [...new Set(m.meals)].join(", "),
-    term: m.term, extra, rotating: rotTerms.has(m.term), cands,
+    days: extra || daymeal ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : daymeal ? dmFor : [...new Set(m.meals)].join(", "),
+    term: m.term, extra, daymeal: daymeal || undefined, dm_for: daymeal ? m.dmFor : undefined, rotating: rotTerms.has(m.term), cands,
     alt: cands.cheapest && String(cands.cheapest.sku) !== String(p.sku) ? cands.cheapest : undefined,   // a cheaper match (cost breakdown)
   });
 }
@@ -295,7 +312,26 @@ const wasteSaved = r2(waste.reduce((t, w) => t + w.saved, 0));
 // ---------- 4. costs ----------
 const sum = a => r2(a.reduce((t, l) => t + cost(l).total, 0));
 const shelfSum = a => r2(a.reduce((t, l) => t + cost(l).shelfTotal, 0));
-const dinnerLines = lines.filter(l => !l.extra);
+// breakfast and lunch: a staple already brings it (bread, milk...), so it isn't bought twice
+const stapleSkus = new Set(staples.map(l => String(l.sku)));
+for (const l of lines.filter(x => x.daymeal && stapleSkus.has(String(x.sku)))) {
+  lines.splice(lines.indexOf(l), 1);
+  waste.push({ term: l.term, title: l.title, sku: String(l.sku), qty: l.qty, why: "already in the weekly staples", saved: cost(l).total, group: "breakfast & lunch", how: "removed" });
+}
+const dinnerLines = lines.filter(l => !l.extra && !l.daymeal);
+let dayMealLines = lines.filter(l => l.daymeal);
+// over the breakfast and lunch budget: switch to the cheapest good match where there is one, most saved first
+let dmSwitched = 0;
+if (DM && DM_BUDGET.total > 0) {
+  const over = () => r2(dayMealLines.reduce((t, l) => t + cost(l).total, 0) - DM_BUDGET.total);
+  const cheaper = dayMealLines.filter(l => l.alt && l.alt.price).map(l => ({ l, save: cost(l).total - lineCost(l.qty, l.alt.price, l.alt.cc).total })).filter(x => x.save > 0.05).sort((a, b) => b.save - a.save);
+  for (const { l } of cheaper) {
+    if (over() <= 0.5) break;
+    Object.assign(l, { sku: l.alt.sku, title: l.alt.title, price: l.alt.price, cc: l.alt.cc, clubcard: l.alt.cc ? l.alt.cc.text : null, image: l.alt.image || l.image, link: l.alt.link || null, cheaper_pick: true, alt: undefined });
+    l.cands = [l.alt || { sku: l.sku, title: l.title, price: l.price, cc: l.cc }, ...(l.cands || []).filter(x => String(x.sku) !== String(l.sku))];
+    dmSwitched++;
+  }
+}
 let extraLines = lines.filter(l => l.extra);
 const allowance = c.extras_allowance_gbp;
 const dropped = [];
@@ -305,7 +341,7 @@ while (sum(extraLines) > allowance) {
   extraLines = extraLines.filter(l => l !== rot);
   dropped.push(rot.title);
 }
-const all = [...dinnerLines, ...extraLines, ...staples, ...essentialLines];
+const all = [...dinnerLines, ...dayMealLines, ...extraLines, ...staples, ...essentialLines];
 for (const l of all) { const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(l.title); }
 const mixedSaved = applyMixedOffers(all);          // "Any 2 for £5" across different products in the basket
 if (mixedSaved) console.log(`Mixed offers ("any 2 for...") save another £${mixedSaved.toFixed(2)}`);
@@ -316,10 +352,13 @@ for (const l of dinnerLines) {
   const req = Object.values(l.byDay).reduce((a, b) => a + b, 0) || 1;
   for (const [d, q] of Object.entries(l.byDay)) mealCosts[d] = r2(mealCosts[d] + total * (q / req));
 }
-const dinners = tot(dinnerLines), extrasTotal = tot(extraLines), stp = tot(staples), essTotal = tot(essentialLines);
+const dinners = tot(dinnerLines), extrasTotal = tot(extraLines), stp = tot(staples), essTotal = tot(essentialLines), dmTotal = tot(dayMealLines);
 const foodBudget = c.weekly_budget_gbp - c.extras_allowance_gbp;
-const food = r2(dinners + stp), budgeted = r2(food + extrasTotal), total = r2(budgeted + essTotal);   // essentials sit outside the budget
-const shelf = r2(shelfSum(dinnerLines) + shelfSum(extraLines) + shelfSum(staples) + shelfSum(essentialLines));
+// breakfast and lunch have their own budget on top; essentials sit outside the budget
+const food = r2(dinners + stp), budgeted = r2(food + extrasTotal + dmTotal), total = r2(budgeted + essTotal);
+const shelf = r2(shelfSum(dinnerLines) + shelfSum(dayMealLines) + shelfSum(extraLines) + shelfSum(staples) + shelfSum(essentialLines));
+const dmCosts = { breakfast: 0, lunch: 0 };
+for (const l of dayMealLines) { const f = l.dm_for || []; for (const k of f) dmCosts[k] = r2(dmCosts[k] + l.line_total / f.length); }
 
 console.log(`\n(shop: ${SHOP.name})\n=== DINNER INGREDIENTS ===`);
 for (const l of dinnerLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]" : ""}  £${l.line_total.toFixed(2)}${l.clubcard ? `   [${l.cc && l.cc.clubcard ? SHOP.card : "Offer"}: ` + l.clubcard + "]" : ""}\n      for: ${l.for}   (searched: ${l.term})`);
@@ -328,18 +367,20 @@ for (const l of extraLines) console.log(`${l.qty} x ${l.title}${l.fav ? "  [fav]
 if (dropped.length) console.log(`  (dropped to stay within £${allowance}: ${dropped.join("; ")})`);
 console.log("\n=== STAPLES ===");
 for (const l of staples) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}${l.real_price ? "" : "  (estimated)"}`);
+if (dayMealLines.length) { console.log(`\n=== BREAKFAST & LUNCH (own budget £${DM_BUDGET.total}) ===`); for (const l of dayMealLines) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}   (${l.for})${l.cheaper_pick ? "   (cheaper pick, to stay in budget)" : ""}`); }
 if (essentialLines.length) { console.log("\n=== ESSENTIALS (outside the budget) ==="); for (const l of essentialLines) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}`); }
 if (cupboardUsed.length) console.log("\n=== FROM THE CUPBOARD (not bought) ===\n" + cupboardUsed.map(x => `  - ${x.item} (${x.day})`).join("\n"));
 if (missing.length) { console.log("\n=== NOT FOUND (needs a look) ==="); missing.forEach(m => console.log("  - " + m.term)); }
-console.log(`\nDinners £${dinners.toFixed(2)} + staples £${stp.toFixed(2)} = food £${food.toFixed(2)} (budget £${foodBudget})   + extras £${extrasTotal.toFixed(2)} (budget £${allowance})   = £${budgeted.toFixed(2)}${essTotal ? `   + essentials £${essTotal.toFixed(2)} = £${total.toFixed(2)}` : ""}`);
+console.log(`\nDinners £${dinners.toFixed(2)} + staples £${stp.toFixed(2)} = food £${food.toFixed(2)} (budget £${foodBudget})   + extras £${extrasTotal.toFixed(2)} (budget £${allowance})${DM ? `   + breakfast & lunch £${dmTotal.toFixed(2)} (budget £${DM_BUDGET.total})` : ""}   = £${budgeted.toFixed(2)}${essTotal ? `   + essentials £${essTotal.toFixed(2)} = £${total.toFixed(2)}` : ""}`);
 console.log(`Offers save £${r2(shelf - total).toFixed(2)} (shelf price £${shelf.toFixed(2)})`);
 console.log("Per dinner: " + DAYS.map(d => `${d} £${mealCosts[d].toFixed(2)}`).join(", "));
 
 const preview = {
   version: 2, shop: SHOP.id, week_start: plan.week_start || null, weekKey, generated_at: new Date().toISOString(),
-  dinnerLines, extraLines, staples, essentialLines, missing, cupboardUsed, dropped, mealCosts, waste,
-  totals: { dinners, staples: stp, food, extras: extrasTotal, budgeted, essentials: essTotal, total, shelf, savings: r2(shelf - total), waste_saved: wasteSaved },
-  budget: { food: foodBudget, extras: allowance }, overBy: r2(food - foodBudget),
+  dinnerLines, dayMealLines, extraLines, staples, essentialLines, missing, cupboardUsed, dropped, mealCosts, waste,
+  totals: { dinners, staples: stp, food, extras: extrasTotal, daymeals: dmTotal, budgeted, essentials: essTotal, total, shelf, savings: r2(shelf - total), waste_saved: r2(waste.reduce((t, w) => t + w.saved, 0)) },
+  budget: { food: foodBudget, extras: allowance, ...(DM ? { daymeals: DM_BUDGET.total, breakfast: DM_BUDGET.breakfast, lunch: DM_BUDGET.lunch } : {}) },
+  daymeal_costs: DM ? dmCosts : undefined, daymeal_cheaper_picks: dmSwitched || undefined, overBy: r2(food - foodBudget),
 };
 writeJSON(DATA + "basket-preview.json", preview);
 
@@ -350,10 +391,10 @@ if (c.fill_mode === "list") { console.log(`\nList mode: the ${SHOP.name} basket 
 // Safety limits cover the planned shop; essentials have their own cap because they're tapped in by hand.
 const items = all.filter(l => !l.essential).reduce((t, l) => t + l.qty, 0);
 const essItems = essentialLines.reduce((t, l) => t + l.qty, 0);
-const maxItems = c.max_items || 70, maxEss = c.essentials_max_items || 30;
+const maxItems = (c.max_items || 70) + (DM ? (c.daymeal_max_items || 40) : 0), maxEss = c.essentials_max_items || 30;
 if (items > maxItems) { console.error(`\nSTOP: ${items} items is over the ${maxItems} item safety limit.`); process.exit(1); }
 if (essItems > maxEss) { console.error(`\nSTOP: ${essItems} essentials is over the ${maxEss} item safety limit.`); process.exit(1); }
-if (budgeted > c.weekly_budget_gbp * 1.15) { console.error(`\nSTOP: £${budgeted.toFixed(2)} is more than 15% over the £${c.weekly_budget_gbp} budget.`); process.exit(1); }
+if (budgeted > (c.weekly_budget_gbp + DM_BUDGET.total) * 1.15) { console.error(`\nSTOP: £${budgeted.toFixed(2)} is more than 15% over the £${r2(c.weekly_budget_gbp + DM_BUDGET.total)} budget.`); process.exit(1); }
 if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not found and will be skipped.`);
 
 const ownedPath = DATA + "basket-owned.json";

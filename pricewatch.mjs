@@ -18,7 +18,7 @@ export function runPriceWatch() {
   store.items = store.items || {};
 
   // this week's prices: everything in the shop, plus favourites that weren't bought
-  const lines = [...(pv.dinnerLines || []), ...(pv.extraLines || []), ...(pv.staples || []), ...(pv.essentialLines || [])].filter(l => l.sku && Number(l.price) > 0);
+  const lines = [...(pv.dinnerLines || []), ...(pv.dayMealLines || []), ...(pv.extraLines || []), ...(pv.staples || []), ...(pv.essentialLines || [])].filter(l => l.sku && Number(l.price) > 0);
   const now = new Map();
   for (const l of lines) now.set(String(l.sku), { title: l.title, price: Number(l.price), cc: l.cc || null, basket: true, staple: !!l.staple });
   const favSkus = new Set(favs.map(f => String(f.sku)));
@@ -61,6 +61,31 @@ export function runPriceWatch() {
   const out = { week, at: new Date().toISOString(), rises: rises.sort((a, b) => b.diff - a.diff), drops: drops.sort((a, b) => a.diff - b.diff), new_offers: newOffers, fav_offers: favOffers, usual, learning: !bought.some(w => w.week_start < week) };
   writeJSON(DATA + "pricewatch-latest.json", out);
   return { ok: true, ...out };
+}
+
+// one product's price against its own history: "usual" is the middle price of the weeks before this one
+// (3 or more weeks), otherwise the last time it was seen. cheaper_pct / dearer_pct when it's 15% or more out.
+export function priceStats(entry, weekStart, nowUnit) {
+  if (!entry || !Array.isArray(entry.history)) return null;
+  const past = entry.history.filter(h => h.week && (!weekStart || h.week < weekStart) && Number(h.unit) > 0);
+  if (!past.length) return null;
+  const units = past.map(h => Number(h.unit)).sort((a, b) => a - b), n = units.length;
+  const usual = n >= 3 ? (n % 2 ? units[(n - 1) / 2] : (units[n / 2 - 1] + units[n / 2]) / 2) : Number(past.at(-1).unit);
+  const out = { weeks: n, basis: n >= 3 ? "usual" : "last time", usual: r2(usual), low: r2(units[0]), high: r2(units[n - 1]) };
+  const now = Number(nowUnit);
+  if (now > 0 && usual > 0) {
+    const pct = Math.round(((usual - now) / usual) * 100);
+    if (pct >= 15) out.cheaper_pct = pct; else if (pct <= -15) out.dearer_pct = -pct;
+  }
+  return out;
+}
+export function priceHistory(sku) {
+  const store = readJSON(DATA + "prices.json", { items: {} }) || { items: {} };
+  const it = (store.items || {})[String(sku)];
+  if (!it) return null;
+  const h = it.history || [], last = h.at(-1);
+  return { sku: String(sku), title: it.title, short: shortName(it.title), history: h, stats: last ? priceStats(it, last.week, last.unit) : null,
+    low: h.length ? Math.min(...h.map(x => x.unit)) : null, high: h.length ? Math.max(...h.map(x => x.unit)) : null };
 }
 
 function addWeeks(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n * 7); return d.toISOString().slice(0, 10); }

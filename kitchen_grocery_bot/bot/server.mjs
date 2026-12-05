@@ -7,10 +7,12 @@ import {
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
   settings, saveSettings, londonClock, hhmmToMins, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
-  shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey,
+  shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey, APPLIANCES,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
-import { runPriceWatch, monthSummary, monthName } from "./pricewatch.mjs";
+import { runPriceWatch, monthSummary, monthName, priceHistory } from "./pricewatch.mjs";
+import { dayMealsOn } from "./daymeals.mjs";
+import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
 import { buildCosts } from "./costs.mjs";
@@ -136,6 +138,10 @@ async function weekly() {
     try { const pm = essentialsPromote(plan().week_start); if (pm.moved) console.log(`essentials: ${pm.moved} item(s) saved for this week`); }
     catch (e) { console.error("essentials promote failed:", e.message); }
     fs.rmSync(DATA + "extras-latest.json", { force: true });     // new week, new snack picks
+    if (dayMealsOn()) {                                            // breakfast and lunch (Settings), with their own budget
+      const dm = await run("node", ["daymeals.mjs"]);
+      if (dm.code !== 0) console.error("breakfast and lunch skipped:", reason(dm));
+    } else fs.rmSync(DATA + "daymeals-latest.json", { force: true });
 
     // Real shop prices: if the week is over the food budget, ask the planner for a cheaper week (twice at most)
     const tolerance = c.budget_tolerance_gbp ?? 2;
@@ -219,6 +225,40 @@ async function swapMeal(day) {
     endJob(true, `${DAY_NAMES[day]}: ${before} → ${after}`);
     afterRecipes().catch(e => console.error("after recipes:", e.message));
   } catch (e) { endJob(false, String(e).slice(0, 200)); }
+}
+
+// "Plan breakfast and lunch now" (Settings): plans them for this week and updates the basket; switched off, it takes them out
+async function dayMealsNow() {
+  startJob("breakfast and lunch");
+  const c = cfg();
+  try {
+    if (!plan()) return endJob(false, "Plan a week first.");
+    await ensureDisplay();
+    const op = await orderPlaced();
+    if (op.placed) return endJob(false, `This week's order has already been placed, so breakfast and lunch start from next week's shop.`);
+    if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
+    const on = dayMealsOn();
+    if (on) {
+      const dm = await run("node", ["daymeals.mjs"]);
+      if (dm.code !== 0) return endJob(false, "Couldn't plan breakfast and lunch: " + reason(dm).split("\n").at(-1));
+    } else fs.rmSync(DATA + "daymeals-latest.json", { force: true });
+    const f = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
+    if (f.code !== 0) {
+      const login = LOGIN.test((f.out || "") + (f.err || ""));
+      return endJob(false, login ? needSignin() : "Basket update failed: " + (f.err || f.out).trim().split("\n").at(-1));
+    }
+    const r = buildReceipt();
+    endJob(true, on ? `Breakfast and lunch planned: £${(r.totals.daymeals || 0).toFixed(2)} added to the basket` : "Breakfast and lunch taken out of the basket");
+  } catch (e) { endJob(false, String(e).slice(0, 200)); }
+}
+
+// "Get ideas" from the freezer list (also after a photo of the freezer is saved)
+let freezerBusy = false;
+async function freezerRefresh() {
+  if (freezerBusy || settings().freezer_ideas === false) return;
+  freezerBusy = true;
+  try { const r = await run("node", ["freezer.mjs"]); if (r.code !== 0) console.error("freezer ideas:", reason(r)); }
+  finally { freezerBusy = false; }
 }
 
 async function skip() {
@@ -806,6 +846,7 @@ function wishUpdate(body) {
   if (body.action === "add") {
     const text = clean(body.text, 60);
     if (text.length < 2) return [400, { error: "type what you'd like" }];
+    if ((w.requests || []).some(r => r.text.toLowerCase() === text.toLowerCase())) return [200, wishView()];   // already asked for
     if ((w.requests || []).length >= 12) return [400, { error: "that's plenty for one week" }];
     w.requests = [...(w.requests || []), { id: "r" + Date.now().toString(36), text, at: new Date().toISOString() }];
   } else if (body.action === "remove") {
@@ -1102,6 +1143,17 @@ function settingsUpdate(body) {
   if (body.pictures !== undefined) out.pictures = !!body.pictures;
   if (body.step_pictures !== undefined) out.step_pictures = !!body.step_pictures;
   if (body.carbs !== undefined) out.carbs = !!body.carbs;
+  // breakfast and lunch (off unless switched on), freezer ideas, and the look
+  for (const k of ["breakfast", "lunch", "bf_quick", "bf_fryup", "lunch_quick", "lunch_healthy", "freezer_ideas"]) if (body[k] !== undefined) out[k] = !!body[k];
+  if (body.fryup_days !== undefined) {
+    if (!Array.isArray(body.fryup_days) || body.fryup_days.some(d => !DAYS.includes(d))) return [400, { error: "fry-up days: Mon to Sun" }];
+    out.fryup_days = DAYS.filter(d => body.fryup_days.includes(d));
+  }
+  if (body.lunch_days !== undefined) { if (!["every", "weekdays", "weekend"].includes(body.lunch_days)) return [400, { error: "lunch days: every, weekdays or weekend" }]; out.lunch_days = body.lunch_days; }
+  if (body.breakfast_budget_gbp !== undefined) { const n = Math.round(Number(body.breakfast_budget_gbp)); if (!(n >= 3 && n <= 60)) return [400, { error: "breakfast budget must be £3-£60" }]; out.breakfast_budget_gbp = n; }
+  if (body.lunch_budget_gbp !== undefined) { const n = Math.round(Number(body.lunch_budget_gbp)); if (!(n >= 5 && n <= 100)) return [400, { error: "lunch budget must be £5-£100" }]; out.lunch_budget_gbp = n; }
+  if (body.appliance !== undefined) { if (!APPLIANCES.includes(body.appliance)) return [400, { error: "cook with: oven, airfryer or both" }]; out.appliance = body.appliance; }
+  if (body.look !== undefined) { if (!["photo", "midnight", "sunny", "classic"].includes(body.look)) return [400, { error: "look: photo, midnight, sunny or classic" }]; out.look = body.look; }
   if (body.brands !== undefined) { if (!["branded", "mixed", "saver"].includes(body.brands)) return [400, { error: "brands: branded, mixed or saver" }]; out.brands = body.brands; }
   if (body.diets !== undefined) {
     if (!Array.isArray(body.diets) || body.diets.some(k => !DIETS[k])) return [400, { error: "unknown diet" }];
@@ -1135,6 +1187,9 @@ function settingsUpdate(body) {
   const { updated, ...keep } = s;
   saveSettings({ ...keep, ...out });
   if ((out.pictures === true && s.pictures === false) || (out.step_pictures === true && s.step_pictures === false)) afterRecipes().catch(() => {});
+  if (out.appliance && out.appliance !== (s.appliance || "oven")) {      // oven / air fryer changed: tonight's and later recipes are rewritten for it
+    run("node", ["recipes.mjs", "--appliance"]).then(r => { if (r.code !== 0) console.error("recipes for the new kitchen:", reason(r)); try { buildReceipt(); } catch { /* keep */ } }).catch(() => {});
+  }
   try { buildReceipt(); } catch { /* no week yet */ }
   return [200, settingsView()];
 }
@@ -1198,6 +1253,10 @@ http.createServer(async (req, res) => {
     const r = await sendPush({ title: "Kitchen notifications are on", body: "This is what they'll look like: time to start tea, the delivery, and Saturday's vote.", url: "/kitchen?app=1", tag: "test" });
     return send(r.sent ? 200 : r.phones ? 502 : 409, r.sent ? { ok: true, ...r } : { error: r.phones ? "the push service didn't accept it (see the bot's logs)" : "no phone has turned notifications on yet", ...r });
   }
+  if (req.method === "GET" && /^\/fonts\/(lora|poppins-(regular|medium|bold))\.ttf$/.test(p)) {   // the looks' fonts (Settings → Appearance)
+    try { res.writeHead(200, { "content-type": "font/ttf", "cache-control": "public, max-age=2592000" }); return res.end(fs.readFileSync(APP + "public" + p)); }
+    catch { return send(404, { error: "not found" }); }
+  }
   if (req.method === "GET" && ASSETS[p]) {
     const file = p === "/apple-touch-icon.png" ? "icon-180.png" : p.slice(1);
     try { res.writeHead(200, { "content-type": ASSETS[p], "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(APP + "public/" + file)); }
@@ -1246,6 +1305,11 @@ http.createServer(async (req, res) => {
     const sh = shop(), last = readJSON(DATA + "signin.json", { state: null }) || {};
     return send(200, { ...((last.shop || "tesco") === sh.id ? last : { state: null }), shop: sh.id, name: sh.name, command: sh.signin });
   }
+  if (req.method === "GET" && p === "/api/freezer") return send(200, { ...freezerView(), busy: freezerBusy });
+  if (req.method === "GET" && p === "/api/prices/item") {
+    const h = priceHistory(String(url.searchParams.get("sku") || "").replace(/[^\w-]/g, "").slice(0, 30));
+    return h ? send(200, h) : send(404, { error: "no price history for that product yet" });
+  }
   if (req.method === "GET" && p === "/api/prices") {
     const months = [];
     const d = new Date(londonToday() + "T12:00:00Z");
@@ -1293,6 +1357,7 @@ http.createServer(async (req, res) => {
   if (req.method === "POST" && (p === "/api/cupboard/scan" || p === "/api/cupboard/place")) {
     if (!lan) return send(403, { error: "home network only" });
     const [code, out] = p === "/api/cupboard/scan" ? await cupboardScan(req) : cupboardPlace(await readBody(req));
+    if (p === "/api/cupboard/place" && code === 200 && isFreezer(out.place)) freezerRefresh().catch(() => {});   // new freezer list: new ideas
     return send(code, out);
   }
   if (req.method === "POST" && p === "/api/photo") {
@@ -1334,9 +1399,20 @@ http.createServer(async (req, res) => {
     const [code, out] = p.endsWith("/add") ? essAdd(body) : p.endsWith("/pick") ? essPick(body) : essButton(body);
     return send(code, out);
   }
-  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry", "/api/skip"].includes(p)) {
+  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry", "/api/skip", "/api/daymeals/plan", "/api/freezer/ideas"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     const body = await readBody(req);
+    if (p === "/api/daymeals/plan") {
+      if (running) return send(409, { error: "the bot is busy, try again in a minute" });
+      dayMealsNow();
+      return send(202, { started: true });
+    }
+    if (p === "/api/freezer/ideas") {
+      if (settings().freezer_ideas === false) return send(409, { error: "freezer ideas are switched off in Settings" });
+      if (!freezerItems().length) return send(409, { error: "take a photo of the freezer first" });
+      await freezerRefresh();
+      return send(200, { ...freezerView(), busy: freezerBusy });
+    }
     if (p === "/api/skip") {                    // "Skip this week" on the kitchen page: empties the basket (the same as Home Assistant's Skip button)
       if (body.confirm !== true) return send(400, { error: "send confirm: true to empty the basket" });
       const r = await skip();
