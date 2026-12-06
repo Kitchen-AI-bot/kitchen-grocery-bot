@@ -14,7 +14,7 @@ import {
 import { chatJSON, aiReady } from "./ai.mjs";
 import { LUNCH_DAYS } from "./daymeals.mjs";
 import { addNeeds, proteinGaps, aiDoubleCheck } from "./mealcheck.mjs";
-import { kidsTeaDays, pickKidsTeas, kidsTeaCost, kidsShare } from "./kidstea.mjs";
+import { kidsTeaDays, pickKidsTeas, kidsTeaCost, kidsShare, kidsLunchDays, kidsTeaOptions } from "./kidstea.mjs";
 
 const c = cfg();
 const S = shop();                            // the shop the dinners are bought from (Tesco or Sainsbury's)
@@ -84,6 +84,17 @@ function newKidsTeas() {
   return Object.fromEntries(days.filter(d => same[d] || fresh[d]).map(d => [d, same[d] || fresh[d]]));
 }
 const KT_DAYS = Object.keys(KT);
+// Settings → Household → Kids' lunch: the children's lunch on the chosen days (lunch budget). A swap keeps the week's.
+const KL = SWAP || FULL ? null : newKidsLunches();
+function newKidsLunches() {
+  const days = kidsLunchDays({ c: { ...c, headcount: HC_FULL } });
+  const old = LAST_PLAN && LAST_PLAN.kids_lunch ? LAST_PLAN.kids_lunch : {};
+  const same = LAST_PLAN && LAST_PLAN.week_start === weekStart ? Object.fromEntries(days.filter(d => old[d]).map(d => [d, old[d]])) : {};
+  const prev = LAST_PLAN && LAST_PLAN.week_start !== weekStart ? Object.values(old).map(x => x.name) : [];
+  const fresh = pickKidsTeas(days.filter(d => !same[d]), d => HC_FULL[d], [...prev, ...Object.values(same).map(x => x.name)], kidsTeaOptions(settings(), c, "lunch"));
+  const out = Object.fromEntries(days.filter(d => same[d] || fresh[d]).map(d => [d, same[d] || fresh[d]]));
+  return Object.keys(out).length ? out : null;
+}
 if (KT_DAYS.length) c.headcount = { ...HC_FULL, ...Object.fromEntries(KT_DAYS.map(d => [d, { adults: HC_FULL[d].adults, kids: 0, toddlers: 0 }])) };   // the dinner: adults only
 // Settings → Cooking → Cook once, eat twice: one dinner is a double batch, and the extra is a later dinner (nothing is
 // bought for that night) or the next day's lunch. The bot picks the nights; cooked leftovers are eaten within 2 days.
@@ -515,7 +526,7 @@ if (!SWAP) {
       swapped_out: [...new Set([...(existing.swapped_out || []), ...OLD_MENU])], swaps: [...(existing.swaps || []), { full: true, from: OLD_MENU, to: fresh, at: new Date().toISOString() }] };
   } else
   plan = { version: 2, week_start: weekStart, generated_at: new Date().toISOString(), meals_budget: weekMealsBudget, meals: plan.meals,
-    away: Object.fromEntries(awayDays.map(d => [d, awayMap[d].mode])), guests, headcount: HC_FULL, leftovers: big ? LEFT : null };
+    away: Object.fromEntries(awayDays.map(d => [d, awayMap[d].mode])), guests, headcount: HC_FULL, leftovers: big ? LEFT : null, ...(KL ? { kids_lunch: KL } : {}) };
 } else {
   const old = existing.meals.find(m => m.day === SWAP);
   if (!old) { console.error(`No ${SWAP} dinner in the current plan.`); process.exit(1); }
@@ -567,6 +578,7 @@ for (const m of plan.meals) {
   m.ingredients.forEach(x => console.log(`   - ${x.quantity} x ${x.search_term}  (~£${Number(x.est_cost_gbp).toFixed(2)})`));
 }
 console.log(`\nEstimated dinner total: £${estTotal(plan.meals).toFixed(2)}`);
+if (plan.kids_lunch) console.log("Kids' lunch: " + Object.entries(plan.kids_lunch).map(([d, x]) => `${d} ${x.name}`).join("; "));
 if (fixes.length) console.log(`Auto-fixed: ${[...new Set(fixes)].join("; ")}`);
 writeJSON(DATA + "plan-latest.json", plan);
 if (argv.includes("--save")) {

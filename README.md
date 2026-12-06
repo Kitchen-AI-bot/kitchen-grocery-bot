@@ -15,7 +15,14 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.1.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.2.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 2.2
+
+- **Kids' lunch** (Settings → Household → Kids' lunch): an easy lunch for the children on the days you pick (Saturday and Sunday to start with), such as beans on toast or a cheese toastie. There's a different one each day, changed every week, and it's paid from the lunch budget.
+- **Add to this week:** switched on kids' tea or kids' lunch after Sunday's plan? Settings → Household → This week adds them to the days left without changing the dinners.
+
+**Updating:** `git pull`, then `docker compose up -d --build`. Nothing else to change.
 
 ## What's new in 2.1
 

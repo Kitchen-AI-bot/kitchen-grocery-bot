@@ -2,6 +2,12 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.2.0 (December 2026)
+
+- **Kids' lunch** (Settings → Household): an easy weekend lunch for the children (beans on toast, cheese toasties…), a different one each day and changed every week, on the lunch budget.
+- **Add to this week:** kids' tea and kids' lunch switched on after Sunday's plan can go on the days left, without changing the dinners.
+- Fix: "pasta" in the cupboard no longer counts as pasta sauce.
+
 ## 2.1.0 (December 2026)
 
 - **Kids' tea** (Settings → Household): on the nights you choose, the children have their own easy tea (nuggets, fish fingers, pizza…), a different one each night and changed every week, and the dinner is just for the adults. It's bought with that night's shopping, inside the food budget.

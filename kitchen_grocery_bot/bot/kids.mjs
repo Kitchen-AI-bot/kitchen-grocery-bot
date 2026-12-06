@@ -36,6 +36,7 @@ export function kidsView() {
     // this week's kids' teas (Settings → Household → Kids' tea)
     teas: st.kids_tea === true ? ((planNow() || {}).meals || []).filter(m => m.kids_tea && !m.away).map(m => ({ day: m.day, day_name: DAY_NAMES[m.day], name: m.kids_tea.name, date: (planNow() || {}).week_start ? addDays(planNow().week_start, DAYS.indexOf(m.day)) : null })) : [],
     kids_tea: st.kids_tea === true, kids_tea_days: st.kids_tea_days || ["Fri", "Sat", "Sun"],
+    lunches: st.kids_lunch === true ? Object.entries((planNow() || {}).kids_lunch || {}).sort((a, b) => DAYS.indexOf(a[0]) - DAYS.indexOf(b[0])).map(([d, x]) => ({ day: d, day_name: DAY_NAMES[d], name: x.name })) : [],
     charts: names.map(k => { const list = (d.stickers[k] || []); return { name: k, total: list.length, week: list.filter(x => x.at.slice(0, 10) >= since).length, recent: list.slice(-24).reverse() }; }),
   };
 }

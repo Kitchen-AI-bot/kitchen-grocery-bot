@@ -23,7 +23,7 @@ import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs"
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
 import { basketProof, problemText } from "./mealcheck.mjs";
-import { KIDS_TEAS, KIDS_TEA_NAMES } from "./kidstea.mjs";
+import { KIDS_TEAS, KIDS_TEA_NAMES, KIDS_LUNCHES, KIDS_LUNCH_NAMES, kidsTeaDays, kidsLunchDays, pickKidsTeas, kidsTeaOptions } from "./kidstea.mjs";
 import { buildCosts } from "./costs.mjs";
 import { HA, haPublish, haNotify, haNotifyReady, haResult, haCalendar, haSchedule, kitchenUrl, haKitchen, haEchoReady, haOrderChanges } from "./ha.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
@@ -404,6 +404,48 @@ async function basketCheck() {
     endJob(true, n ? `Order check: ${n} thing${n > 1 ? "s" : ""} missing` : res.skipped ? "Order check: every dinner has what it needs" : `Order check: all ${res.checked} products are in the ${SN()} basket, and every dinner has what it needs`);
   } catch (e) { endJob(false, String(e).slice(0, 200)); }
 }
+// "Add to this week's shop": kids' tea and kids' lunch switched on after Sunday's plan go on the days still to come,
+// without changing the dinners, then the basket is filled again (the kids' tea nights' recipes are rewritten for the adults)
+async function kidsAddWeek() {
+  startJob("kids' meals");
+  const c0 = cfg();
+  try {
+    await ensureDisplay();
+    const op = await orderPlaced();
+    if (op.placed) return endJob(false, `This week's order has already been placed, so the kids' meals start with next week's plan.`);
+    if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
+    const st = settings(), pl = plan(), before = JSON.stringify(pl), c = { ...c0, headcount: pl.headcount || c0.headcount }, today = londonToday();
+    const ahead = d => dateForDay(pl.week_start, d) >= today, added = [];
+    let teaDays = [];
+    if (st.kids_tea === true) {
+      const open = pl.meals.filter(m => !m.away && !m.leftovers_of && !m.kids_tea && ahead(m.day)).map(m => m.day);
+      const used = pl.meals.filter(m => m.kids_tea).map(m => m.kids_tea.name);
+      const kt = pickKidsTeas(kidsTeaDays({ cookDays: open, c, weekStart: pl.week_start, st }), d => headcount(c, d), used, kidsTeaOptions(st, c0, "tea"));
+      for (const m of pl.meals) if (kt[m.day] && !m.away) { m.kids_tea = kt[m.day]; added.push(`kids' tea ${DAY_NAMES[m.day]}: ${kt[m.day].name}`); }
+      teaDays = Object.keys(kt);
+    }
+    if (st.kids_lunch === true) {
+      const have = pl.kids_lunch || {};
+      const days = kidsLunchDays({ c, st }).filter(d => ahead(d) && !have[d]);
+      const kl = pickKidsTeas(days, d => headcount(c, d), Object.values(have).map(x => x.name), kidsTeaOptions(st, c0, "lunch"));
+      if (Object.keys(kl).length) { pl.kids_lunch = { ...have, ...kl }; for (const [d, x] of Object.entries(kl)) added.push(`kids' lunch ${DAY_NAMES[d]}: ${x.name}`); }
+    }
+    if (!added.length) return endJob(true, "Nothing to add: the kids' meals are already on this week, or none are switched on for the days left.");
+    writeJSON(DATA + "plan-latest.json", pl);
+    const f = await run("node", ["tesco.mjs", ...(c0.fill_mode === "list" ? [] : ["--fill"])]);
+    if (f.code !== 0) {
+      writeJSON(DATA + "plan-latest.json", JSON.parse(before));                  // nothing half-done
+      const login = LOGIN.test((f.out || "") + (f.err || ""));
+      return endJob(false, login ? needSignin() : "Basket update failed, so nothing was added: " + reason(f).split("\n").at(-1));
+    }
+    await run("node", ["saveplan.mjs"]);
+    try { buildReceipt(); } catch { /* keep */ }
+    endJob(true, `Added ${added.join("; ")}`);
+    for (const d of teaDays) { const rc = await run("node", ["recipes.mjs", "--day", d]); if (rc.code !== 0) console.error("recipe:", reason(rc)); }
+    try { buildReceipt(); } catch { /* keep */ }
+  } catch (e) { endJob(false, String(e).slice(0, 200)); }
+}
+
 // "Fix it": the must-haves the check found missing go on that dinner's shopping, then the basket is filled again
 async function orderFix() {
   startJob("order fix");
@@ -1439,7 +1481,7 @@ function settingsView() {
   const c = cfg(), sh = shop();
   return { ...settings(), ha: HA, ha_notify: haNotifyReady(), household: householdView(c), auto_monthly_budget: autoMonthlyBudget(), backup: backupView(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
     diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name),
-    kids_tea_list: KIDS_TEAS.map(([name, items]) => ({ name, items: items.map(i => i[0]) })) };
+    kids_tea_list: KIDS_TEAS.map(([name, items]) => ({ name, items: items.map(i => i[0]) })), kids_lunch_list: KIDS_LUNCHES.map(([name, items]) => ({ name, items: items.map(i => i[0]) })) };
 }
 function settingsUpdate(body) {
   const s = settings(), out = {};
@@ -1563,26 +1605,29 @@ function settingsUpdate(body) {
     if (body.monthly_budget_gbp === null || body.monthly_budget_gbp === "") out.monthly_budget_gbp = null;
     else { const n = Math.round(Number(body.monthly_budget_gbp)); if (!(n >= 100 && n <= 2000)) return [400, { error: "monthly budget must be £100-£2,000 (or blank to work it out from the weekly budget)" }]; out.monthly_budget_gbp = n; }
   }
-  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare", "order_check_ai", "kids_tea"]) if (body[k] !== undefined) out[k] = !!body[k];
-  // Settings → Household → Kids' tea: the nights, which favourites, and the family's own
-  if (body.kids_tea_days !== undefined) {
-    if (!Array.isArray(body.kids_tea_days) || body.kids_tea_days.some(d => !DAYS.includes(d))) return [400, { error: "kids' tea nights: Mon to Sun" }];
-    out.kids_tea_days = DAYS.filter(d => body.kids_tea_days.includes(d));
-  }
-  if (body.kids_tea_off !== undefined) {
-    if (!Array.isArray(body.kids_tea_off)) return [400, { error: "kids' tea: a list of favourites to leave out" }];
-    out.kids_tea_off = KIDS_TEA_NAMES.filter(n => body.kids_tea_off.includes(n));
-  }
-  if (body.kids_tea_own !== undefined) {
-    if (!Array.isArray(body.kids_tea_own) || body.kids_tea_own.length > 8) return [400, { error: "kids' tea: up to 8 of your own" }];
-    const own = [];
-    for (const o of body.kids_tea_own) {
-      const name = clean(String((o && o.name) || "").replace(/<[^>]*>/g, " "), 60);
-      const items = (Array.isArray(o && o.items) ? o.items : []).map(t => clean(String(t || "").replace(/<[^>]*>/g, " "), 50)).filter(t => t.length > 1).slice(0, 6);
-      if (name.length < 2 || !items.length) return [400, { error: "each kids' tea needs a name and at least one thing to buy" }];
-      if (!own.some(x => x.name.toLowerCase() === name.toLowerCase())) own.push({ name, items });
+  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare", "order_check_ai", "kids_tea", "kids_lunch"]) if (body[k] !== undefined) out[k] = !!body[k];
+  // Settings → Household → Kids' tea and Kids' lunch: the days, which favourites, and the family's own
+  for (const [kind, what, names] of [["tea", "kids' tea", KIDS_TEA_NAMES], ["lunch", "kids' lunch", KIDS_LUNCH_NAMES]]) {
+    const dk = `kids_${kind}_days`, ok = `kids_${kind}_off`, wk = `kids_${kind}_own`;
+    if (body[dk] !== undefined) {
+      if (!Array.isArray(body[dk]) || body[dk].some(d => !DAYS.includes(d))) return [400, { error: `${what} days: Mon to Sun` }];
+      out[dk] = DAYS.filter(d => body[dk].includes(d));
     }
-    out.kids_tea_own = own;
+    if (body[ok] !== undefined) {
+      if (!Array.isArray(body[ok])) return [400, { error: `${what}: a list of favourites to leave out` }];
+      out[ok] = names.filter(n => body[ok].includes(n));
+    }
+    if (body[wk] !== undefined) {
+      if (!Array.isArray(body[wk]) || body[wk].length > 8) return [400, { error: `${what}: up to 8 of your own` }];
+      const own = [];
+      for (const o of body[wk]) {
+        const name = clean(String((o && o.name) || "").replace(/<[^>]*>/g, " "), 60);
+        const items = (Array.isArray(o && o.items) ? o.items : []).map(t => clean(String(t || "").replace(/<[^>]*>/g, " "), 50)).filter(t => t.length > 1).slice(0, 6);
+        if (name.length < 2 || !items.length) return [400, { error: `each ${what} needs a name and at least one thing to buy` }];
+        if (!own.some(x => x.name.toLowerCase() === name.toLowerCase())) own.push({ name, items });
+      }
+      out[wk] = own;
+    }
   }
   if (body.leftovers_use !== undefined) { if (!["dinner", "lunch"].includes(body.leftovers_use)) return [400, { error: "the extra portions go to a dinner or a lunch" }]; out.leftovers_use = body.leftovers_use; }
   if (body.kids_day !== undefined) { if (!DAYS.includes(body.kids_day)) return [400, { error: "kids' night: Mon to Sun" }]; out.kids_day = body.kids_day; }
@@ -1797,6 +1842,14 @@ http.createServer(async (req, res) => {
     const r = (() => { try { return buildReceipt(); } catch { return null; } })();
     if (!r) return send(404, { error: "no week planned yet" });
     return send(200, { busy: running && /basket check|order fix/.test(job.task || ""), status: r.status, week_start: r.week_start, ...r.order_check, lines: checkLines(r.order_check) });
+  }
+  if (req.method === "POST" && p === "/api/kids/addweek") {
+    if (!lan) return send(403, { error: "home network only" });
+    if (running) return send(409, { error: "busy", task: job.task });
+    const r = readJSON(DATA + "receipt-latest.json");
+    if (!r) return send(404, { error: "no week planned yet" });
+    if (!["basket", "list"].includes(r.status)) return send(409, { error: "this week's order is placed, so the kids' meals start next week" });
+    kidsAddWeek(); return send(202, { started: true });
   }
   if (req.method === "POST" && ["/api/ordercheck/run", "/api/ordercheck/fix"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });

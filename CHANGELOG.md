@@ -1,5 +1,22 @@
 # Changes
 
+## 2.2.0 (December 2026)
+
+### Kids' lunch
+
+- **An easy lunch for the children on the days you pick** (Saturday and Sunday to start with), with nothing planned for the adults. Turn it on in **Settings → Household → Kids' lunch**.
+- **A different one each day, changed every week,** from: beans on toast, cheese toasties, spaghetti hoops on toast, tomato soup and crusty rolls, chicken sandwiches with cucumber sticks, cheese and tomato pizza bagels, fish finger sandwiches, jacket potato with beans and cheese, and cheese, crackers and grapes. None of them are pork. Untick any the children don't like, or add your own.
+- **Paid from the lunch budget** (Settings → Breakfast & lunch, £25 a week to start), on top of the food budget, and shown with breakfast and lunch on the receipt. If the family lunches are on too, they're planned for the adults only on kids' lunch days.
+- **On the page:** a "Kids' lunch" tile on tonight's card (tap it for the shopping), "Kids' lunch: …" in the week, and this week's kids' lunches on the Kids tab.
+
+### Add the kids' meals to this week
+
+- Turned on kids' tea or kids' lunch after Sunday's plan? **Settings → Household → This week → Add to this week** puts them on the days left without changing the dinners, and tops up the basket. The kids' tea nights' recipes are rewritten for the adults. It's refused once the order is placed.
+
+### Fixes
+
+- A cupboard item like "pasta" no longer counts as pasta sauce (or "rice" as rice noodles), so those get bought.
+
 ## 2.1.0 (December 2026)
 
 ### Kids' tea

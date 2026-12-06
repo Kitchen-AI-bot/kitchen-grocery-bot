@@ -42,7 +42,8 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   breakfast: false, lunch: false, bf_quick: true, bf_fryup: true, fryup_days: ["Sat", "Sun"], lunch_quick: true, lunch_healthy: true, lunch_days: "every",
   breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
   monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true, order_check_ai: true,
-  leftovers_use: "dinner", kids_day: "Fri", kids_tea: false, kids_tea_days: ["Fri", "Sat", "Sun"], kids_tea_off: [], kids_tea_own: [] };
+  leftovers_use: "dinner", kids_day: "Fri", kids_tea: false, kids_tea_days: ["Fri", "Sat", "Sun"], kids_tea_off: [], kids_tea_own: [],
+  kids_lunch: false, kids_lunch_days: ["Sat", "Sun"], kids_lunch_off: [], kids_lunch_own: [] };
 // what the kitchen cooks with (Settings → Cooking): an oven, an air fryer (no oven), or both
 export const APPLIANCES = ["oven", "airfryer", "both"];
 export const appliance = (st = settings()) => (APPLIANCES.includes(st.appliance) ? st.appliance : "oven");
@@ -596,12 +597,14 @@ export function essentialsPromote(weekStart) {
 }
 
 // fuzzy "is this search term already in the cupboard?"
+const NOT_THE_SAME = "sauces?|bakes?|salads?|puddings?|cakes?|noodles?|vinegar|wine|paper|crackers?|kits?|mix|seasoning|paste|pur[eé]e|ketchup|soups?|pots?|sheets?|shells?|dips?|chips|crisps|bars?|drinks?";
 export function inCupboard(term, items) {
   const t = String(term).toLowerCase();
   return items.find(i => {
     const w = String(i.name || i).toLowerCase().trim();
     if (!w) return false;
     const core = w.replace(/s$/, "");
-    return new RegExp(`\\b${core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`).test(t);
+    // "pasta" in the cupboard isn't pasta sauce, and "rice" isn't rice noodles
+    return new RegExp(`\\b${core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b(?!\\s+(?:${NOT_THE_SAME})\\b)`).test(t);
   }) || null;
 }

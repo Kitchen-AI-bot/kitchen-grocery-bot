@@ -81,6 +81,7 @@ export function buildReceipt() {
     if (date === delDate) { start = Math.max(start, delEnd); teaAt = Math.max(tea, start + mins); }
     return { total_minutes: mins, start_at: minsToHHMM(start), tea_at: minsToHHMM(teaAt), delivery_day: date === delDate };
   };
+  const KL = settings().kids_lunch === true && plan.kids_lunch ? plan.kids_lunch : null;
   const cupByDay = {};
   const kidsCupByDay = {};
   for (const u of preview.cupboardUsed || []) { const t = u.kids ? kidsCupByDay : cupByDay; (t[u.day] = t[u.day] || []).push(u.item); }
@@ -121,6 +122,9 @@ export function buildReceipt() {
         return hit.size ? [...hit] : null;
       })() : null,
       label_checks: rec && rec.recipe && (rec.recipe.label_checks || []).length ? rec.recipe.label_checks : null,
+      // Settings → Household → Kids' lunch: that day's kids' lunch (bought with breakfast and lunch, on the lunch budget)
+      kids_lunch: KL && KL[day] ? { name: KL[day].name, kids: KL[day].kids || null,
+        items: (KL[day].items || []).map(i => { const l = (preview.dayMealLines || []).find(x => x.kids_lunch && String(x.term).toLowerCase() === String(i.search_term).toLowerCase()); return l ? l.short || shortName(l.title) : i.search_term; }) } : null,
       kids_tea: m.kids_tea && !m.away ? { name: m.kids_tea.name, kids: h.kids_tea || m.kids_tea.kids || null,
         items: [...kidsLines.map(l => l.short || shortName(l.title)), ...(kidsCupByDay[day] || []).map(x => `${x} (cupboard)`)], item_ids: kidsLines.map(l => String(l.sku)),
         cost: preview.kidsTeaCosts && preview.kidsTeaCosts[day] != null ? preview.kidsTeaCosts[day] : null } : null,

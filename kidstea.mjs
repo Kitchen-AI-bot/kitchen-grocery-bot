@@ -16,18 +16,33 @@ export const KIDS_TEAS = [
   ["Cheesy tomato pasta", [["fusilli pasta 500g", 6, 0.8], ["tomato pasta sauce 500g", 5, 1.1], ["grated mild cheddar 250g", 6, 2.3]]],
   ["Chicken goujons, wedges and peas", [["breaded chicken goujons", 3, 2.6], ["potato wedges 750g", 4, 1.7], ["garden peas 1kg", 10, 1.2]]],
 ];
+// kids' lunch (Settings → Household → Kids' lunch): an easy lunch for the children on the chosen days (Saturday and
+// Sunday by default), paid from the lunch budget. Same shape: [name, [[search words, children one pack feeds, rough £], ...]]
+export const KIDS_LUNCHES = [
+  ["Beans on toast", [["baked beans 4 pack", 8, 1.6], ["thick white bread 800g", 8, 1.0]]],
+  ["Cheese toasties", [["thick white bread 800g", 8, 1.0], ["mild cheddar 400g", 8, 2.6]]],
+  ["Spaghetti hoops on toast", [["spaghetti hoops 4 pack", 8, 1.8], ["thick white bread 800g", 8, 1.0]]],
+  ["Tomato soup and crusty rolls", [["cream of tomato soup 4 pack", 6, 2.4], ["crusty white rolls 6 pack", 6, 1.0]]],
+  ["Chicken sandwiches and cucumber sticks", [["cooked chicken slices", 3, 2.0], ["soft white rolls 6 pack", 6, 1.0], ["cucumber", 6, 0.6]]],
+  ["Cheese and tomato pizza bagels", [["plain bagels 5 pack", 5, 1.1], ["tomato pizza sauce", 8, 1.0], ["grated mozzarella 250g", 6, 2.0]]],
+  ["Fish finger sandwiches", [["fish fingers 10 pack", 3, 2.3], ["soft white rolls 6 pack", 6, 1.0]]],
+  ["Jacket potato with beans and cheese", [["baking potatoes 4 pack", 4, 1.2], ["baked beans 4 pack", 8, 1.6], ["grated mild cheddar 250g", 6, 2.3]]],
+  ["Cheese, crackers and grapes", [["cheese crackers", 6, 1.2], ["mild cheddar 400g", 8, 2.6], ["seedless grapes 500g", 5, 2.0]]],
+];
+export const KIDS_LUNCH_NAMES = KIDS_LUNCHES.map(([n]) => n);
 const clean = (s, n) => String(s || "").replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 export const KIDS_TEA_NAMES = KIDS_TEAS.map(([n]) => n);
 
 // the favourites in use: the built-in ones not switched off, plus the family's own, minus anything the house can't have
-export function kidsTeaOptions(st = settings(), c = cfg()) {
-  const off = new Set((st.kids_tea_off || []).map(x => String(x).toLowerCase()));
-  const own = (st.kids_tea_own || []).map(o => [clean(o.name, 60), (o.items || []).map(t => [clean(t, 50), 4, 2]).filter(x => x[0].length > 1)]).filter(o => o[0] && o[1].length);
+export function kidsTeaOptions(st = settings(), c = cfg(), kind = "tea") {
+  const LIST = kind === "lunch" ? KIDS_LUNCHES : KIDS_TEAS;
+  const off = new Set((st[`kids_${kind}_off`] || []).map(x => String(x).toLowerCase()));
+  const own = (st[`kids_${kind}_own`] || []).map(o => [clean(o.name, 60), (o.items || []).map(t => [clean(t, 50), 4, 2]).filter(x => x[0].length > 1)]).filter(o => o[0] && o[1].length);
   const ALLERGY = allergyList(st), DIETX = dietCheckers(st);
   const words = (c.dislikes || []).map(d => String(d).toLowerCase().trim()).filter(d => d && !d.includes(" "));
   const dis = words.length ? new RegExp("\\b(" + words.join("|") + ")s?\\b", "i") : null;
   const bad = t => (dis && dis.test(t)) || allergyHits(t, ALLERGY).length || allergyHits(t, DIETX).length;
-  return [...KIDS_TEAS.filter(([n]) => !off.has(n.toLowerCase())).map(([name, items]) => ({ name, items, own: false })), ...own.map(([name, items]) => ({ name, items, own: true }))]
+  return [...LIST.filter(([n]) => !off.has(n.toLowerCase())).map(([name, items]) => ({ name, items, own: false })), ...own.map(([name, items]) => ({ name, items, own: true }))]
     .filter(o => !bad(o.name) && !o.items.some(([t]) => bad(t)));
 }
 
@@ -39,6 +54,13 @@ export function kidsTeaDays({ cookDays, c, weekStart, st = settings() }) {
   const kd = readJSON(DATA + "kids.json", {}) || {};
   const pick = weekStart && kd.picks && kd.picks[weekStart];
   return DAYS.filter(d => want.includes(d) && cookDays.includes(d) && !(pick && pick.day === d)).filter(d => { const h = headcount(c, d); return h.adults > 0 && h.kids + h.toddlers > 0; });
+}
+
+// which days get a kids' lunch: the chosen days with children eating at home
+export function kidsLunchDays({ c, st = settings() }) {
+  if (st.kids_lunch !== true) return [];
+  const want = Array.isArray(st.kids_lunch_days) ? st.kids_lunch_days : ["Sat", "Sun"];
+  return DAYS.filter(d => want.includes(d)).filter(d => { const h = headcount(c, d); return h.kids + h.toddlers > 0; });
 }
 
 // a different kids' tea each night, changed from last week where there are enough favourites

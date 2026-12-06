@@ -82,6 +82,10 @@ export function dayMealPlanText(st, c, plan) {
   const L = [
     `Plan ${[bf && "breakfasts", ln && "lunches"].filter(Boolean).join(" and ")} for ${one ? "one person living alone" : "a UK family"} for one week, Monday to Sunday, to be bought from ${S.name} UK.`,
     `WHO IS EATING (the same people as at dinner): ${DAYS.map(d => `${DAY_NAMES[d]}: ${headcount(pc, d).text}`).join("; ")}.`,
+    (() => {                                             // Settings → Household → Kids' lunch: those lunches are for the adults only
+      const kl = st.kids_lunch === true && plan && plan.kids_lunch ? DAYS.filter(d => plan.kids_lunch[d] && lunchDays.includes(d)) : [];
+      return kl.length ? `KIDS' LUNCH: on ${kl.map(d => DAY_NAMES[d]).join(" and ")} the children have their own lunch (already bought), so lunch those days is for the adults only (${kl.map(d => `${DAY_NAMES[d]}: ${headcount(pc, d).adults} adults`).join("; ")}).` : "";
+    })(),
     one ? `COOKING FOR ONE: buy the smallest packs and share them across the week (one loaf or pack of wraps lasts the week; freeze half the bread if needed); nothing that only comes in family packs.` : "",
     bf ? `BREAKFAST every day (one per day, day "Mon" to "Sun"):` : "",
     bf && quickDays.length ? `- ${quickDays.map(d => DAY_NAMES[d]).join(", ")}: ${st.bf_quick !== false ? `QUICK breakfasts, ready in 5 minutes or less (porridge, cereal, toast, yoghurt and fruit, overnight oats, crumpets). Repeating a simple breakfast on several days is fine. kind "quick".` : `simple breakfasts, up to 15 minutes (eggs on toast, pancakes, porridge with toppings). kind "weekend" at weekends, "quick" on weekdays.`}` : "",

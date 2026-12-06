@@ -1443,6 +1443,14 @@
           <div id="ktList" class="kt-list"></div>
           <div class="kt-add"><input id="ktOwnName" class="set-input" maxlength="60" placeholder="Your own, e.g. Chicken wraps" autocomplete="off" aria-label="Kids' tea name"><input id="ktOwnItems" class="set-input" maxlength="200" placeholder="What to buy, with commas: chicken mini fillets, tortilla wraps" autocomplete="off" aria-label="What to buy"><button id="ktOwnAdd" class="btn" type="button">Add</button></div>
         </div>
+        <div class="set-row"><span><b>Kids' lunch</b><small id="klNote">An easy lunch for the children on the days you pick (beans on toast, cheese toasties…), paid from the lunch budget. From the next plan</small></span><label class="sw"><input id="hhKl" type="checkbox" aria-label="Kids' lunch"><i></i></label></div>
+        <div id="klMore" class="kt-more" hidden>
+          <div class="set-row hh-quick"><span><b>Kids' lunch days</b><small>Paid from the lunch budget (Breakfast &amp; lunch)</small></span><span class="day-tog" id="hhKlDays"><button type="button" data-kld="Mon">Mon</button><button type="button" data-kld="Tue">Tue</button><button type="button" data-kld="Wed">Wed</button><button type="button" data-kld="Thu">Thu</button><button type="button" data-kld="Fri">Fri</button><button type="button" data-kld="Sat">Sat</button><button type="button" data-kld="Sun">Sun</button></span></div>
+          <p class="hint kt-h">Favourites (a different one each day, changed every week). Untick any they don't like:</p>
+          <div id="klList" class="kt-list"></div>
+          <div class="kt-add"><input id="klOwnName" class="set-input" maxlength="60" placeholder="Your own, e.g. Pasta salad" autocomplete="off" aria-label="Kids' lunch name"><input id="klOwnItems" class="set-input" maxlength="200" placeholder="What to buy, with commas" autocomplete="off" aria-label="What to buy"><button id="klOwnAdd" class="btn" type="button">Add</button></div>
+        </div>
+        <div class="set-row" id="kidsAddRow" hidden><span><b>This week</b><small>Turned these on after Sunday's plan? Add them to the days left. The dinners stay the same and the basket is topped up</small></span><button id="kidsAddWeek" class="btn" type="button">Add to this week</button></div>
         <div class="set-row"><span><b>Kids' night</b><small>The night the children's pick goes on (Kids tab)</small></span><select id="hhKidsDay" class="set-select" aria-label="Kids' night"><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option></select></div>
       </section>
       <section class="set-group">
@@ -1860,7 +1868,7 @@
     var st = $('status'); st.className = 'pill ' + (d.status || 'basket'); st.textContent = labels[d.status] || d.status; st.hidden = false;
     $('total').textContent = money(o.total != null ? o.total : (d.totals || {}).total);
     if (d.delivery && d.delivery.start) $('delivery').textContent = 'Delivery ' + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
-    renderDelivery(d); renderTonight(d, today); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs();
+    renderDelivery(d); renderTonight(d, today); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
   }
 
   function renderTonight(d, today) {
@@ -1900,6 +1908,10 @@
     tdmEl.innerHTML = tdmEl.hidden ? '' : [['b', 'Breakfast', 'egg', tdm.b], ['l', 'Lunch', 'salad', tdm.l]].filter(function (x) { return x[3]; }).map(function (x) {
       return '<button type="button" class="tm ' + (x[0] === 'b' ? 'breakfast' : 'lunch') + '" data-dm="' + x[0] + '|' + esc(m.date) + '"><span class="tm-ic">' + icon(x[2]) + '</span><small>' + x[1] + (x[3].minutes ? ' · ' + x[3].minutes + ' min' : '') + '</small><b>' + esc(x[3].name) + '</b></button>';
     }).join('');
+    if (m && m.kids_lunch) {
+      tdmEl.hidden = false;
+      tdmEl.innerHTML += '<button type="button" class="tm lunch kl" data-kl="' + esc(m.date) + '"><span class="tm-ic">' + icon('salad') + '</span><small>Kids’ lunch</small><b>' + esc(m.kids_lunch.name) + '</b></button>';
+    }
     var ul = $('tIngredients'); ul.innerHTML = '';
     if (m) {
       var key = m.date, done = checked[key] || {}, byId = itemsById(d), ids = m.item_ids || [];
@@ -2027,8 +2039,9 @@
     return { b: f(dm.breakfasts), l: f(dm.lunches) };
   }
   function dmLine(d, date) {
-    var x = dayMealsFor(d, date); if (!x || !(x.b || x.l)) return '';
-    return '<small class="dm">' + [x.b ? 'B: ' + esc(x.b.name) : '', x.l ? 'L: ' + esc(x.l.name) : ''].filter(Boolean).join(' · ') + '</small>';
+    var x = dayMealsFor(d, date) || {}, km = (d && d.meals || []).filter(function (m) { return m.date === date && m.kids_lunch; })[0];
+    var bits = [x.b ? 'B: ' + esc(x.b.name) : '', x.l ? 'L: ' + esc(x.l.name) : '', km ? 'Kids’ lunch: ' + esc(km.kids_lunch.name) : ''].filter(Boolean);
+    return bits.length ? '<small class="dm">' + bits.join(' · ') + '</small>' : '';
   }
   function openDayMeal(kind, date) {
     var d = state.data, x = dayMealsFor(d, date); if (!x) return;
@@ -2043,6 +2056,13 @@
       '<div class="actions"><button class="btn solid" id="mCancel" type="button">Close</button></div></div>');
     $('mCancel').onclick = closeModal;
   }
+  document.addEventListener('click', function (e) {
+    var k = e.target.closest('[data-kl]'); if (!k) return;
+    var m = (state.data && state.data.meals || []).filter(function (x) { return x.date === k.getAttribute('data-kl'); })[0];
+    if (!m || !m.kids_lunch) return;
+    modal('<h4>Kids’ lunch · ' + esc(fmtDay(m.date, { weekday: 'long' })) + '</h4><p><b>' + esc(m.kids_lunch.name) + '</b></p><ul class="plain">' + (m.kids_lunch.items || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul><p class="hint">Bought with breakfast and lunch, on the lunch budget.</p><div class="actions"><button class="btn solid" id="mCancel" type="button">OK</button></div>');
+    $('mCancel').onclick = closeModal;
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-dm]'); if (!b) return;
     var p = b.getAttribute('data-dm').split('|'); openDayMeal(p[0], p[1]);
@@ -3385,6 +3405,7 @@
     var k = kidsv.data; if (!k) return;
     var by = kidsv.by && k.names.indexOf(kidsv.by) >= 0 ? kidsv.by : k.turn;
     var html = (k.teas || []).length ? '<section class="group kt-week"><h3><span>Kids’ tea this week</span></h3>' + k.teas.map(function (t) { var kind = mealKind(t.name); return '<div class="row"><span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span><div class="name"><span>' + esc(t.name) + '</span><div class="meta"><span class="tag">' + esc(t.day_name) + '</span></div></div><span></span></div>'; }).join('') + '</section>' : '';
+    if ((k.lunches || []).length) html += '<section class="group kt-week"><h3><span>Kids’ lunch this week</span></h3>' + k.lunches.map(function (t) { return '<div class="row"><span class="wk-icon">' + icon('salad') + '</span><div class="name"><span>' + esc(t.name) + '</span><div class="meta"><span class="tag">' + esc(t.day_name) + '</span></div></div><span></span></div>'; }).join('') + '</section>';
     html += '<section class="group kids-pick"><h3><span>Kids’ night · next ' + esc(k.day_name) + '</span></h3>';
     html += k.names.length > 1 ? '<div class="kp-who" role="radiogroup" aria-label="Who’s picking">' + k.names.map(function (n) { return '<button type="button" role="radio" data-kby="' + esc(n) + '" aria-checked="' + String(n === by) + '">' + esc(n) + (n === k.turn ? ' <small>’s turn</small>' : '') + '</button>'; }).join('') + '</div>' : '';
     html += '<p class="hint">' + (by ? esc(by) + ', pick' : 'Pick') + ' a dinner for next ' + esc(k.day_name) + '. It goes to the planner for Sunday.</p>';
@@ -3967,6 +3988,7 @@
     $('cmpLabel').textContent = 'Compare with ' + ((s.shop && s.shop.id) === 'sainsburys' ? 'Tesco' : 'Sainsbury’s');
     $('hhKidsDay').value = s.kids_day || 'Fri';
     renderKidsTea(s);
+    renderKidsLunch(s);
     var hasKids = (s.kids_names || []).length || (s.household && DAY_KEYS.some(function (d) { var h = s.household.headcount[d] || {}; return (h.kids || 0) + (h.toddlers || 0) > 0; }));
     $('kidsTab').hidden = !hasKids; state.hasKids = !!hasKids;
   }
@@ -4087,6 +4109,60 @@
       return '<div class="kt-item own"><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span><button type="button" class="x" data-ktx="' + k + '" aria-label="Remove ' + esc(t.name) + '">×</button></div>';
     }).join('');
   }
+  function klDaysOf(s) { return s.kids_lunch_days || ['Sat', 'Sun']; }
+  function renderKidsLunch(s) {
+    var on = s.kids_lunch === true, days = klDaysOf(s), off = s.kids_lunch_off || [], own = s.kids_lunch_own || [];
+    $('hhKl').checked = on; $('klMore').hidden = !on;
+    $('klNote').textContent = on ? 'Kids’ lunch on ' + (days.length ? days.map(function (x) { return DAY_FULL[x]; }).join(' and ') : 'no days yet') + ', paid from the lunch budget (£' + (s.lunch_budget_gbp || 25) + ' a week). From the next plan' : 'An easy lunch for the children on the days you pick (beans on toast, cheese toasties…), paid from the lunch budget. From the next plan';
+    var b = $('hhKlDays').querySelectorAll('[data-kld]'); for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', String(days.indexOf(b[i].getAttribute('data-kld')) >= 0));
+    $('klList').innerHTML = (s.kids_lunch_list || []).map(function (t) {
+      return '<label class="kt-item"><input type="checkbox" data-kloff="' + esc(t.name) + '"' + (off.indexOf(t.name) < 0 ? ' checked' : '') + '><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span></label>';
+    }).join('') + own.map(function (t, k) {
+      return '<div class="kt-item own"><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span><button type="button" class="x" data-klx="' + k + '" aria-label="Remove ' + esc(t.name) + '">×</button></div>';
+    }).join('');
+    kidsAddShow();
+  }
+  // "Add to this week": shown while the basket is still open and a kind that's on isn't on this week yet
+  function kidsAddShow() {
+    var s = state.settings || {}, d = state.data, t = todayISO();
+    var left = d && d.meals ? d.meals.filter(function (m) { return m.date >= t; }) : [];
+    var needTea = s.kids_tea === true && left.length && !left.some(function (m) { return m.kids_tea; });
+    var needLunch = s.kids_lunch === true && left.length && !left.some(function (m) { return m.kids_lunch; });
+    $('kidsAddRow').hidden = !(d && ['basket', 'list'].indexOf(d.status) >= 0 && (needTea || needLunch));
+  }
+  $('hhKl').addEventListener('change', function () { saveSetting({ kids_lunch: this.checked }, this.checked ? 'Kids’ lunch on: from the next plan' : 'Kids’ lunch off from the next plan'); });
+  $('hhKlDays').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-kld]'); if (!t) return;
+    var days = klDaysOf(state.settings || {}).slice(), d0 = t.getAttribute('data-kld'), i = days.indexOf(d0);
+    if (i >= 0) days.splice(i, 1); else days.push(d0);
+    saveSetting({ kids_lunch_days: days }, days.length ? 'Kids’ lunch days: ' + DAY_KEYS.filter(function (x) { return days.indexOf(x) >= 0; }).join(', ') : 'No kids’ lunch days picked');
+  });
+  $('klList').addEventListener('change', function (e) {
+    var c = e.target.closest('[data-kloff]'); if (!c) return;
+    var s = state.settings || {}, off = (s.kids_lunch_off || []).filter(function (x) { return x !== c.getAttribute('data-kloff'); });
+    if (!c.checked) off.push(c.getAttribute('data-kloff'));
+    if (!((s.kids_lunch_list || []).filter(function (t) { return off.indexOf(t.name) < 0; }).length + (s.kids_lunch_own || []).length)) { c.checked = true; return toast('Keep at least one kids’ lunch'); }
+    saveSetting({ kids_lunch_off: off }, c.checked ? 'Back on the list' : 'Left out from now on');
+  });
+  $('klList').addEventListener('click', function (e) {
+    var x = e.target.closest('[data-klx]'); if (!x) return;
+    var own = (state.settings.kids_lunch_own || []).slice(); own.splice(Number(x.getAttribute('data-klx')), 1);
+    saveSetting({ kids_lunch_own: own }, 'Removed');
+  });
+  $('klOwnAdd').addEventListener('click', function () {
+    var name = $('klOwnName').value.trim(), items = $('klOwnItems').value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+    if (name.length < 2) return toast('Give it a name');
+    if (!items.length) return toast('Add what to buy, with commas between');
+    var own = (state.settings.kids_lunch_own || []).concat([{ name: name, items: items }]);
+    if (own.length > 8) return toast('Up to 8 of your own');
+    saveSetting({ kids_lunch_own: own }, name + ' added');
+    $('klOwnName').value = ''; $('klOwnItems').value = '';
+  });
+  $('kidsAddWeek').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    post('api/kids/addweek', {}).then(function () { busy('Adding the kids’ meals to this week…', 'Kids’ meals'); })
+      .catch(function (e) { toast('Couldn’t add them: ' + e.message); }).then(function () { b.disabled = false; });
+  });
   $('hhKt').addEventListener('change', function () { saveSetting({ kids_tea: this.checked }, this.checked ? 'Kids’ tea on: from the next plan' : 'Kids’ tea off from the next plan'); });
   $('hhKtDays').addEventListener('click', function (e) {
     var t = e.target.closest('[data-ktd]'); if (!t) return;
