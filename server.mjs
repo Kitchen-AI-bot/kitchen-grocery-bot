@@ -366,6 +366,62 @@ async function skip() {
   } catch (e) { endJob(false, String(e)); return { ok: false }; }
 }
 
+// ---------- Settings: the status checks at the top, and the setup checklist for new testers ----------
+function settingsChecks() {
+  const st = settings(), sh = shop(), c = cfg(), now = Date.now(), checks = [];
+  const ago = iso => { const m = Math.round((now - Date.parse(iso)) / 60000); return !iso || !Number.isFinite(m) ? "never" : m < 2 ? "just now" : m < 90 ? `${m} minutes ago` : m < 36 * 60 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+  const add = (key, label, state, text, fix) => checks.push({ key, label, state, text, ...(fix ? { fix } : {}) });
+  const r = readJSON(DATA + "receipt-latest.json");
+  // the shop sign-in (Saturday's check, or the last basket fill)
+  const si0 = readJSON(DATA + "signin.json", {}) || {}, si = (si0.shop || "tesco") === sh.id ? si0 : {};
+  const filled = readJSON(DATA + "basket-latest.json"), filledAt = filled && filled.at;
+  if (c.fill_mode === "list") add("signin", `${sh.name} sign-in`, "off", "List mode: the basket isn't used", null);
+  else if (si.state === "expired" && !(filledAt && filledAt > (si.at || ""))) add("signin", `${sh.name} sign-in`, "bad", "Needs signing in again before the basket can change", { section: "signin", label: "Sign in" });
+  else if (si.state === "ok" || filledAt) add("signin", `${sh.name} sign-in`, "ok", `Working (${si.state === "ok" && (!filledAt || si.at > filledAt) ? "checked" : "basket filled"} ${ago(si.state === "ok" && (!filledAt || si.at > filledAt) ? si.at : filledAt)})`, { section: "signin", label: "Check" });
+  else add("signin", `${sh.name} sign-in`, "warn", "Not checked yet", { section: "signin", label: "Check" });
+  // the AI
+  const prob = aiReady(), ai = aiConfig(), u = aiUsage() || {};
+  if (prob) add("ai", "AI", "bad", prob, { section: "ai", label: "Set up" });
+  else if (u.last && u.last.ok === false) add("ai", "AI", "warn", `${ai.name}: the last job (${u.last.job || "?"}) failed ${ago(u.last.at)}`, { section: "ai", label: "Test" });
+  else add("ai", "AI", "ok", `${ai.name} · ${ai.model}`, { section: "ai", label: "Change" });
+  // this week's plan and order
+  const monday = (() => { const t = londonToday(), dow = (new Date(t + "T12:00:00Z").getUTCDay() + 6) % 7; return addDays(t, -dow); })();
+  const labels = { basket: "ready to check out", list: "shopping list", ordered: "ordered", delivered: "delivered" };
+  const nice = d => `${Number(d.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]}`;
+  if (!r || !r.week_start) add("plan", "This week's plan", "warn", "No week planned yet: it's planned on Sunday", null);
+  else if (r.week_start >= monday) add("plan", "This week's plan", "ok", `Week of ${nice(r.week_start)}: ${labels[r.status] || r.status}`, { goto: "receipt", label: "Open" });
+  else add("plan", "This week's plan", "warn", `The last plan was for the week of ${nice(r.week_start)}`, null);
+  if (r && r.order_check && ["basket", "list"].includes(r.status)) {
+    const n = (r.order_check.problems || []).length + ((r.order_check.proof && r.order_check.proof.short) || []).length;
+    add("order", "Order check", n ? "warn" : "ok", n ? `${n} thing${n > 1 ? "s" : ""} missing from the order` : "Every dinner has what it needs", { goto: "receipt", label: n ? "Fix" : "See" });
+  }
+  // backups
+  if (HA) add("backup", "Backups", "off", "Home Assistant's own backups cover the app", null);
+  else if (st.backup_nightly === false) add("backup", "Backups", "off", "The nightly backup is off", { section: "backup", label: "Turn on" });
+  else {
+    const bv = backupView();
+    if (!bv.folder) add("backup", "Backups", "warn", "No backups folder yet (one line in docker-compose.yml, see SETUP.md)", { section: "backup", label: "How" });
+    else if (!bv.last_ok || now - Date.parse(bv.last_ok) > 2.2 * 864e5) add("backup", "Backups", "warn", bv.last_ok ? `The last backup was ${ago(bv.last_ok)}` : "No backup yet", { action: "backup", label: "Back up now" });
+    else add("backup", "Backups", "ok", `Last backup ${ago(bv.last_ok)} (${bv.count} kept)`, { section: "backup", label: "Settings" });
+  }
+  // phone notifications
+  if (haNotifyReady()) add("notify", "Phone notifications", "ok", "Through the Home Assistant app", { section: "push", label: "Choose" });
+  else if (hasSubscriptions()) add("notify", "Phone notifications", "ok", `On (${subscriptions().length} phone${subscriptions().length > 1 ? "s" : ""})`, { section: "push", label: "Choose" });
+  else if (HOOK) add("notify", "Phone notifications", "ok", "Through Home Assistant", { section: "push", label: "Choose" });
+  else add("notify", "Phone notifications", "warn", "Not set up: you won't hear when the basket's ready", { section: "push", label: "Set up" });
+  // setup checklist (new testers): the few things to look at first
+  const setup = [
+    { key: "household", label: "Who eats each night", done: !!st.headcount || !!(c.headcount && Object.keys(c.headcount).length), section: "household" },
+    { key: "delivery", label: "Your usual delivery slot", done: !!st.delivery || !!c.delivery, section: "household" },
+    { key: "budget", label: "Your weekly food budget", done: st.food_budget_gbp != null || Number(c.weekly_budget_gbp) > 0, section: "budget" },
+    { key: "ai", label: "An AI key that works", done: !prob, section: "ai" },
+    { key: "signin", label: `Sign in to ${sh.name}`, done: c.fill_mode === "list" || si.state === "ok" || !!filledAt, section: "signin" },
+    { key: "notify", label: "Phone notifications", done: haNotifyReady() || hasSubscriptions() || !!HOOK, section: "push" },
+    { key: "first", label: "The first weekly shop", done: !!(r && r.week_start), section: null },
+  ];
+  return { checks, setup, at: new Date().toISOString() };
+}
+
 // ---------- the order check: everything each dinner needs is on the order, and really in the shop's basket ----------
 const checkNow = () => { try { return (buildReceipt().order_check) || null; } catch { return null; } };
 function checkLines(oc = checkNow()) {
@@ -1838,6 +1894,7 @@ http.createServer(async (req, res) => {
     return e ? send(200, { entry: e, name: e.name, recipe: asCookRecipe(e) }) : send(404, { error: "not in the cookbook" });
   }
   if (req.method === "GET" && p === "/api/kids") return send(200, kidsView());
+  if (req.method === "GET" && p === "/api/settings/checks") return send(200, settingsChecks());
   if (req.method === "GET" && p === "/api/ordercheck") {
     const r = (() => { try { return buildReceipt(); } catch { return null; } })();
     if (!r) return send(404, { error: "no week planned yet" });

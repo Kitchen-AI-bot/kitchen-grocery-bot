@@ -1,5 +1,16 @@
 # Changes
 
+## 2.3.0 (December 2026)
+
+### Settings made easier
+
+- **Folding sections:** each section of Settings folds shut, with a one-line summary beside its name (for example "Food £90 · snacks £30 · monthly £520"), so you can see how things are set without scrolling through everything. Tap a section to open it. Each screen remembers which ones you leave open, and **Open all** opens the lot.
+- **Search:** type "budget", "kids" or "reminder" at the top to see only the settings that match, including words in their help.
+- **What does this do?** Most settings have a small **i**. Tap it for a plain-English explanation, an example where it helps, and when it takes effect: straight away, from the next plan, or from the next basket update.
+- **Status at the top:** checks on the Tesco (or Sainsbury's) sign-in, the AI, this week's plan, the order check, backups and phone notifications. Anything that needs a look comes first, with a button that takes you to the fix. The ones that are fine fold away.
+- **Getting set up:** for new testers, a short checklist of what to set first (who eats each night, the delivery slot, the budget, the AI key, the shop sign-in, notifications), ticked off as each is done. Hide it any time.
+- **A Kids section:** the children's names, kids' tea, kids' lunch and kids' night now sit together, out of Household.
+
 ## 2.2.0 (December 2026)
 
 ### Kids' lunch

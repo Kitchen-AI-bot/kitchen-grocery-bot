@@ -46,6 +46,12 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.3: please try
+
+- [ ] **Settings:** is it easier to find things now? Try the search, and tap a few **i** buttons. Is anything still unclear?
+- [ ] **Status checks:** do the checks at the top match what you see (sign-in, AI, backups, notifications)? Did the fix buttons take you to the right place?
+- [ ] **New testers:** did the setup checklist cover what you needed to do first?
+
 ## New in 2.2: please try
 
 - [ ] **Kids' lunch:** turn it on in Settings → Household. Were the amounts right for your children? Did the receipt show it under breakfast and lunch?

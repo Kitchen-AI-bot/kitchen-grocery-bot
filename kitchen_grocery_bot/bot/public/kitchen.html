@@ -1325,6 +1325,41 @@
   @media (max-width: 600px) { .kt-add { grid-template-columns: 1fr; } }
   .kt-head { list-style: none; font-weight: 800; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: .7rem 0 .2rem; }
   .ing.kt { border-style: dashed; }
+  /* 2.3.0: Settings - folding sections, status, checklist, search, help */
+  .set-top { display: grid; gap: .8rem; margin: .3rem 0 1rem; }
+  .set-status, .set-check { border-radius: 18px; padding: .3rem 1rem .7rem; background: rgba(127,127,127,.07); }
+  .set-status:empty { display: none; }
+  .ss-h { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin: .5rem 0 .3rem !important; }
+  .ss-row { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid var(--hair); }
+  .ss-dot { width: .75rem; height: .75rem; border-radius: 50%; flex: none; background: var(--ink-3); }
+  .ss-row.ok .ss-dot { background: #2e9e5b; } .ss-row.warn .ss-dot { background: var(--amber, #d89614); } .ss-row.bad .ss-dot { background: var(--red); } .ss-row.off .ss-dot { background: var(--line); }
+  .ss-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ss-t small { color: var(--ink-2); font-size: .84rem; }
+  .sc-bar { height: .45rem; border-radius: 999px; background: var(--track, rgba(127,127,127,.18)); overflow: hidden; margin: .2rem 0 .4rem; } .sc-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+  .sc-row { display: flex; align-items: center; gap: .7rem; padding: .45rem 0; }
+  .sc-done { display: flex; gap: .4rem; align-items: flex-start; font-size: .84rem; margin-top: .3rem; } .sc-done svg { width: 1rem; height: 1rem; flex: none; color: var(--accent); margin-top: .15rem; }
+  .sc-auto { color: var(--ink-3); font-size: .8rem; }
+  .ss-more { margin: .5rem 0 .1rem; font-size: .88rem; }
+  .set-top.searching .set-check, .set-top.searching .set-status { display: none; } .sc-row > span:nth-child(2) { flex: 1; } .sc-row.done > span:nth-child(2) { color: var(--ink-3); text-decoration: line-through; }
+  .sc-tick { width: 1.5rem; height: 1.5rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; flex: none; color: #fff; }
+  .sc-row.done .sc-tick { background: var(--accent); box-shadow: none; } .sc-tick svg { width: .95rem; height: .95rem; }
+  .set-search { display: flex; gap: .5rem; align-items: center; }
+  .set-search input { flex: 1; min-height: 2.8rem; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--line); background: var(--chip); padding: 0 1rem; font: inherit; color: var(--ink); }
+  #settings .set-group { border-radius: 16px; transition: box-shadow .3s; }
+  #settings .set-group + .set-group { margin-top: .2rem; }
+  #settings .set-group.flash { box-shadow: 0 0 0 3px var(--accent-soft, rgba(0,0,0,.08)); }
+  .sg-head { display: flex; align-items: center; gap: .7rem; cursor: pointer; margin: 0 !important; padding: .85rem .1rem; border-top: 1px solid var(--hair); user-select: none; }
+  .sg-head .sg-t { flex: none; display: inline-flex; align-items: center; gap: .4rem; }
+  .sg-sum { flex: 1; min-width: 0; text-align: right; font-size: .84rem; font-weight: 500; color: var(--ink-2); text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sg-chev { flex: none; width: 1.1rem; height: 1.1rem; color: var(--ink-3); transition: transform .2s; } .sg-chev svg { width: 100%; height: 100%; }
+  .set-group.open .sg-chev { transform: rotate(90deg); }
+  .set-group:not(.open):not(.searching) > .sg-body { display: none; }
+  .sg-body { padding-bottom: .6rem; }
+  .sr-hide { display: none !important; }
+  .sg-i { margin-left: .4rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); background: transparent; color: var(--ink-2); font: italic 700 .78rem/1 Georgia, serif; cursor: pointer; vertical-align: middle; padding: 0; }
+  .sg-i:hover { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .when-badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; background: var(--accent-soft, rgba(0,0,0,.06)); color: var(--accent); font-weight: 700; font-size: .8rem; }
+  .set-search .btn { white-space: nowrap; }
+  @media (max-width: 600px) { .sg-head .sg-t { flex: 1; } .sg-sum { display: none; } .set-group.open .sg-sum, .sg-head .sg-sum:not(:empty) { display: block; font-size: .78rem; } .sg-head { flex-wrap: wrap; } .sg-head .sg-sum { order: 3; flex-basis: 100%; text-align: left; white-space: normal; } }
 </style>
 </head>
 <body>
@@ -1416,6 +1451,12 @@
       <div id="cupSuggest" class="chips"></div>
     </div>
     <div id="settings" class="panel" role="tabpanel" hidden>
+      <div id="setTop" class="set-top">
+        <div class="set-search"><input id="setSearch" type="search" placeholder="Search settings: budget, kids, sign-in…" autocomplete="off" aria-label="Search settings"><button id="setFoldAll" class="btn ghost xs" type="button">Open all</button></div>
+        <p id="setNoHit" class="hint" hidden>Nothing matches that. Try another word, like "budget" or "reminder".</p>
+        <section id="setChecklist" class="set-check" hidden></section>
+        <section id="setStatus" class="set-status" aria-live="polite"></section>
+      </div>
       <section class="set-group" id="hhGroup">
         <h3>Household</h3>
         <p class="hint">Who eats each night: the planner buys for that night's people only. Changes count from the next plan, and take over from config.json.</p>
@@ -3900,7 +3941,7 @@
   setInterval(pollRemote, 2500);
 
   // ---------- settings ----------
-  function loadSettings() { loadPushKey(); loadSignin(); loadAI(); return essGet('api/settings').then(function (s) { state.settings = s; renderSettings(); }).catch(function () {}); }
+  function loadSettings() { loadPushKey(); loadSignin(); loadAI(); loadChecks(); return essGet('api/settings').then(function (s) { state.settings = s; renderSettings(); }).catch(function () {}); }
   function renderAllergy(s) {
     var on = s.allergies || [];
     $('sAllergies').innerHTML = ALLERGEN_LIST.map(function (a) { return '<button type="button" data-al="' + a[0] + '" aria-pressed="' + (on.indexOf(a[0]) >= 0) + '">' + a[1] + '</button>'; }).join('');
@@ -3956,6 +3997,7 @@
   }
   function renderSettings() {
     var s = state.settings; if (!s) return;
+    setupSettingsUi();
     fillShopNames();
     renderAllergy(s); renderPics(s); renderDiet(s); renderSpice(s);
     $('sCarbs').checked = s.carbs === true;
@@ -3989,6 +4031,7 @@
     $('hhKidsDay').value = s.kids_day || 'Fri';
     renderKidsTea(s);
     renderKidsLunch(s);
+    setSummaries();
     var hasKids = (s.kids_names || []).length || (s.household && DAY_KEYS.some(function (d) { var h = s.household.headcount[d] || {}; return (h.kids || 0) + (h.toddlers || 0) > 0; }));
     $('kidsTab').hidden = !hasKids; state.hasKids = !!hasKids;
   }
@@ -4108,6 +4151,217 @@
     }).join('') + own.map(function (t, k) {
       return '<div class="kt-item own"><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span><button type="button" class="x" data-ktx="' + k + '" aria-label="Remove ' + esc(t.name) + '">×</button></div>';
     }).join('');
+  }
+  // ---------- Settings: folding sections, status checks, setup checklist, search and help ----------
+  var SET_KEYS = [['household', 'hhGroup'], ['cooking', 'sTea'], ['push', 'pushGroup'], ['budget', 'sFood'], ['dm', 'dmGroup'], ['checks', 'sBrands'], ['freezer', 'sFrzIdeas'],
+    ['allergies', 'sAllergies'], ['diet', 'sDiets'], ['spice', 'sSpice'], ['regular', 'sRegular'], ['signin', 'signinNow'], ['ai', 'sAiProvider'], ['pics', 'sPics'], ['backup', 'bkNow'], ['look', 'sLook'], ['voice', 'voiceYaml']];
+  var SET_ORDER = ['household', 'kids', 'budget', 'cooking', 'dm', 'checks', 'push', 'allergies', 'diet', 'spice', 'regular', 'freezer', 'signin', 'ai', 'pics', 'voice', 'look', 'backup'];
+  // what each setting does: [text, when it takes effect: now | next (the next plan) | fill (the next basket fill)]
+  var SET_HELP = {
+    hhDelDay: ['The delivery slot you usually book. That night gets a quick tea because the shopping arrives late, and fresh fish and mince go early in the week. It doesn’t book the slot for you.', 'next'],
+    hhQuick: ['Nights when dinner must be ready in 30 minutes or less, such as club nights. The planner picks things like stir fries, fajitas or pasta for them.', 'next'],
+    hhKt: ['On these nights the children get their own easy tea (nuggets, fish fingers, pizza…), a different one each night, and the planned dinner is cooked for the adults only. It’s bought with that night’s shopping, inside the food budget. Example: Friday to Sunday means pizza, nuggets and fish fingers for the kids, and a curry, steak and roast for the adults.', 'next'],
+    hhKtDays: ['Which nights get a kids’ tea. Nights nobody cooks (takeaway or out) are skipped, and a kids’ night pick on the same night wins.', 'next'],
+    hhKl: ['An easy lunch for the children on the days you pick (beans on toast, cheese toasties…). Paid from the lunch budget, on top of the food budget. Nothing is planned for the adults.', 'next'],
+    hhKlDays: ['Which days get a kids’ lunch.', 'next'],
+    kidsAddWeek: ['Turned on kids’ tea or lunch after Sunday’s plan? This puts them on the days left this week without changing the dinners, and tops up the basket. It only works before the order is placed.', 'now'],
+    hhKidsDay: ['The night the children’s pick from the Kids tab goes on. Everyone eats what they chose that night.', 'next'],
+    sTea: ['When you like to eat. The start-cooking reminder and the kitchen screen count back from this.', 'now'],
+    sAppliance: ['Recipes are written for what you have. "Air fryer (no oven)" avoids bakes and roasts that need an oven. "Oven and air fryer" adds an air fryer way to each recipe.', 'now'],
+    sLeft: ['One dinner a week is cooked as a double batch. The extra is another night’s tea (nothing is bought that night) or the next day’s lunch. It saves money and a night of cooking.', 'next'],
+    sLeftUse: ['Where the double batch’s extra portions go: a second tea a night or two later, or the next day’s lunches.', 'next'],
+    sStart: ['A reminder on the kitchen screen and Echo when it’s time to start cooking, so tea is ready on time.', 'now'],
+    sFreeze: ['The evening before a dinner with meat or fish that might be frozen, a reminder to take it out to defrost.', 'now'],
+    sCheckout: ['The evening before delivery, if the basket still isn’t checked out, a reminder. It checks the real basket first and says if anything’s missing.', 'now'],
+    sTimers: ['Tapping a timer in cook mode also sets an Alexa timer on the kitchen Echo.', 'now'],
+    pStart: ['A phone notification when it’s time to start tea.', 'now'],
+    pDel: ['A notification when the delivery is due, and another to unpack it once it should have arrived.', 'now'],
+    pVote: ['On Saturday, a nudge to vote for next week’s dinners.', 'now'],
+    sFood: ['What the dinners and weekly staples may cost each week. The planner aims under it, and asks for a cheaper week if the real prices come out over.', 'next'],
+    sSnack: ['A separate allowance for snacks and drinks. If they go over, the dearest of the week’s rotating picks is dropped.', 'next'],
+    sMonthly: ['The monthly figure for History → Monthly spending. Leave it blank and it’s worked out from the weekly budget.', 'now'],
+    sBf: ['Plans a breakfast for every day (quick on weekdays, a fry-up at the weekend if you like) and buys it on its own budget.', 'next'],
+    sLn: ['Plans lunches on the days you pick, on their own budget. Kids’ lunch shares this budget.', 'next'],
+    sLnBudget: ['What lunches may cost each week. It also pays for kids’ lunch.', 'next'],
+    sBfBudget: ['What breakfasts may cost each week.', 'next'],
+    dmNow: ['Plans breakfast and lunch for this week straight away and adds them to the basket.', 'now'],
+    sBrands: ['Branded: the brands you know. Mixed: own brand, except where the brand matters. Saver: always the cheapest.', 'fill'],
+    sOrderAI: ['After each plan, the AI reads every recipe against its shopping list and adds anything missing (taco seasoning, rice for the curry). The basket check runs either way.', 'next'],
+    sCompare: ['After Sunday’s plan, the same basket is priced at the other shop and you’re told which is cheaper. Nothing is switched.', 'next'],
+    sUseby: ['After the delivery, fresh food that won’t last until its dinner gets a swap suggestion, and you get a nudge the evening before something runs out.', 'now'],
+    sWaste: ['Before buying, it takes out what you’d waste: snacks already coming another way, long-life things bought recently, and too many drinks.', 'fill'],
+    sDrinks: ['The most drinks (squash, juice) bought in one week.', 'fill'],
+    sPrice: ['Spots price rises and drops on things you buy, and favourites on offer.', 'next'],
+    sFrzIdeas: ['After a freezer photo (Cupboard → Freezer), ideas for dinners using what’s in it.', 'now'],
+    sAllergies: ['Strict: never planned or bought for anyone, and labels are checked. This is safety critical, so still check the labels yourself.', 'next'],
+    sDiets: ['House diet rules (vegetarian, halal…). The AI follows them and the shopping words are checked.', 'next'],
+    sCarbs: ['Shows carbs per portion for an adult, a child and a toddler. Not for working out insulin doses.', 'now'],
+    sSpice: ['How hot the adults like it. When children are eating, the recipe keeps a mild portion back.', 'next'],
+    sRegular: ['Nights you never cook, such as takeaway Friday. Nothing is planned or bought for them.', 'next'],
+    sSignin: ['On Saturday morning the bot checks you’re still signed in, so Sunday’s run doesn’t fail. It never signs in for you: you do that by hand.', 'now'],
+    signinNow: ['Checks the sign-in now. It only looks at the basket.', 'now'],
+    sAiProvider: ['Which AI company plans the dinners and writes the recipes. OpenAI is the most tested.', 'now'],
+    sAiModel: ['The model. Bigger models plan better but cost more per week.', 'now'],
+    aiTest: ['Sends a tiny test to check the key works.', 'now'],
+    sPics: ['An AI picture of each dinner for the kitchen screen. It costs a few pence a week at low quality.', 'now'],
+    sStepPics: ['A picture for the key steps in cook mode, saved and reused, so each one is only made once.', 'now'],
+    sPicQuality: ['Low is cheapest and fine for the screen.', 'now'],
+    importFile: ['Brings everything over from a backup of an older bot: plans, ratings, cupboard and settings.', 'now'],
+    sBk: ['A backup every night into the backups folder, which can be on your NAS. Sign-ins aren’t included.', 'now'],
+    bkNow: ['Makes a backup straight away.', 'now'],
+    sLook: ['How the kitchen page looks on every screen in the house.', 'now'],
+    voiceYaml: ['Makes the Home Assistant script so "Alexa, add bin bags" lands on Essentials.', 'now']
+  };
+  var WHEN = { now: 'Straight away', next: 'From the next plan', fill: 'From the next basket update' };
+  function setSec(k) { return document.querySelector('#settings .set-group[data-sk="' + k + '"]'); }
+  function setupSettingsUi() {
+    if (state.setUi) return; state.setUi = true;
+    SET_KEYS.forEach(function (k) { var el = $(k[1]), sec = el && el.closest('.set-group'); if (sec) sec.setAttribute('data-sk', k[0]); });
+    // a Kids section: the children's names, kids' tea and lunch, and kids' night, out of Household
+    var hh = setSec('household'), kids = document.createElement('section');
+    kids.className = 'set-group'; kids.setAttribute('data-sk', 'kids');
+    kids.innerHTML = '<h3>Kids</h3><p class="hint">The children’s first names, their own teas and lunches, and kids’ night.</p>';
+    var nm = $('hhKids'), nmHint = nm && nm.previousElementSibling, nmH4 = nmHint && nmHint.previousElementSibling;
+    [nmH4 && nmH4.tagName === 'H4' ? nmH4 : null, nmHint, nm, $('hhKidName') && $('hhKidName').closest('.hh-add'), $('hhKt') && $('hhKt').closest('.set-row'), $('ktMore'), $('hhKl') && $('hhKl').closest('.set-row'), $('klMore'), $('kidsAddRow'), $('hhKidsDay') && $('hhKidsDay').closest('.set-row')]
+      .forEach(function (n) { if (n) kids.appendChild(n); });
+    if (nmH4 && nmH4.tagName === 'H4') nmH4.textContent = 'Children’s names';
+    if (hh) hh.parentNode.insertBefore(kids, hh.nextSibling);
+    kids.addEventListener('click', function (e) {          // the children's names moved out of Household: removing one still works
+      var kx = e.target.closest('[data-hkx]'); if (!kx) return;
+      var kl = (state.settings.kids_names || []).slice(); kl.splice(Number(kx.getAttribute('data-hkx')), 1); hhSave({ kids_names: kl }, 'Saved');
+    });
+    // one fold per section: the heading opens and closes it, with a one-line summary beside it
+    var secs = [].slice.call($('settings').querySelectorAll('.set-group[data-sk]'));
+    var tail = secs[secs.length - 1].nextSibling, parent = secs[0].parentNode;
+    SET_ORDER.forEach(function (k) { var s0 = setSec(k); if (s0) parent.insertBefore(s0, tail); });
+    secs.forEach(function (sec) {
+      var h = sec.querySelector('h3'); if (!h) return;
+      var body = document.createElement('div'); body.className = 'sg-body';
+      while (h.nextSibling) body.appendChild(h.nextSibling);
+      sec.appendChild(body);
+      var t = document.createElement('span'); t.className = 'sg-t'; while (h.firstChild) t.appendChild(h.firstChild);
+      h.appendChild(t); h.insertAdjacentHTML('beforeend', '<span class="sg-sum"></span><span class="sg-chev">' + icon('chevron') + '</span>');
+      h.classList.add('sg-head'); h.setAttribute('role', 'button'); h.tabIndex = 0;
+    });
+    var open = store('kitchen.setOpen') || {};
+    secs.forEach(function (sec) { setOpen(sec, !!open[sec.getAttribute('data-sk')], true); });
+    // (i) on each setting it knows about
+    Object.keys(SET_HELP).forEach(function (id) {
+      var el = $(id), row = el && el.closest('.set-row'), b = row && row.querySelector(':scope > span > b');
+      if (!b || b.querySelector('.sg-i')) return;
+      b.insertAdjacentHTML('beforeend', '<button type="button" class="sg-i" data-help="' + id + '" aria-label="What does this do?">i</button>');
+    });
+    $('settings').addEventListener('click', function (e) {
+      var i = e.target.closest('[data-help]'); if (i) { e.preventDefault(); e.stopPropagation(); return showHelp(i.getAttribute('data-help')); }
+      var h = e.target.closest('.sg-head'); if (h && !e.target.closest('input,select,button:not(.sg-head)')) toggleSec(h.closest('.set-group'));
+      var f = e.target.closest('[data-setfix]'); if (f) setFix(f);
+      var g = e.target.closest('[data-setgo]'); if (g) openSec(g.getAttribute('data-setgo'));
+    });
+    $('settings').addEventListener('keydown', function (e) { var h = e.target.closest && e.target.closest('.sg-head'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleSec(h.closest('.set-group')); } });
+    $('setSearch').addEventListener('input', setFilter);
+    $('setFoldAll').addEventListener('click', function () {
+      var all = [].slice.call($('settings').querySelectorAll('.set-group[data-sk]')), anyShut = all.some(function (x) { return !x.classList.contains('open'); });
+      all.forEach(function (x) { setOpen(x, anyShut); }); this.textContent = anyShut ? 'Close all' : 'Open all';
+    });
+  }
+  function setOpen(sec, on, quiet) {
+    sec.classList.toggle('open', !!on);
+    var h = sec.querySelector('.sg-head'); if (h) h.setAttribute('aria-expanded', String(!!on));
+    if (quiet) return;
+    var o = store('kitchen.setOpen') || {}; o[sec.getAttribute('data-sk')] = !!on; store('kitchen.setOpen', o);
+  }
+  function toggleSec(sec) { if (sec) setOpen(sec, !sec.classList.contains('open')); }
+  function openSec(k) {
+    var sec = setSec(k); if (!sec) return;
+    if ($('setSearch').value) { $('setSearch').value = ''; setFilter(); }
+    setOpen(sec, true);
+    setTimeout(function () { if (sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.classList.add('flash'); setTimeout(function () { sec.classList.remove('flash'); }, 1600); }, 60);
+  }
+  function showHelp(id) {
+    var h = SET_HELP[id]; if (!h) return;
+    var row = $(id).closest('.set-row'), b = row && row.querySelector(':scope > span > b'), title = b ? b.textContent.replace(/i$/, '').trim() : '';
+    modal('<h4>' + esc(title) + '</h4><p><span class="when-badge">' + esc(WHEN[h[1]] || '') + '</span></p><p>' + esc(h[0]) + '</p><div class="actions"><button class="btn solid" id="mCancel" type="button">Got it</button></div>');
+    $('mCancel').onclick = closeModal;
+  }
+  // search: show only the settings whose words (or help) match, opening their sections while searching
+  function setFilter() {
+    var q = $('setSearch').value.trim().toLowerCase(), any = false;
+    [].slice.call($('settings').querySelectorAll('.set-group[data-sk]')).forEach(function (sec) {
+      var kids0 = [].slice.call(sec.querySelector('.sg-body').children);
+      if (!q) { sec.hidden = false; kids0.forEach(function (c) { c.classList.remove('sr-hide'); }); sec.classList.remove('searching'); return; }
+      var title = (sec.querySelector('.sg-t') || {}).textContent || '', hitTitle = title.toLowerCase().indexOf(q) >= 0, hits = 0;
+      kids0.forEach(function (c) {
+        var words = c.textContent.toLowerCase();
+        [].slice.call(c.querySelectorAll('[id]')).concat([c]).forEach(function (el) { if (el.id && SET_HELP[el.id]) words += ' ' + SET_HELP[el.id][0].toLowerCase(); });
+        var on = hitTitle || words.indexOf(q) >= 0; c.classList.toggle('sr-hide', !on); if (on) hits++;
+      });
+      sec.hidden = !hits; sec.classList.toggle('searching', !!hits); if (hits) any = true;
+    });
+    $('setNoHit').hidden = !q || any;
+    $('setTop').classList.toggle('searching', !!q);
+  }
+  // the one-line summary beside each section's name
+  function setSummaries() {
+    var s = state.settings; if (!s || !state.setUi) return;
+    var ck = {}; ((state.setChecks || {}).checks || []).forEach(function (c) { ck[c.key] = c; });
+    var on = function (b) { return b ? 'on' : 'off'; }, days = function (l) { return l && l.length ? DAY_KEYS.filter(function (d) { return l.indexOf(d) >= 0; }).join(', ') : 'no days'; };
+    var hh = s.household || {}, hc = hh.headcount || {}, ppl = DAY_KEYS.map(function (d) { var x = hc[d] || {}; return (x.adults || 0) + (x.kids || 0) + (x.toddlers || 0); });
+    var lo = Math.min.apply(null, ppl), hi = Math.max.apply(null, ppl), dv = hh.delivery || {};
+    var LOOKS = { photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+    var diets = (s.diets || []).map(function (k) { var x = (s.diet_list || []).filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; });
+    var reg = Object.keys(s.regular_away || {}).filter(function (d) { return s.regular_away[d] && s.regular_away[d] !== 'cook'; });
+    var sum = {
+      household: (lo === hi ? lo + ' eating every night' : lo + '–' + hi + ' eating a night') + ' · delivery ' + (dv.weekday || 'Mon') + ' ' + (dv.start || '') + ' · ' + (hh.staples || []).length + ' staples',
+      kids: [s.kids_tea === true ? 'Tea ' + days(s.kids_tea_days || ['Fri', 'Sat', 'Sun']) : 'Kids’ tea off', s.kids_lunch === true ? 'lunch ' + days(s.kids_lunch_days || ['Sat', 'Sun']) : 'kids’ lunch off', (s.kids_names || []).length ? (s.kids_names || []).length + ' name' + ((s.kids_names || []).length > 1 ? 's' : '') : ''].filter(Boolean).join(' · '),
+      budget: 'Food £' + (s.budget_food != null ? s.budget_food : '?') + ' · snacks £' + (s.budget_extras != null ? s.budget_extras : '?') + ' · monthly £' + (s.monthly_budget_gbp || s.auto_monthly_budget || '?'),
+      cooking: 'Tea at ' + fmtHM(s.tea_time || '17:30') + ' · ' + ({ oven: 'oven', airfryer: 'air fryer', both: 'oven and air fryer' }[s.appliance || 'oven']) + (s.leftovers === true ? ' · cook once, eat twice' : ''),
+      dm: s.breakfast === true || s.lunch === true ? [s.breakfast === true ? 'Breakfast £' + (s.breakfast_budget_gbp || 12) : '', s.lunch === true ? 'lunch £' + (s.lunch_budget_gbp || 25) : ''].filter(Boolean).join(' · ') : 'Off',
+      checks: 'Brands: ' + (s.brands || 'mixed') + ' · AI double-check ' + on(s.order_check_ai !== false) + ' · waste check ' + on(s.waste_check !== false),
+      push: ck.notify ? ck.notify.text : '',
+      allergies: (s.allergies || []).length || s.allergy_other ? (s.allergies || []).length + (s.allergy_other ? 1 : 0) + ' set' : 'None',
+      diet: diets.length ? diets.join(', ') : 'None',
+      spice: s.spice != null && s.spice_list ? s.spice_list[s.spice] : 'Not set',
+      regular: reg.length ? reg.map(function (d) { return d + ' ' + s.regular_away[d]; }).join(', ') : 'None',
+      freezer: 'Ideas ' + on(s.freezer_ideas !== false),
+      signin: ck.signin ? ck.signin.text : '',
+      ai: ck.ai ? ck.ai.text : '',
+      pics: s.pictures === false ? 'Off' : 'Dinner pictures on' + (s.step_pictures === false ? '' : ', step pictures on'),
+      voice: 'Alexa and Assist',
+      look: LOOKS[s.look || 'photo'] || '',
+      backup: ck.backup ? ck.backup.text : ''
+    };
+    Object.keys(sum).forEach(function (k) { var sec = setSec(k), el = sec && sec.querySelector('.sg-sum'); if (el) el.textContent = sum[k] || ''; });
+  }
+  function loadChecks() {
+    essGet('api/settings/checks').then(function (j) { state.setChecks = j; renderSetChecks(); setSummaries(); }).catch(function () { $('setStatus').innerHTML = ''; });
+  }
+  function renderSetChecks() {
+    var j = state.setChecks || {}, cs = j.checks || [];
+    var probs = cs.filter(function (c) { return c.state === 'bad' || c.state === 'warn'; }), fine = cs.filter(function (c) { return probs.indexOf(c) < 0; });
+    var row = function (c) {
+      var f = c.fix;
+      return '<div class="ss-row ' + esc(c.state) + '"><span class="ss-dot" aria-hidden="true"></span><span class="ss-t"><b>' + esc(c.label) + '</b><small>' + esc(c.text) + '</small></span>' +
+        (f ? '<button type="button" class="btn ' + (c.state === 'ok' || c.state === 'off' ? 'ghost' : 'solid') + ' xs" data-setfix="' + esc(f.section || '') + '" data-setgoto="' + esc(f.goto || '') + '" data-setact="' + esc(f.action || '') + '">' + esc(f.label || 'Open') + '</button>' : '') + '</div>';
+    };
+    var showAll = state.setChecksAll === true;
+    $('setStatus').innerHTML = cs.length ? '<h3 class="ss-h"><span>' + (probs.length ? probs.length + ' thing' + (probs.length > 1 ? 's' : '') + ' to look at' : 'Everything’s working') + '</span><button type="button" class="btn ghost xs" id="setRecheck">Check again</button></h3>' +
+      probs.map(row).join('') + (fine.length ? (showAll ? fine.map(row).join('') : '') + '<button type="button" class="linkish ss-more" id="setChecksAll">' + (showAll ? 'Hide the ones that are fine' : 'Show ' + (probs.length ? 'the ' + fine.length + ' that are fine' : 'all ' + fine.length + ' checks')) + '</button>' : '') : '';
+    if ($('setRecheck')) $('setRecheck').onclick = function () { loadChecks(); loadSignin(); };
+    if ($('setChecksAll')) $('setChecksAll').onclick = function () { state.setChecksAll = !showAll; renderSetChecks(); };
+    var su = j.setup || [], done = su.filter(function (x) { return x.done; }).length;
+    var hide = !su.length || done === su.length || store('kitchen.setupHidden') === true;
+    $('setChecklist').hidden = hide;
+    if (!hide) $('setChecklist').innerHTML = '<h3 class="ss-h"><span>Getting set up · ' + done + ' of ' + su.length + ' done</span><button type="button" class="btn ghost xs" id="setupHide">Hide</button></h3>' +
+      '<div class="sc-bar"><i style="width:' + Math.round(done / su.length * 100) + '%"></i></div>' + su.filter(function (x) { return !x.done; }).map(function (x) {
+        return '<div class="sc-row"><span class="sc-tick"></span><span>' + esc(x.label) + '</span>' + (x.section ? '<button type="button" class="btn solid xs" data-setgo="' + esc(x.section) + '">Set</button>' : '<small class="sc-auto">Happens on Sunday</small>') + '</div>';
+      }).join('') + (done ? '<p class="hint sc-done">' + icon('check') + ' Done: ' + esc(su.filter(function (x) { return x.done; }).map(function (x) { return x.label.charAt(0).toLowerCase() + x.label.slice(1); }).join(', ')) + '</p>' : '');
+    if ($('setupHide')) $('setupHide').onclick = function () { store('kitchen.setupHidden', true); $('setChecklist').hidden = true; };
+  }
+  function setFix(b) {
+    var sec = b.getAttribute('data-setfix'), go = b.getAttribute('data-setgoto'), act = b.getAttribute('data-setact');
+    if (act === 'backup') { b.disabled = true; post('api/backup/now', {}).then(function () { toast('Backing up…'); setTimeout(loadChecks, 6000); }).catch(function (e) { toast('Couldn’t back up: ' + e.message); b.disabled = false; }); return; }
+    if (go === 'receipt') { if (PHONE) goView('receipt'); else { state.tab = 'receipt'; renderTabs(); } return; }
+    if (sec) openSec(sec);
   }
   function klDaysOf(s) { return s.kids_lunch_days || ['Sat', 'Sun']; }
   function renderKidsLunch(s) {

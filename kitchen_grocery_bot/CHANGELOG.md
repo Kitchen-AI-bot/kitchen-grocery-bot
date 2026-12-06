@@ -2,6 +2,10 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.3.0 (December 2026)
+
+- **Settings made easier:** folding sections with a one-line summary, search, an **i** on each setting saying what it does and when it applies, status checks at the top (sign-in, AI, plan, order check, backups, notifications) with fix buttons, a setup checklist for new testers, and a Kids section.
+
 ## 2.2.0 (December 2026)
 
 - **Kids' lunch** (Settings → Household): an easy weekend lunch for the children (beans on toast, cheese toasties…), a different one each day and changed every week, on the lunch budget.

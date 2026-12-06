@@ -15,7 +15,11 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.2.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.3.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 2.3
+
+- **Settings made easier:** sections fold shut with a one-line summary, there's a search box, and most settings have an **i** that explains what they do and when they apply. Status checks at the top show whether the sign-in, AI, backups and notifications are OK, with a button to fix anything that isn't. New testers get a short setup checklist. **Updating:** `git pull`, then `docker compose up -d --build`.
 
 ## What's new in 2.2
 
