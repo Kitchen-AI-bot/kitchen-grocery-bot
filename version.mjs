@@ -1,3 +1,3 @@
 // version.mjs - the bot's version, shown at the bottom of the app and in Home Assistant.
 // Matches CHANGELOG.md in the tester copy on GitHub.
-export const VERSION = "1.3.0";
+export const VERSION = "2.0.0";

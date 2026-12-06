@@ -10,6 +10,7 @@ import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay,
   dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, dietLimitProblems, SPICE, spiceLevel, appliance } from "./lib.mjs";
 const SHOPN = shopNow().name;                 // "Tesco" or "Sainsbury's"
 import { chatJSON, aiReady } from "./ai.mjs";
+import { familyRecipeFor } from "./cookbook.mjs";
 
 const c = cfg();
 const argv = process.argv.slice(2);
@@ -36,7 +37,7 @@ const schema = {
   strict: true,
   schema: {
     type: "object", additionalProperties: false,
-    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones", "nutrition", "allergens", "label_checks", "key_steps", "air_fryer"],
+    required: ["serves", "prep_minutes", "cook_minutes", "oven_c", "fan_c", "gas_mark", "equipment", "ingredients", "steps", "tips", "little_ones", "nutrition", "allergens", "label_checks", "key_steps", "air_fryer", "fruit_veg_portions"],
     properties: {
       serves: { type: "string" },
       prep_minutes: { type: "integer" },
@@ -72,6 +73,7 @@ const schema = {
         type: "array",
         items: { type: "object", additionalProperties: false, required: ["step", "shows"], properties: { step: { type: "integer" }, shows: { type: "string" } } },
       },
+      fruit_veg_portions: { type: "number" },
       air_fryer: {
         type: "object", additionalProperties: false, required: ["suitable", "temp_c", "minutes", "steps"],
         properties: {
@@ -97,7 +99,8 @@ function prompt(meal, day, date) {
   const quick = (c.quick_meal_days || ["Mon"]).includes(day);
   return [
     `Write a complete, reliable recipe for "${meal.name}", tonight's family dinner (${DAY_NAMES[day]} ${date}) in the UK.`,
-    `Cooking for ${h.text}. Portions: adults a full portion, a child about three quarters, a toddler about half. Scale every amount for exactly these people.`,
+    `Cooking for ${h.text}. Portions: adults a full portion, a child about three quarters, a toddler about half. Scale every amount for exactly these people${meal.double_for || meal.double_lunch ? ", plus the second batch below" : ""}.`,
+    meal.double_for || meal.double_lunch ? `DOUBLE BATCH (cook once, eat twice): also cook enough for ${headcount(hc, meal.double_for || meal.double_lunch).text} for ${meal.double_for ? `${DAY_NAMES[meal.double_for]}'s dinner` : `lunch on ${DAY_NAMES[meal.double_lunch]}`}, eaten as leftovers. Give amounts for the whole double batch, say in "serves" that it includes the second batch, and finish with a step on cooling the extra within 2 hours and keeping it covered in the fridge (eat within 2 days, reheat once until piping hot) or freezing it.` : "",
     `Use these ingredients bought from ${SHOPN} for this meal:`,
     ...(shop.length ? shop : ["- (none listed; use sensible supermarket ingredients for this dish)"]),
     cup.length ? `Also from the cupboard:\n${cup.join("\n")}` : "",
@@ -105,6 +108,7 @@ function prompt(meal, day, date) {
     swappedIn.length ? `${SHOPN} substituted some products on the delivery (${swappedIn.join("; ")}). Write the recipe for what arrived: adjust amounts, cooking times and steps so they suit the substitute.` : "",
     `You may also use cooking oil, salt, black pepper, water and butter. Don't add other ingredients that weren't bought, except that if the dish really needs a common dried herb or spice (e.g. ground cumin, paprika, dried oregano, garlic granules) you may add at most two, with source "cupboard" and "(optional)" at the end of the item.`,
     `The planner's short method was: ${noDot((meal.steps || []).join(" ")) || "(none)"}. Keep to the same dish, but write it out properly.`,
+    (fam => fam ? `THE FAMILY'S OWN RECIPE for this dish (from their cookbook${fam.source && fam.source.site ? `, originally ${fam.source.site}` : ""}). Follow it closely, scaled for tonight's people and using what was bought:\nIngredients: ${fam.ingredients.join("; ")}\nMethod: ${fam.steps.map((x, i) => `${i + 1}. ${x}`).join(" ")}` : "")(familyRecipeFor(meal.name)),
     `Total time from starting to eating should be about ${meal.cook_minutes || 40} minutes${quick ? ` and must be ${c.quick_meal_max_minutes || 30} minutes or less (tonight the shopping arrives late)` : ""}.`,
     dietPrompt(DIET),
     SPICE_L != null && !(meal.theme && THEMES[meal.theme]) ? `SPICE: make it ${SPICE[SPICE_L].rule}, for the adults. Say exactly how much chilli, hot sauce or curry paste to use for that.${(h.kids || h.toddlers) && SPICE_L >= 2 ? ` Include a clear step that keeps a mild portion back for the ${h.kids + h.toddlers > 1 ? "children" : "child"} before the heat goes in (or serve the chilli or hot sauce on the side).` : ""}` : "",
@@ -123,6 +127,7 @@ function prompt(meal, day, date) {
     `- Food safety: chicken, mince and burgers must be cooked until piping hot with no pink meat and clear juices (75°C in the thickest part); fish until it flakes easily. Say this in the relevant step.`,
     `- "tips": up to 3 short practical tips (getting ahead, leftovers, swaps using what was bought).`,
     `- "nutrition": your best estimate for ONE ADULT PORTION as served (including its share of the sides): portion_g (cooked weight in grams), kcal, protein_g, carbs_g, sugars_g, fat_g, saturates_g, fibre_g, salt_g. Base it on the amounts in your ingredients list, using typical UK supermarket product values.`,
+    `- "fruit_veg_portions": how many of the 5-a-day portions one adult portion gives (80g of veg or fruit is one; beans and pulses count once however much; potatoes don't count), to the nearest half.`,
     `- "allergens": which of the 14 UK allergens the recipe as written contains (keys: ${Object.keys(ALLERGENS).join(", ")}). Include ones hidden in products (e.g. gluten in sausages, stock cubes and soy sauce; milk in butter; fish in Worcestershire sauce).`,
     `- "label_checks": up to 4 bought products whose label is worth checking for allergens (e.g. "stock cubes", "sausages"); empty if none${ALLERGY.length ? "" : " or no allergies"}.`,
     `- "key_steps": the 3 or 4 steps where a picture helps the cook most (e.g. how browned the meat should be, how thick the sauce is, how to fold or layer something, the finished plate), as step numbers counting from 1. For each, "shows": what the picture should show, in under 15 words (e.g. "mince browned in the pan with soft onions").`,
@@ -177,6 +182,7 @@ const tidy = rec => ({
     return { suitable: false, main: false, temp_c: 0, minutes: 0, steps: [] };
   })(),
   appliance: KIT,
+  fruit_veg_portions: Math.max(0, Math.min(6, Math.round((Number(rec.fruit_veg_portions) || 0) * 2) / 2)),
 });
 
 // which dinners need a recipe
@@ -185,6 +191,7 @@ for (const [i, meal] of plan.meals.entries()) {
   const day = meal.day || DAYS[i % 7];
   const date = dateForDay(plan.week_start, day);
   if (meal.away) continue;                           // takeaway / out: nothing to cook
+  if (meal.leftovers_of) continue;                   // a leftovers night: the page shows how to reheat it
   if (ONE_DAY && day !== ONE_DAY) continue;
   if (ONE_DATE && date !== ONE_DATE) continue;
   const have = store.recipes[date];

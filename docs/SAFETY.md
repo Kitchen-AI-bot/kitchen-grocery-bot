@@ -14,6 +14,8 @@ These things live only in the bot's folder on your bot computer:
   - phone notification details
 - **`basketeer/`:** the Tesco sign-in (browser cookies). Treat this folder like a password.
 - **`sainsburys/`:** the Sainsbury's sign-in, if you shop there. Treat this folder like a password too.
+- **`backups/`:** the nightly backups (Settings → Move or back up). They hold the shop sign-ins (never a saved Tesco password), so treat this folder like a password too. If you point it at a NAS, make sure only you can open that share.
+- **The children's first names** (Settings → Household), used for kids' night and the sticker charts. They're never sent to the AI.
 
 None of it is sent to the developer or to anyone else. The repository's `.gitignore` stops these files from being uploaded to GitHub by mistake.
 
@@ -33,6 +35,9 @@ To plan dinners and write recipes, the bot sends the AI company you chose:
 - **Your allergy list, diet and spice level,** so the plans and recipes follow them.
 - **For step pictures:** each key step's description and the dinner's name.
 - **For dinner pictures:** each dinner's name and main ingredients go to whichever company makes the pictures (Settings → Dinner pictures). Nothing else is sent.
+- **For "What can I make right now?":** the fridge photo (if you take one) and the cupboard and freezer lists. Take the photo of the inside of the fridge only.
+- **For saved recipes:** the recipe photo, or the text of a recipe page when the page doesn't have recipe data the bot can read itself.
+- **For the Christmas dinner planner:** how many adults and children, the date, time, menu choices and your notes.
 
 The bot never sends the AI your Tesco or Sainsbury's sign-in, your address, your phone details or your key for another company. Each AI company has its own privacy terms. With OpenAI, Gemini and OpenRouter, API requests aren't used for training by default, but check their current terms. A **local AI** sends nothing off your network at all.
 
@@ -74,6 +79,8 @@ The nutrition figures are estimates from the recipes, for everyday interest. The
 - **Kitchen actions:** these only work from home network addresses. The weekly run and Skip need the run token as well.
 - **Screen sharing (port 5900):** only runs while you're signing in to Tesco (setup guide, step 6). It stops afterwards.
 - **Away from home:** use a VPN such as Tailscale or WireGuard, not port forwarding.
+- **Recipe links:** when you import a recipe from a link, the bot only fetches normal public web pages (http or https, the usual ports). It refuses addresses on your home network or the bot's own computer, including links that redirect there, so a link can't be used to poke around your network.
+- **The price check** only searches the other shop for prices. It never changes your basket or switches shop.
 
 ## Your AI key
 

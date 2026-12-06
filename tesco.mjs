@@ -11,6 +11,7 @@ import {
 } from "./lib.mjs";
 import { wasteCheck } from "./waste.mjs";
 import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
+import { christmasShopping } from "./christmas.mjs";
 
 const c = cfg();
 const SHOP = shop();                       // Tesco or Sainsbury's
@@ -341,6 +342,17 @@ while (sum(extraLines) > allowance) {
   extraLines = extraLines.filter(l => l !== rot);
   dropped.push(rot.title);
 }
+// ---------- 3e. Christmas dinner (Next week → Christmas dinner): its shopping in the weeks chosen, outside the budget ----------
+for (const x of christmasShopping(plan.week_start)) {
+  process.stderr.write(`Searching (Christmas): ${x.search_term}\n`);
+  let cands = [];
+  try { cands = pickAll(x.search_term); } catch { /* missing */ }
+  if (!cands.length) { missing.push({ term: `${x.search_term} (Christmas dinner)`, days: [], extra: true, christmas: true }); continue; }
+  const p = cands[0];
+  essentialLines.push({ sku: p.sku, title: p.title, qty: x.quantity, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, for: "christmas", days: [], term: x.search_term,
+    essential: true, christmas: true, essential_id: "xmas:" + x.search_term.toLowerCase(), image: p.image || null, link: p.link || null, cands });
+}
+writeJSON(cachePath, cache);
 const all = [...dinnerLines, ...dayMealLines, ...extraLines, ...staples, ...essentialLines];
 for (const l of all) { const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(l.title); }
 const mixedSaved = applyMixedOffers(all);          // "Any 2 for £5" across different products in the basket
@@ -368,7 +380,7 @@ if (dropped.length) console.log(`  (dropped to stay within £${allowance}: ${dro
 console.log("\n=== STAPLES ===");
 for (const l of staples) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}${l.real_price ? "" : "  (estimated)"}`);
 if (dayMealLines.length) { console.log(`\n=== BREAKFAST & LUNCH (own budget £${DM_BUDGET.total}) ===`); for (const l of dayMealLines) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}   (${l.for})${l.cheaper_pick ? "   (cheaper pick, to stay in budget)" : ""}`); }
-if (essentialLines.length) { console.log("\n=== ESSENTIALS (outside the budget) ==="); for (const l of essentialLines) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}`); }
+if (essentialLines.length) { console.log("\n=== ESSENTIALS (outside the budget) ==="); for (const l of essentialLines) console.log(`${l.qty} x ${l.title}  £${l.line_total.toFixed(2)}${l.christmas ? "   (Christmas dinner)" : ""}`); }
 if (cupboardUsed.length) console.log("\n=== FROM THE CUPBOARD (not bought) ===\n" + cupboardUsed.map(x => `  - ${x.item} (${x.day})`).join("\n"));
 if (missing.length) { console.log("\n=== NOT FOUND (needs a look) ==="); missing.forEach(m => console.log("  - " + m.term)); }
 console.log(`\nDinners £${dinners.toFixed(2)} + staples £${stp.toFixed(2)} = food £${food.toFixed(2)} (budget £${foodBudget})   + extras £${extrasTotal.toFixed(2)} (budget £${allowance})${DM ? `   + breakfast & lunch £${dmTotal.toFixed(2)} (budget £${DM_BUDGET.total})` : ""}   = £${budgeted.toFixed(2)}${essTotal ? `   + essentials £${essTotal.toFixed(2)} = £${total.toFixed(2)}` : ""}`);
@@ -390,10 +402,12 @@ if (c.fill_mode === "list") { console.log(`\nList mode: the ${SHOP.name} basket 
 
 // Safety limits cover the planned shop; essentials have their own cap because they're tapped in by hand.
 const items = all.filter(l => !l.essential).reduce((t, l) => t + l.qty, 0);
-const essItems = essentialLines.reduce((t, l) => t + l.qty, 0);
+const essItems = essentialLines.filter(l => !l.christmas).reduce((t, l) => t + l.qty, 0);
+const xmasItems = essentialLines.filter(l => l.christmas).reduce((t, l) => t + l.qty, 0), maxXmas = c.christmas_max_items || 80;
 const maxItems = (c.max_items || 70) + (DM ? (c.daymeal_max_items || 40) : 0), maxEss = c.essentials_max_items || 30;
 if (items > maxItems) { console.error(`\nSTOP: ${items} items is over the ${maxItems} item safety limit.`); process.exit(1); }
 if (essItems > maxEss) { console.error(`\nSTOP: ${essItems} essentials is over the ${maxEss} item safety limit.`); process.exit(1); }
+if (xmasItems > maxXmas) { console.error(`\nSTOP: ${xmasItems} Christmas dinner items is over the ${maxXmas} item safety limit.`); process.exit(1); }
 if (budgeted > (c.weekly_budget_gbp + DM_BUDGET.total) * 1.15) { console.error(`\nSTOP: £${budgeted.toFixed(2)} is more than 15% over the £${r2(c.weekly_budget_gbp + DM_BUDGET.total)} budget.`); process.exit(1); }
 if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not found and will be skipped.`);
 
@@ -458,14 +472,14 @@ if (essMissed.length) {
 }
 // which essentials made it into the basket (so taps after checkout can go to next week instead)
 writeJSON(DATA + "essentials-filled.json", { week: plan.week_start || null, at: new Date().toISOString(),
-  items: Object.fromEntries(essentialLines.filter(l => !l.carried && l.fill_status && l.fill_status !== "not_added").map(l => [l.essential_id, l.qty])) });
+  items: Object.fromEntries(essentialLines.filter(l => !l.carried && !l.christmas && l.fill_status && l.fill_status !== "not_added").map(l => [l.essential_id, l.qty])) });
 const after = basketeer("basket", "get");
 writeJSON(DATA + "basket-latest.json", { id: after.id, guidePrice: after.guidePrice, items: (after.items || []).map(i => ({ sku: i.sku, quantity: i.quantity })), at: new Date().toISOString() });
 writeJSON(DATA + "basket-preview.json", preview);   // now with fill_status on each line
 if (plan.week_start) {                                  // what this week's shop bought: next weeks' waste check and the price watch read it
   const bought = readJSON(DATA + "bought.json", { weeks: [] });
   const entry = { week_start: plan.week_start, at: new Date().toISOString(),
-    items: all.filter(l => l.fill_status && l.fill_status !== "not_added").map(l => ({ sku: String(l.sku), title: l.title, term: l.term, qty: l.qty, price: l.price, unit: r2(cost(l).total / Math.max(1, l.qty)), group: l.essential ? "essential" : l.staple ? "staple" : l.extra ? "extra" : "meal" })) };
+    items: all.filter(l => l.fill_status && l.fill_status !== "not_added" && !l.christmas).map(l => ({ sku: String(l.sku), title: l.title, term: l.term, qty: l.qty, price: l.price, unit: r2(cost(l).total / Math.max(1, l.qty)), group: l.essential ? "essential" : l.staple ? "staple" : l.extra ? "extra" : "meal" })) };
   bought.weeks = [...(bought.weeks || []).filter(w => w.week_start !== plan.week_start), entry].sort((a, b) => (a.week_start < b.week_start ? -1 : 1)).slice(-16);
   writeJSON(DATA + "bought.json", bought);
 }

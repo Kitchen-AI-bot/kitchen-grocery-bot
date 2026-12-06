@@ -24,7 +24,7 @@ export function dayMealBudget(st = settings()) {
 }
 
 const MEAL = {
-  type: "object", additionalProperties: false, required: ["day", "name", "kind", "minutes", "uses", "steps", "kcal", "carbs_g"],
+  type: "object", additionalProperties: false, required: ["day", "name", "kind", "minutes", "uses", "steps", "kcal", "carbs_g", "fruit_veg"],
   properties: {
     day: { type: "string", enum: DAYS },
     name: { type: "string" },
@@ -34,6 +34,7 @@ const MEAL = {
     steps: { type: "array", items: { type: "string" } },
     kcal: { type: "integer" },
     carbs_g: { type: "integer" },
+    fruit_veg: { type: "number" },
   },
 };
 const schema = {
@@ -60,11 +61,15 @@ const schema = {
   },
 };
 
+// Settings → Cooking → Cook once, eat twice (lunch): the day after a double-batch dinner, lunch is its leftovers
+export const leftoverLunches = plan => Object.fromEntries(((plan && plan.meals) || []).filter(m => m.double_lunch && !m.away).map(m => [m.double_lunch, { from: m.day, name: m.name }]));
 export function dayMealPlanText(st, c, plan) {
   const S = shop(), pc = planConfig(c, plan || {});
-  const bf = st.breakfast === true, ln = st.lunch === true;
+  const bf = st.breakfast === true;
+  const leftL = leftoverLunches(plan);
   const fryDays = bf && st.bf_fryup !== false ? (st.fryup_days || ["Sat", "Sun"]).filter(d => DAYS.includes(d)) : [];
-  const lunchDays = ln ? LUNCH_DAYS[st.lunch_days] || DAYS : [];
+  const lunchDays = st.lunch === true ? (LUNCH_DAYS[st.lunch_days] || DAYS).filter(d => !leftL[d]) : [];
+  const ln = lunchDays.length > 0;
   const B = dayMealBudget(st);
   const ALLERGY = allergyList(st), DIET = dietList(st);
   const veg = DIET.some(d => ["vegetarian", "vegan"].includes(d.key));
@@ -73,13 +78,16 @@ export function dayMealPlanText(st, c, plan) {
       : st.lunch_healthy !== false ? "HEALTHY (lighter: salads, soups, wraps, wholegrain, lean protein and plenty of veg; lower in fat, sugar and salt), up to 25 minutes"
         : "simple family lunches, up to 20 minutes";
   const quickDays = bf ? DAYS.filter(d => !fryDays.includes(d)) : [];
+  const one = DAYS.every(d => headcount(pc, d).eaters === 1);          // Settings → Household → "Just me"
   const L = [
-    `Plan ${[bf && "breakfasts", ln && "lunches"].filter(Boolean).join(" and ")} for a UK family for one week, Monday to Sunday, to be bought from ${S.name} UK.`,
+    `Plan ${[bf && "breakfasts", ln && "lunches"].filter(Boolean).join(" and ")} for ${one ? "one person living alone" : "a UK family"} for one week, Monday to Sunday, to be bought from ${S.name} UK.`,
     `WHO IS EATING (the same people as at dinner): ${DAYS.map(d => `${DAY_NAMES[d]}: ${headcount(pc, d).text}`).join("; ")}.`,
+    one ? `COOKING FOR ONE: buy the smallest packs and share them across the week (one loaf or pack of wraps lasts the week; freeze half the bread if needed); nothing that only comes in family packs.` : "",
     bf ? `BREAKFAST every day (one per day, day "Mon" to "Sun"):` : "",
     bf && quickDays.length ? `- ${quickDays.map(d => DAY_NAMES[d]).join(", ")}: ${st.bf_quick !== false ? `QUICK breakfasts, ready in 5 minutes or less (porridge, cereal, toast, yoghurt and fruit, overnight oats, crumpets). Repeating a simple breakfast on several days is fine. kind "quick".` : `simple breakfasts, up to 15 minutes (eggs on toast, pancakes, porridge with toppings). kind "weekend" at weekends, "quick" on weekdays.`}` : "",
     bf && fryDays.length ? `- ${fryDays.map(d => DAY_NAMES[d]).join(" and ")}: a ${veg ? "VEGGIE fry-up (veggie sausages, eggs if allowed, beans, mushrooms, tomatoes, hash browns, toast)" : "full English FRY-UP (sausages, bacon, eggs, beans, mushrooms, tomatoes, hash browns or toast)"}, about 25 minutes. kind "fryup". Buy the sausages, bacon and hash browns once for all the fry-ups.` : "",
     ln ? `LUNCH on ${lunchDays.length === 7 ? "every day" : lunchDays.map(d => DAY_NAMES[d]).join(", ")} only (one per day): ${lunchStyle}. kind "${st.lunch_healthy !== false ? "healthy" : st.lunch_quick !== false ? "quick" : "lunch"}". Vary them across the week, but reuse the same few ingredients (one loaf or pack of wraps, one pack of ham or chicken, one bag of salad) so nothing is wasted.` : "",
+    Object.keys(leftL).length && st.lunch === true ? `Lunch on ${Object.keys(leftL).map(d => `${DAY_NAMES[d]} is leftover ${leftL[d].name} from the night before`).join("; ")}, so plan nothing and buy nothing for ${Object.keys(leftL).length > 1 ? "those lunches" : "that lunch"}.` : "",
     `BUDGET (hard limits, realistic ${S.name} prices): ${[bf && `breakfasts £${B.breakfast} for the whole week`, ln && `lunches £${B.lunch} for the whole week`].filter(Boolean).join(", ")}.`,
     ALLERGY.length ? `ALLERGIES IN THE HOUSE - STRICT, SAFETY CRITICAL: nothing may contain ${ALLERGY.map(a => a.name.toLowerCase()).join(", ")}, not even as a minor ingredient, spread or sauce.` : "",
     dietPrompt(DIET).replace("every dinner", "every breakfast and lunch"),
@@ -89,7 +97,7 @@ export function dayMealPlanText(st, c, plan) {
       : appliance(st) === "both" ? `KITCHEN: there is an oven and an air fryer; the air fryer is quicker for fry-up sausages, bacon and hash browns.` : "",
     `Already bought every week as staples, so never put them in "shopping": ${(c.pinned_staples || []).map(s => s.name).join("; ") || "(none)"}, and plain milk. Leave out salt, pepper and cooking oil.`,
     `"shopping" is ONE combined list for the whole week: each thing once, with "quantity" = packs to buy for the whole week for everyone, and "for" = breakfast, lunch or both. "search_term" must be a short ${S.name} search phrase (e.g. "porridge oats 1kg", "wholemeal wraps 8 pack", "pork sausages 8 pack"). Be realistic and don't over-buy: one box of cereal lasts a family about a week, a dozen eggs covers two fry-ups.`,
-    `For each meal: "name", "minutes" (from starting to eating), "uses" (the ingredients by plain name, including staples like bread or milk), "steps" (2 to 5 short steps, under 15 words each), "kcal" and "carbs_g" (an estimate for one adult portion).`,
+    `For each meal: "name", "minutes" (from starting to eating), "uses" (the ingredients by plain name, including staples like bread or milk), "steps" (2 to 5 short steps, under 15 words each), "kcal" and "carbs_g" (an estimate for one adult portion), and "fruit_veg" (how many of the 5-a-day portions one adult portion gives, to the nearest half).`,
     bf ? "" : `Return an empty "breakfasts" list.`,
     ln ? "" : `Return an empty "lunches" list.`,
   ];
@@ -117,13 +125,14 @@ export function dayMealProblems(out, st) {
 }
 
 // tidy what the AI sent: one per day, only the days asked for, sensible numbers
-export function tidyDayMeals(out, st) {
-  const bfDays = st.breakfast === true ? DAYS : [], lnDays = st.lunch === true ? LUNCH_DAYS[st.lunch_days] || DAYS : [];
+export function tidyDayMeals(out, st, skipLunch = {}) {
+  const bfDays = st.breakfast === true ? DAYS : [], lnDays = st.lunch === true ? (LUNCH_DAYS[st.lunch_days] || DAYS).filter(d => !skipLunch[d]) : [];
   const fryDays = st.breakfast === true && st.bf_fryup !== false ? (st.fryup_days || ["Sat", "Sun"]) : [];
   const one = (list, days) => days.map(d => (list || []).find(m => m.day === d)).filter(Boolean).map(m => ({
     day: m.day, name: String(m.name || "").slice(0, 80), kind: m.kind, minutes: Math.max(0, Math.min(90, Math.round(Number(m.minutes) || 0))),
     uses: (m.uses || []).map(String).slice(0, 14), steps: (m.steps || []).map(String).slice(0, 6),
     kcal: Math.max(0, Math.round(Number(m.kcal) || 0)), carbs_g: Math.max(0, Math.round(Number(m.carbs_g) || 0)),
+    fruit_veg: Math.max(0, Math.min(5, Math.round((Number(m.fruit_veg) || 0) * 2) / 2)),
     fryup: fryDays.includes(m.day) && m.kind === "fryup",
   }));
   const shopping = [];
@@ -148,7 +157,7 @@ export async function planDayMeals() {
   for (let attempt = 1; attempt <= 2; attempt++) {
     const prompt = attempt === 1 ? base : `${base}\nYour previous plan was rejected: ${problems.join(" ")} Fix these and keep every other rule.`;
     const raw = await chatJSON({ system: "You are a practical UK family meal planner.", user: prompt, schema, job: "daymeals" });
-    out = tidyDayMeals(raw, st);
+    out = tidyDayMeals(raw, st, leftoverLunches(plan));
     problems = dayMealProblems(out, st);
     if (!problems.length) break;
     console.error("day meals: " + problems.join(" | "));
@@ -159,6 +168,12 @@ export async function planDayMeals() {
     out.breakfasts = out.breakfasts.filter(m => ![m.name, ...m.uses].some(badText));
     out.lunches = out.lunches.filter(m => ![m.name, ...m.uses].some(badText));
     out.shopping = out.shopping.filter(s => !badText(s.search_term));
+  }
+  const leftL = leftoverLunches(plan);
+  if (st.lunch === true) {                                // cook once, eat twice: the leftovers lunches (nothing to buy)
+    for (const [d, x] of Object.entries(leftL)) if ((LUNCH_DAYS[st.lunch_days] || DAYS).includes(d)) out.lunches.push({ day: d, name: "Leftover " + x.name, kind: "lunch", minutes: 5, uses: ["leftover " + String(x.name).toLowerCase()],
+      steps: ["Reheat until steaming hot all the way through (75°C in the middle).", "Reheat it only once; eat within 2 days of cooking."], kcal: 0, carbs_g: 0, fruit_veg: 0, fryup: false, leftover_of: x.from });
+    out.lunches.sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
   }
   const B = dayMealBudget(st);
   const res = { week_start: plan.week_start, generated_at: new Date().toISOString(), budget: B,

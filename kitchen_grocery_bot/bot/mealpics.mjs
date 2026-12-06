@@ -37,7 +37,7 @@ function promptFor(meal, rec) {
 
 const todo = [];
 for (const [i, meal] of plan.meals.entries()) {
-  if (meal.away) continue;
+  if (meal.away || meal.leftovers_of) continue;                 // a leftovers night shows the picture of the night it was cooked
   const key = mealPicKey(meal.name);
   if (REDO && meal.name !== REDO) continue;
   const have = index.pics[key];

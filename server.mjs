@@ -5,13 +5,20 @@ import { spawn } from "node:child_process";
 import {
   cfg, readJSON, writeJSON, DATA, APP, DAYS, DAY_NAMES, londonToday, dayForDate, addDays, ratings, cupboard, shortName, r2,
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
-  settings, saveSettings, londonClock, hhmmToMins, wishlist, saveWishlist, ratingLists,
+  settings, saveSettings, londonClock, hhmmToMins, minsToHHMM, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
   shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey, APPLIANCES,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName, priceHistory } from "./pricewatch.mjs";
 import { dayMealsOn } from "./daymeals.mjs";
+import { monthlyReport, autoMonthlyBudget } from "./report.mjs";
+import { useByView, useByUpdate, useByNudge } from "./useby.mjs";
+import { cookNowView, cookNowIdeas, cookNowRecipe } from "./cooknow.mjs";
+import { cookbook, importLink, importPhoto, removeRecipe, findRecipe, asCookRecipe } from "./cookbook.mjs";
+import { kidsView, kidsUpdate } from "./kids.mjs";
+import { compareView, compareMessage } from "./pricecompare.mjs";
+import { christmasView, christmasSetup, christmasAdd, planChristmas, christmasError, christmasDue, christmasEve } from "./christmas.mjs";
 import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
@@ -42,6 +49,37 @@ function run(cmd, args) {
     p.on("close", code => resolve({ code, out, err }));
   });
 }
+// Tesco vs Sainsbury's (Settings → Shopping checks): the same basket priced at the other shop. It only tells you.
+let compareBusy = false;
+async function priceCompare(tell) {
+  if (compareBusy) return { busy: true };
+  compareBusy = true;
+  try {
+    const c = await run("node", ["pricecompare.mjs"]);
+    if (c.code !== 0) { console.error("price check:", reason(c)); return { ok: false }; }
+    const v = compareView(), msg = tell && v && v.at && Date.now() - Date.parse(v.at) < 10 * 60e3 ? compareMessage(v) : null;
+    if (msg) await phoneNotify({ title: msg.title, body: msg.body, url: "/kitchen?app=1&view=more", tag: "compare-" + v.week }).catch(() => {});
+    return { ok: true };
+  } finally { compareBusy = false; }
+}
+// Christmas dinner: the plan is written in the background (it takes a minute); the kitchen Echo reads out each step on the day
+let xmasBusy = false;
+function christmasPlanNow() {
+  if (xmasBusy) return false;
+  xmasBusy = true;
+  planChristmas().catch(e => { console.error("christmas:", e.message); christmasError("Couldn't plan it: " + e.message); }).finally(() => { xmasBusy = false; });
+  return true;
+}
+setInterval(async () => {
+  try {
+    const now = londonClock();
+    for (const t of christmasDue(now.date, now.mins)) {
+      const msg = `Christmas dinner: ${t.text}`;
+      if (KHOOK || haEchoReady()) await kitchenHook({ action: "say", message: msg.slice(0, 400) }); else if (hasSubscriptions()) await sendPush({ title: "Christmas dinner", body: t.text.slice(0, 200), url: "/kitchen?app=1", tag: "xmas-" + t.id });
+    }
+    if (now.mins >= 17 * 60 && now.mins <= 20 * 60) { const eve = christmasEve(now.date); if (eve) await phoneNotify({ title: eve.title, body: eve.body, url: "/kitchen?app=1" }); }
+  } catch (e) { console.error("christmas reminders:", e.message); }
+}, 30 * 1000);
 // nutrition for older recipes, then the AI pictures, in the background (a few seconds each; never holds up a run)
 let picsBusy = false, picsAgain = false;
 async function afterRecipes() {
@@ -191,6 +229,7 @@ async function weekly() {
     try { buildReceipt(); } catch { /* keep the receipt we have */ }
     endJob(true, `week of ${r.week_start} ready, £${r.totals.total.toFixed(2)}`);
     afterRecipes().catch(e => console.error("after recipes:", e.message));
+    if (settings().price_compare !== false) priceCompare(true).catch(e => console.error("price check:", e.message));
   } catch (e) {
     endJob(false, String(e).slice(0, 200));
     await notify({ status: "error", step: "server", detail: String(e).slice(0, 500) });
@@ -223,6 +262,39 @@ async function swapMeal(day) {
     if (im.code !== 0) console.error("images:", reason(im));
     try { buildReceipt(); } catch { /* keep the receipt we have */ }
     endJob(true, `${DAY_NAMES[day]}: ${before} → ${after}`);
+    afterRecipes().catch(e => console.error("after recipes:", e.message));
+  } catch (e) { endJob(false, String(e).slice(0, 200)); }
+}
+
+// "Swap the whole menu": every dinner from today on is replaced, none of the old ones come back this week, and no two
+// of the same kind (planner.mjs --full). What's been eaten, nights nobody cooks, and breakfast and lunch stay as they are.
+async function swapMenu() {
+  startJob("new menu");
+  const c = cfg();
+  try {
+    await ensureDisplay();
+    const op = await orderPlaced();
+    if (op.placed) return endJob(false, `This week's order has already been placed, so change it in ${shop().site} instead.`);
+    if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
+    const sp = await run("node", ["planner.mjs", "--full"]);
+    if (sp.code !== 0) return endJob(false, "No new menu this time, so nothing changed: " + reason(sp).split("\n").at(-1));
+    const f = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
+    if (f.code !== 0) {
+      const login = LOGIN.test((f.out || "") + (f.err || ""));
+      return endJob(false, login ? needSignin() : "Basket update failed: " + (f.err || f.out).trim().split("\n").at(-1));
+    }
+    await run("node", ["saveplan.mjs"]);
+    let r = buildReceipt();
+    const pl = plan(), pr = preview(), last = (pl.swaps || []).at(-1) || {};
+    await notify({ status: "ok", full_swap: true, total: r.totals.total, food: r.totals.food, extras: r.totals.extras, essentials: r.totals.essentials || 0, savings: r.totals.clubcard_savings,
+      over_budget_by: r.totals.over_budget_by, week_start: r.week_start, mode: r.mode, menu: pl.meals.map(m => m.name), days: pl.meals.map(m => m.day), use: buildUse(pl, pr),
+      notAdded: block(f.out, "NOT ADDED"), notFound: (pr.missing || []).map(m => m.term), from: last.from || [], to: last.to || [] });
+    const rc = await run("node", ["recipes.mjs"]);                  // recipes for the new dinners (the ones kept keep theirs)
+    if (rc.code !== 0) console.error("recipes:", reason(rc));
+    const im = await run("node", ["images.mjs"]);
+    if (im.code !== 0) console.error("images:", reason(im));
+    try { r = buildReceipt(); } catch { /* keep the receipt we have */ }
+    endJob(true, `New menu: ${(last.to || []).join(", ")} · £${r.totals.total.toFixed(2)}`);
     afterRecipes().catch(e => console.error("after recipes:", e.message));
   } catch (e) { endJob(false, String(e).slice(0, 200)); }
 }
@@ -571,6 +643,15 @@ function cupboardPlace(body) {
   try { buildReceipt(); } catch { /* no week yet */ }
   return [200, { ok: true, place, saved: fresh.length, replaced: before, ...out }];
 }
+async function readJpeg(req, optional) {
+  const chunks = []; let size = 0;
+  for await (const ch of req) { size += ch.length; if (size > 6e6) return [413, { error: "photo too big (6 MB max)" }]; chunks.push(ch); }
+  const buf = Buffer.concat(chunks);
+  if (optional && buf.length === 0) return [200, null];
+  if (buf.length < 1000 || buf[0] !== 0xff || buf[1] !== 0xd8) return [400, { error: "send a JPEG photo" }];
+  return [200, buf];
+}
+let cookNowBusy = false, cookbookBusy = false;
 async function cupboardScan(req) {
   const chunks = []; let size = 0;
   for await (const ch of req) { size += ch.length; if (size > 6e6) return [413, { error: "photo too big (6 MB max)" }]; chunks.push(ch); }
@@ -656,6 +737,13 @@ async function dailyChecks() {
     const r = await signinCheck("saturday");
     const d2 = readJSON(DATA + "nudges.json", {}); (d2[now.date] = d2[now.date] || {}).signin = r.state; writeJSON(DATA + "nudges.json", d2);
     return;
+  }
+  // the use-by tracker: the evening before something runs out (at the defrost reminder's time)
+  const ub = hhmmToMins(st.freezer_time) ?? 19 * 60 + 30;
+  if (st.useby_nudges !== false && !day.useby && now.mins >= ub && now.mins <= ub + 120) {
+    day.useby = "checked"; save();
+    const n = useByNudge();
+    if (n) { await phoneNotify({ title: n.title, body: n.body, url: "/kitchen?app=1", tag: "useby-" + now.date }); const d2 = readJSON(DATA + "nudges.json", {}); (d2[now.date] = d2[now.date] || {}).useby = "sent"; writeJSON(DATA + "nudges.json", d2); }
   }
   if (st.price_watch !== false && now.date.slice(8) === "01" && !day.month && now.mins >= 9 * 60 && now.mins <= 9 * 60 + 30) {
     const prev = new Date(now.date + "T12:00:00Z"); prev.setUTCMonth(prev.getUTCMonth() - 1);
@@ -874,6 +962,13 @@ async function moveMeal(fromDate, toDate) {
   const ma = pl.meals.find(m => m.day === A), mb = pl.meals.find(m => m.day === B);
   if (!ma || !mb) return [400, { error: "no dinner on one of those days" }];
   const sw = d => (d === A ? B : d === B ? A : d);
+  // cook once, eat twice: the leftovers stay a night or two after their double batch, and a lunch double batch stays put
+  if (ma.double_lunch || mb.double_lunch) return [400, { error: `${(ma.double_lunch ? ma : mb).name} is a double batch for the next day's lunch, so it stays on its day` }];
+  for (const m of pl.meals) if (m.leftovers_of) {
+    const gap = DAYS.indexOf(sw(m.day)) - DAYS.indexOf(sw(m.leftovers_of));
+    if (gap < 1 || gap > 2) return [400, { error: `${m.name} has to stay a night or two after the double batch it comes from` }];
+  }
+  for (const m of pl.meals) { if (m.leftovers_of) m.leftovers_of = sw(m.leftovers_of); if (m.double_for) m.double_for = sw(m.double_for); }
   ma.day = B; mb.day = A;
   pl.meals.sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day));
   if (pl.away) pl.away = Object.fromEntries(pl.meals.filter(m => m.away).map(m => [m.day, m.away]));   // a takeaway night moves with its day
@@ -1107,10 +1202,159 @@ async function exportBundle(res, withSignin) {
   p.on("error", () => res.end());
 }
 
+// ---------- nightly backup (Settings → Backup) ----------
+// data/, config.json and the shop sign-ins go into /app/backups each night. docker-compose.yml maps that folder
+// ("- ./backups:/app/backups", or a NAS share such as "- /mnt/nas/kitchen-backups:/app/backups").
+// A saved Tesco password never goes in. Inside Home Assistant, Home Assistant's own backups cover the app.
+const BACKUP_DIR = APP + "backups/";
+const BACKUP_NAME = /^kitchen-backup-\d{4}-\d{2}-\d{2}-\d{4}\.tgz$/;
+let backupBusy = false, backupDay = null;
+const backupFolder = () => { try { return fs.statSync(BACKUP_DIR).isDirectory(); } catch { return false; } };
+function backupList() {
+  try {
+    return fs.readdirSync(BACKUP_DIR).filter(f => BACKUP_NAME.test(f)).sort()
+      .map(f => { const st = fs.statSync(BACKUP_DIR + f); return { file: f, bytes: st.size, at: st.mtime.toISOString() }; });
+  } catch { return []; }
+}
+function backupView() {
+  const st = readJSON(DATA + "backup-status.json", {}) || {}, list = backupList();
+  return { available: !HA, folder: !HA && backupFolder(), running: backupBusy, last: st.last || null, last_ok: st.last_ok || null, error: st.error || null,
+    count: list.length, latest: list.at(-1) || null, bytes: list.reduce((t, x) => t + x.bytes, 0), files: list.slice(-10).reverse() };
+}
+async function backupNow(why = "nightly") {
+  if (HA) return [409, { error: "inside Home Assistant, Home Assistant's own backups include this app" }];
+  if (!backupFolder()) return [409, { error: 'there is no backups folder yet: add "- ./backups:/app/backups" under volumes in docker-compose.yml, then run docker compose up -d' }];
+  if (backupBusy) return [409, { error: "a backup is already running" }];
+  backupBusy = true;
+  const s = settings(), ck = londonClock(), name = `kitchen-backup-${ck.date}-${minsToHHMM(ck.mins).replace(":", "")}.tgz`, part = BACKUP_DIR + "." + name + ".part";
+  const status = readJSON(DATA + "backup-status.json", {}) || {};
+  try {
+    const args = ["-czhf", part, "--exclude=*.tmp", "--exclude=*.part", "--exclude=Singleton*", "--exclude=*Cache*", "--exclude=tesco-creds.txt", "-C", APP, "data", "config.json"];
+    if (fs.existsSync("/root/.basketeer")) args.push("--transform=s,^\\.basketeer,basketeer,", "-C", "/root", ".basketeer");
+    if (fs.existsSync("/root/.config/pysainsburys")) args.push("--transform=s,^pysainsburys,sainsburys,", "-C", "/root/.config", "pysainsburys");
+    const t = await run("tar", args);
+    if (t.code > 1) throw new Error("tar: " + reason(t).split("\n").at(-1));        // 1 = a file changed while it was read: still a good copy
+    fs.chmodSync(part, 0o600);                                                     // it holds the shop sign-ins
+    fs.renameSync(part, BACKUP_DIR + name);
+    const keep = Math.max(3, Math.min(60, Number(s.backup_keep) || 14)), list = backupList();
+    for (const old of list.slice(0, Math.max(0, list.length - keep))) fs.rmSync(BACKUP_DIR + old.file, { force: true });
+    const bytes = fs.statSync(BACKUP_DIR + name).size;
+    writeJSON(DATA + "backup-status.json", { ...status, last: new Date().toISOString(), last_ok: new Date().toISOString(), last_ok_date: ck.date, file: name, bytes, why, error: null });
+    return [200, { ok: true, file: name, bytes, kept: Math.min(keep, list.length) }];
+  } catch (e) {
+    fs.rmSync(part, { force: true });
+    writeJSON(DATA + "backup-status.json", { ...status, last: new Date().toISOString(), why, error: String(e.message || e).slice(0, 200) });
+    return [500, { error: "the backup failed: " + String(e.message || e).slice(0, 160) }];
+  } finally { backupBusy = false; }
+}
+setInterval(() => {                                    // once a day at Settings → Backup's time (or straight after, if the bot was off)
+  const s = settings();
+  if (HA || s.backup_nightly === false || running || backupBusy) return;
+  const ck = londonClock(), at = hhmmToMins(s.backup_time);
+  if (backupDay === ck.date || ck.mins < (at == null ? 210 : at)) return;
+  backupDay = ck.date;
+  if (((readJSON(DATA + "backup-status.json", {}) || {}).last_ok_date) === ck.date || !backupFolder()) return;
+  backupNow("nightly").then(([code, r]) => { if (code !== 200) console.error("nightly backup:", r.error); else console.log("nightly backup:", r.file); }).catch(e => console.error("nightly backup:", e.message));
+}, 60 * 1000);
+
+// ---------- "Alexa, add bin bags" / Assist "add bin bags to the shopping" → POST /api/essentials/voice {text} ----------
+// Finds the essentials button (or makes one under Other and picks the shop's first match), adds one, and says what it did.
+const VOICE_EDGE = [/^(please\s+)?(can you\s+|could you\s+)?(add|put|get|buy|order|we need|we're out of|we are out of|we've run out of|out of)\s+/i,
+  /\s+(to|on|onto|in|into)\s+(the\s+|my\s+|our\s+)?(weekly\s+)?(shopping list|shopping|shop|list|basket|essentials|order)\b.*$/i, /\s+please$/i];
+const VOICE_NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, some: 1, more: 1, another: 1 };
+function voiceWords(text) {
+  let t = clean(text, 80).toLowerCase().replace(/[.!?]+$/, "").trim();
+  for (let i = 0; i < 2; i++) for (const re of VOICE_EDGE) t = t.replace(re, "").trim();
+  let qty = 1;
+  const m = /^(\d{1,2}|a|an|one|two|three|four|five|six|some|more|another)\s+(?:(?:packs?|bottles?|boxes|box|bags?|rolls?|lots)\s+of\s+)?(.{2,})$/.exec(t);
+  if (m) { qty = /^\d/.test(m[1]) ? Number(m[1]) : VOICE_NUM[m[1]]; t = m[2]; }
+  t = t.replace(/^(the|some)\s+/, "").trim();
+  if (/^(add|put|get|buy|order|please|the|some|more|to the shopping|shopping)$/.test(t)) t = "";      // "Alexa, add" with nothing after it
+  return { item: t, qty: Math.max(1, Math.min(10, qty || 1)) };
+}
+const voiceNorm = s => String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean)
+  .map(w => w.length > 3 ? w.replace(/ies$/, "y").replace(/(ch|sh|ss|x)es$/, "$1").replace(/([^s])s$/, "$1") : w).join(" ");
+function voiceMatch(buttons, item) {
+  const want = voiceNorm(item); if (!want) return null;
+  let best = null, top = 0;
+  for (const b of buttons) for (const [cand, w0] of [[b.label, 1], [b.search, 0.95], [b.product && b.product.title, 0.6]]) {
+    const c = voiceNorm(cand); if (!c) continue;
+    let sc = 0;
+    if (c === want) sc = 100;
+    else if ((" " + c + " ").includes(" " + want + " ")) sc = 70;
+    else if ((" " + want + " ").includes(" " + c + " ")) sc = 65;
+    else { const w = want.split(" "), cw = new Set(c.split(" ")), hit = w.filter(x => cw.has(x)).length; if (hit) sc = Math.round(55 * hit / Math.max(w.length, cw.size)); }
+    sc *= w0;
+    if (sc > top) { top = sc; best = b; }
+  }
+  return top >= 35 ? best : null;
+}
+async function voiceAdd(body) {
+  const { item, qty } = voiceWords(body.text || body.item || "");
+  if (item.length < 2) return [400, { error: "say what to add", say: "Sorry, I didn't catch what to add." }];
+  let b = voiceMatch(essentials().buttons, item), made = false, picked = null;
+  if (!b) {
+    const label = item.replace(/\b\p{L}/gu, ch => ch.toUpperCase()).slice(0, 30);
+    const [code, out] = essButton({ action: "create", label, group: "Other", search: item });
+    if (code !== 200) return [code, { ...out, say: `Sorry, I couldn't add ${item}. ${out.error}.` }];
+    b = essentials().buttons.find(x => x.id === out.id); made = true;
+  }
+  if (!essProduct(b)) {
+    const [sc, res] = await essSearch(b.search || b.label);
+    if (sc === 429) return [429, { error: "the shop search is busy", say: `The ${SN()} search is busy. Try again in a minute.` }];
+    if (sc !== 200) return [sc, { error: res.error, say: /sign-in/.test(res.error || "") ? `${SN()} needs signing in again before I can find ${b.label}.` : `I couldn't search ${SN()} for ${b.label} just now.` }];
+    const first = (res.results || []).find(x => x.available);
+    if (!first) return [404, { error: "nothing found", say: `I couldn't find ${b.label} at ${SN()}. ${made ? "I've made a button for it, so pick" : "Pick"} the product on the kitchen page.` }];
+    const [pc, po] = essPick({ id: b.id, product: first });
+    if (pc !== 200) return [pc, { ...po, say: `I couldn't pick a product for ${b.label}.` }];
+    picked = first.title;
+  }
+  const [ac, ao] = essAdd({ id: b.id, delta: qty });
+  if (ac !== 200) return [ac, { ...ao, say: `Sorry, I couldn't add ${b.label}. ${ao.error || ""}`.trim() }];
+  const where = ao.target === "next" ? "to next week's shop" : ao.target === "list" ? "to this week's shopping list" : `to this week's ${SN()} basket`;
+  return [200, { ...ao, made, picked, say: `Added ${qty > 1 ? qty + " " : ""}${b.label} ${where}${ao.qty > qty ? `. That's ${ao.qty} now` : ""}.${picked ? ` I picked ${shortName(picked)}; you can change it on the kitchen page.` : ""}` }];
+}
+// Home Assistant YAML for the essentials buttons: one script per button to expose to Alexa ("Alexa, add bin bags"),
+// plus the Assist sentence "add ... to the shopping". ?for=app uses 127.0.0.1 (the Home Assistant app version).
+function voiceYaml(host) {
+  const e = essentials(), q = s => JSON.stringify(String(s));
+  const L = [`# Kitchen grocery bot - voice add for the essentials buttons (made ${londonToday()}).`,
+    `# Goes in /config/packages/ (it uses script.kitchen_say from the bot's other package). Expose the`,
+    `# "Kitchen add ..." scripts to Alexa, then make a routine for each: "Alexa, add bin bags" > Kitchen add bin bags.`,
+    `# Assist (Home Assistant's own voice) also understands "add <anything> to the shopping".`,
+    ``, `rest_command:`, `  grocery_voice_add:`, `    url: http://${host}/api/essentials/voice`, `    method: POST`, `    content_type: application/json`,
+    `    payload: '{"text": {{ text | string | truncate(80, true, "") | to_json }}}'`, `    timeout: 60`, ``,
+    `automation:`, `  - id: grocery_voice_add_assist`, `    alias: Grocery bot - add to the shopping (Assist)`, `    triggers:`, `      - trigger: conversation`, `        command:`,
+    `          - "add {item} to [the] (shopping|shop|weekly shop|essentials)"`, `          - "put {item} (on|in) [the] (shopping|shop|weekly shop|essentials)"`,
+    `    actions:`, `      - action: rest_command.grocery_voice_add`, `        data:`, `          text: "{{ trigger.slots.item }}"`, `        response_variable: reply`,
+    `      - set_conversation_response: "{{ reply.content.say if reply.content is mapping and reply.content.say is defined else 'Sorry, the grocery bot did not answer.' }}"`,
+    `    mode: queued`, ``, `script:`];
+  for (const b of e.buttons) {
+    const id = "kitchen_add_" + b.id.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    L.push(`  ${id}:`, `    alias: ${q("Kitchen add " + b.label.toLowerCase())}`, `    icon: mdi:cart-plus`, `    sequence:`,
+      `      - action: rest_command.grocery_voice_add`, `        data:`, `          text: ${q(b.label)}`, `        response_variable: reply`,
+      `      - action: script.kitchen_say`, `        data:`, `          message: "{{ reply.content.say if reply.content is mapping and reply.content.say is defined else 'Sorry, the grocery bot did not answer.' }}"`);
+  }
+  if (!e.buttons.length) L.push(`  {}`);
+  return L.join("\n") + "\n";
+}
+
 // what the Settings page reads (also sent back after every change)
+// Settings → Household: what the planner uses now (the kitchen page's choices, else config.json)
+function householdView(c = cfg()) {
+  const s = settings();
+  return {
+    headcount: Object.fromEntries(DAYS.map(d => { const h = headcount(c, d); return [d, { adults: h.adults, kids: h.kids, toddlers: h.toddlers }]; })),
+    delivery: { weekday: "Mon", start: "18:00", end: "19:00", ...(c.delivery || {}) },
+    staples: (c.pinned_staples || []).map(x => ({ name: x.name, qty: x.qty, est_price_gbp: x.est_price_gbp, linked: !!(x.sku || x.sainsburys_sku) })),
+    dislikes: c.dislikes || [], quick_meal_days: c.quick_meal_days || ["Mon"],
+    single: DAYS.every(d => headcount(c, d).eaters === 1),
+    from_page: { headcount: !!s.headcount, delivery: !!s.delivery, staples: Array.isArray(s.pinned_staples), dislikes: Array.isArray(s.dislikes), quick: Array.isArray(s.quick_meal_days) },
+  };
+}
 function settingsView() {
   const c = cfg(), sh = shop();
-  return { ...settings(), ha: HA, ha_notify: haNotifyReady(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
+  return { ...settings(), ha: HA, ha_notify: haNotifyReady(), household: householdView(c), auto_monthly_budget: autoMonthlyBudget(), backup: backupView(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
     diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name) };
 }
 function settingsUpdate(body) {
@@ -1184,6 +1428,69 @@ function settingsUpdate(body) {
   }
   if (body.food_budget_gbp !== undefined) { const n = Math.round(Number(body.food_budget_gbp)); if (!(n >= 40 && n <= 250)) return [400, { error: "food budget must be £40-£250" }]; out.food_budget_gbp = n; }
   if (body.extras_allowance_gbp !== undefined) { const n = Math.round(Number(body.extras_allowance_gbp)); if (!(n >= 0 && n <= 80)) return [400, { error: "snacks budget must be £0-£80" }]; out.extras_allowance_gbp = n; }
+  // Settings → Household (instead of editing config.json)
+  if (body.headcount !== undefined) {
+    if (!body.headcount || typeof body.headcount !== "object" || Array.isArray(body.headcount)) return [400, { error: "household: adults, children and toddlers for each day" }];
+    const c0 = cfg(), hc = {}, n = (v, hi) => { const x = Number(v == null ? 0 : v); return Number.isInteger(x) && x >= 0 && x <= hi ? x : null; };
+    for (const d of DAYS) {
+      const h = body.headcount[d] || headcount(c0, d);
+      const a = n(h.adults, 10), k = n(h.kids, 10), t = n(h.toddlers, 5);
+      if (a == null || k == null || t == null) return [400, { error: "household: 0-10 adults, 0-10 children and 0-5 toddlers a day" }];
+      if (a + k + t === 0) return [400, { error: `${DAY_NAMES[d]} needs at least one person (for a night nobody eats in, use Regular nights)` }];
+      hc[d] = { adults: a, kids: k, toddlers: t };
+    }
+    out.headcount = hc;
+  }
+  if (body.delivery !== undefined) {
+    const dv = body.delivery || {};
+    if (!DAYS.includes(dv.weekday)) return [400, { error: "delivery day: Mon to Sun" }];
+    const st = time(dv.start, 6 * 60, 22 * 60), en = time(dv.end, 7 * 60, 23 * 60);
+    if (!st || !en || hhmmToMins(en) <= hhmmToMins(st)) return [400, { error: "delivery slot: between 06:00 and 23:00, and the end after the start" }];
+    out.delivery = { weekday: dv.weekday, start: st, end: en };
+  }
+  if (body.quick_meal_days !== undefined) {
+    if (!Array.isArray(body.quick_meal_days) || body.quick_meal_days.some(d => !DAYS.includes(d))) return [400, { error: "quick nights: Mon to Sun" }];
+    out.quick_meal_days = DAYS.filter(d => body.quick_meal_days.includes(d));
+  }
+  if (body.dislikes !== undefined) {
+    if (!Array.isArray(body.dislikes)) return [400, { error: "never use: a list of foods" }];
+    const list = [...new Set(body.dislikes.map(x => clean(String(x || "").replace(/<[^>]*>/g, " "), 40).toLowerCase().replace(/[^\p{L}\p{N} '&-]/gu, "").trim()).filter(x => x.length > 1))];
+    if (list.length > 40) return [400, { error: "never use: up to 40 foods" }];
+    out.dislikes = list;
+  }
+  if (body.pinned_staples !== undefined) {
+    if (!Array.isArray(body.pinned_staples) || body.pinned_staples.length > 30) return [400, { error: "weekly staples: up to 30" }];
+    const old = cfg().pinned_staples || [], list = [];
+    for (const x of body.pinned_staples) {
+      const name = clean(x && x.name, 80);
+      if (name.length < 2) return [400, { error: "each staple needs a name" }];
+      if (list.some(o => o.name.toLowerCase() === name.toLowerCase())) continue;
+      const qty = Number(x.qty == null ? 1 : x.qty);
+      if (!(Number.isInteger(qty) && qty >= 1 && qty <= 10)) return [400, { error: `${name}: 1 to 10 a week` }];
+      const prev = old.find(o => String(o.name).toLowerCase() === name.toLowerCase());
+      const est = x.est_price_gbp != null && x.est_price_gbp !== "" ? r2(Number(x.est_price_gbp)) : prev && prev.est_price_gbp ? prev.est_price_gbp : 1.5;
+      if (!(est > 0 && est <= 30)) return [400, { error: `${name}: a rough price between 1p and £30` }];
+      const keep = prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => /^(\w+_)?(sku|search)$/.test(k))) : {};   // its product numbers stay
+      list.push({ name, ...keep, qty, est_price_gbp: est });
+    }
+    out.pinned_staples = list;
+  }
+  if (body.monthly_budget_gbp !== undefined) {
+    if (body.monthly_budget_gbp === null || body.monthly_budget_gbp === "") out.monthly_budget_gbp = null;
+    else { const n = Math.round(Number(body.monthly_budget_gbp)); if (!(n >= 100 && n <= 2000)) return [400, { error: "monthly budget must be £100-£2,000 (or blank to work it out from the weekly budget)" }]; out.monthly_budget_gbp = n; }
+  }
+  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare"]) if (body[k] !== undefined) out[k] = !!body[k];
+  if (body.leftovers_use !== undefined) { if (!["dinner", "lunch"].includes(body.leftovers_use)) return [400, { error: "the extra portions go to a dinner or a lunch" }]; out.leftovers_use = body.leftovers_use; }
+  if (body.kids_day !== undefined) { if (!DAYS.includes(body.kids_day)) return [400, { error: "kids' night: Mon to Sun" }]; out.kids_day = body.kids_day; }
+  if (body.backup_time !== undefined) { const t = time(body.backup_time, 0, 23 * 60 + 59); if (!t) return [400, { error: "backup time: 00:00 to 23:59" }]; out.backup_time = t; }
+  if (body.backup_keep !== undefined) { const n = Math.round(Number(body.backup_keep)); if (!(n >= 3 && n <= 60)) return [400, { error: "keep 3 to 60 backups" }]; out.backup_keep = n; }
+  // the children's names (kids' night and sticker charts) stay on the bot: never sent to the AI
+  if (body.kids_names !== undefined) {
+    if (!Array.isArray(body.kids_names)) return [400, { error: "children's names: a list" }];
+    const names = [...new Set(body.kids_names.map(x => clean(String(x || "").replace(/<[^>]*>/g, " "), 20).replace(/[^\p{L}\p{M} '-]/gu, "").trim()).filter(Boolean))];
+    if (names.length > 6) return [400, { error: "up to 6 children" }];
+    out.kids_names = names;
+  }
   const { updated, ...keep } = s;
   saveSettings({ ...keep, ...out });
   if ((out.pictures === true && s.pictures === false) || (out.step_pictures === true && s.step_pictures === false)) afterRecipes().catch(() => {});
@@ -1374,6 +1681,95 @@ http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && p === "/api/cupboard") return send(200, cupboard());
   if (req.method === "GET" && p === "/api/essentials") return send(200, essView());
+  if (req.method === "GET" && p === "/api/useby") return send(200, useByView());
+  if (req.method === "GET" && p === "/api/cooknow") return send(200, { busy: cookNowBusy, ...(cookNowView() || {}) });
+  if (req.method === "GET" && p === "/api/cookbook") return send(200, { busy: cookbookBusy, recipes: (cookbook().recipes || []).map(({ steps, ingredients, ...x }) => ({ ...x, n_ingredients: ingredients.length, n_steps: steps.length })) });
+  if (req.method === "GET" && p === "/api/cookbook/recipe") {
+    const e = findRecipe(String(url.searchParams.get("id") || ""));
+    return e ? send(200, { entry: e, name: e.name, recipe: asCookRecipe(e) }) : send(404, { error: "not in the cookbook" });
+  }
+  if (req.method === "GET" && p === "/api/kids") return send(200, kidsView());
+  if (req.method === "GET" && p === "/api/compare") return send(200, { busy: compareBusy, on: settings().price_compare !== false, ...(compareView() || {}) });
+  if (req.method === "GET" && p === "/api/christmas") return send(200, { busy: xmasBusy, ...christmasView() });
+  if (req.method === "POST" && ["/api/compare/run", "/api/christmas"].includes(p)) {
+    if (!lan) return send(403, { error: "home network only" });
+    const body = await readBody(req);
+    if (p === "/api/compare/run") {
+      if (compareBusy) return send(409, { error: "already checking" });
+      priceCompare(false).catch(e => console.error("price check:", e.message));
+      return send(202, { started: true });
+    }
+    if (body.action === "plan") { if (!christmasPlanNow()) return send(409, { error: "already planning it" }); return send(202, { started: true, busy: true }); }
+    if (body.action === "add") { const [code, out] = christmasAdd(body); return send(code, out); }
+    const [code, out] = christmasSetup(body);
+    return send(code, out);
+  }
+  if (req.method === "POST" && ["/api/useby", "/api/cooknow", "/api/cooknow/recipe", "/api/cookbook", "/api/cookbook/link", "/api/cookbook/photo", "/api/kids"].includes(p)) {
+    if (!lan) return send(403, { error: "home network only" });
+    if (p === "/api/cooknow" || p === "/api/cookbook/photo") {               // a photo (optional for cook now)
+      if (p === "/api/cooknow" ? cookNowBusy : cookbookBusy) return send(409, { error: "already on it, give it a moment" });
+      const [code, jpeg] = await readJpeg(req, p === "/api/cooknow");
+      if (code !== 200) return send(code, jpeg);
+      if (p === "/api/cooknow") {
+        cookNowBusy = true;
+        try { const [c2, out] = await cookNowIdeas(jpeg); return send(c2, out); }
+        catch (e) { console.error("cook now:", e.message); return send(502, { error: "couldn't come up with ideas (" + e.message.slice(0, 80) + ")" }); }
+        finally { cookNowBusy = false; }
+      }
+      cookbookBusy = true;
+      try { return send(200, { ok: true, entry: await importPhoto(jpeg) }); }
+      catch (e) { return send(422, { error: "couldn't read a recipe from that photo: " + e.message.slice(0, 120) }); }
+      finally { cookbookBusy = false; }
+    }
+    const body = await readBody(req);
+    if (p === "/api/useby") { const [code, out] = useByUpdate(body); return send(code, out); }
+    if (p === "/api/kids") { const [code, out] = kidsUpdate(body); return send(code, out); }
+    if (p === "/api/cooknow/recipe") {
+      if (cookNowBusy) return send(409, { error: "already on it, give it a moment" });
+      cookNowBusy = true;
+      try { const [code, out] = await cookNowRecipe(String(body.name || "")); return send(code, out); }
+      catch (e) { console.error("cook now recipe:", e.message); return send(502, { error: "couldn't write the recipe (" + e.message.slice(0, 80) + ")" }); }
+      finally { cookNowBusy = false; }
+    }
+    if (p === "/api/cookbook/link") {
+      if (cookbookBusy) return send(409, { error: "already on it, give it a moment" });
+      cookbookBusy = true;
+      try { return send(200, { ok: true, entry: await importLink(body.url) }); }
+      catch (e) { return send(422, { error: "couldn't import that link: " + String(e.message).slice(0, 140) }); }
+      finally { cookbookBusy = false; }
+    }
+    if (body.action === "remove") return removeRecipe(String(body.id || "")) ? send(200, { ok: true }) : send(404, { error: "not in the cookbook" });
+    if (body.action === "plan") {                                           // a family request for next week, with the family's version for the recipe
+      const e = findRecipe(String(body.id || ""));
+      if (!e) return send(404, { error: "not in the cookbook" });
+      const w = wishlist();
+      if ((w.requests || []).some(r => r.cookbook === e.id || r.text.toLowerCase() === e.name.toLowerCase().slice(0, 60))) return send(200, { ok: true, already: true, ...wishView() });
+      if ((w.requests || []).length >= 12) return send(400, { error: "that's plenty for one week" });
+      w.requests = [...(w.requests || []), { id: "r" + Date.now().toString(36), text: clean(e.name, 60), note: `the family's own recipe: ${e.ingredients.slice(0, 8).map(x => x.replace(/^[\d½¼¾/.,\s]+(g|kg|ml|l|tbsp|tsp|x)?\s*/i, "")).join(", ").slice(0, 200)}`, cookbook: e.id, at: new Date().toISOString() }];
+      saveWishlist(w);
+      return send(200, { ok: true, ...wishView() });
+    }
+    return send(400, { error: "action must be remove or plan" });
+  }
+  if (req.method === "GET" && p === "/api/report") return send(200, monthlyReport(Math.max(1, Math.min(12, Number(url.searchParams.get("months")) || 6))));
+  if (req.method === "GET" && p === "/api/backup") return send(200, backupView());
+  if (req.method === "POST" && p === "/api/backup/now") {
+    if (!lan) return send(403, { error: "home network only" });
+    const [code, out] = await backupNow("by hand");
+    return send(code, out);
+  }
+  if (req.method === "POST" && p === "/api/essentials/voice") {
+    if (!lan) return send(403, { error: "home network only", say: "Sorry, that only works at home." });
+    const body = await readBody(req);
+    const [code, out] = await voiceAdd(body);
+    return send(code, out);
+  }
+  if (req.method === "GET" && p === "/api/essentials/voice-yaml") {
+    if (!lan) return send(403, { error: "home network only" });
+    const hh = String(req.headers.host || ""), host = url.searchParams.get("for") === "app" ? "127.0.0.1:8787" : /^[\w.-]{1,100}(:\d{1,5})?$/.test(hh) && !/^(localhost|127\.)/.test(hh) ? hh : "BOT_ADDRESS:8787";
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+    return res.end(voiceYaml(host));
+  }
   if (req.method === "GET" && p === "/api/recipe") {
     const date = resolveDate(url.searchParams.get("date") || url.searchParams.get("day"));
     if (!date) return send(400, { error: "need date or day" });
@@ -1443,7 +1839,7 @@ http.createServer(async (req, res) => {
     }
     return send(200, { ok: await kitchenHook({ action: "cancel_timer", label: timerLabel(body.label) }) });
   }
-  if (req.method === "POST" && ["/api/cupboard", "/api/rate", "/api/swap"].includes(p)) {
+  if (req.method === "POST" && ["/api/cupboard", "/api/rate", "/api/swap", "/api/swap-all"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     const body = await readBody(req);
     if (p === "/api/cupboard") { const out = cupboardUpdate(body); try { buildReceipt(); } catch {} return send(200, out); }
@@ -1453,6 +1849,16 @@ http.createServer(async (req, res) => {
       const ok = kids ? ["yum", "ok", "yuck", "clear"] : ["up", "down", "clear"];
       if (!date || !ok.includes(body.vote)) return send(400, { error: `need date (or day) and vote ${ok.join("/")}` });
       return send(200, rate(date, body.vote, kids ? "kids" : "adults"));
+    }
+    if (p === "/api/swap-all") {
+      if (running) return send(409, { error: "busy", task: job.task });
+      const r = readJSON(DATA + "receipt-latest.json"), pl = plan();
+      if (!r || !pl) return send(404, { error: "no week planned yet" });
+      if (!["basket", "list"].includes(r.status)) return send(409, { error: `already ordered - change it in ${shop().site} instead` });
+      const today = londonToday(), left = (r.meals || []).filter(m => !m.away && m.date >= today && !(m.leftovers_of && m.leftovers_of.date < today));
+      if (left.length < 2) return send(409, { error: left.length ? "only one dinner left this week: use Swap on it instead" : "no dinners left to swap this week" });
+      swapMenu();
+      return send(202, { started: true, dinners: left.length });
     }
     if (p === "/api/swap") {
       if (running) return send(409, { error: "busy", task: job.task });

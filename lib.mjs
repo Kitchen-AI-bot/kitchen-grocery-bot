@@ -25,6 +25,12 @@ export const cfg = () => {
   const s = settings();
   if (s.extras_allowance_gbp != null) c.extras_allowance_gbp = s.extras_allowance_gbp;
   if (s.food_budget_gbp != null) c.weekly_budget_gbp = s.food_budget_gbp + c.extras_allowance_gbp;
+  // set on the kitchen page (Settings → Household), so config.json needn't be edited
+  if (s.headcount && typeof s.headcount === "object") { c.headcount = s.headcount; c.people = Math.max(1, ...Object.values(s.headcount).map(h => (h.adults || 0) + (h.kids || 0) + (h.toddlers || 0))); }
+  if (s.delivery && s.delivery.weekday) c.delivery = { ...(c.delivery || {}), ...s.delivery };
+  if (Array.isArray(s.pinned_staples)) c.pinned_staples = s.pinned_staples;
+  if (Array.isArray(s.dislikes)) c.dislikes = s.dislikes;
+  if (Array.isArray(s.quick_meal_days)) c.quick_meal_days = s.quick_meal_days;
   return c;
 };
 
@@ -34,7 +40,9 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low",
   diets: [], spice: null, step_pictures: true, carbs: false, brands: "mixed",
   breakfast: false, lunch: false, bf_quick: true, bf_fryup: true, fryup_days: ["Sat", "Sun"], lunch_quick: true, lunch_healthy: true, lunch_days: "every",
-  breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven" };
+  breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
+  monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true,
+  leftovers_use: "dinner", kids_day: "Fri" };
 // what the kitchen cooks with (Settings → Cooking): an oven, an air fryer (no oven), or both
 export const APPLIANCES = ["oven", "airfryer", "both"];
 export const appliance = (st = settings()) => (APPLIANCES.includes(st.appliance) ? st.appliance : "oven");
@@ -138,12 +146,14 @@ export const THEMES = {
 // for each day of a week: cooking, takeaway or out, and any guests (a one-off for a date beats the regular rule)
 export function awayFor(weekStart) {
   const reg = settings().regular_away || {}, one = (readJSON(DATA + "away.json", { days: {} }) || {}).days || {};
+  const xm = readJSON(DATA + "christmas.json", null), xmasDate = xm && xm.plan && xm.plan.for ? xm.plan.for.date : null;   // the Christmas dinner planner has that day
   const out = {};
   for (const d of DAYS) {
     const date = weekStart ? dateForDay(weekStart, d) : null;
     const o = (date && one[date]) || {};
-    const mode = AWAY_MODES.includes(o.mode) ? o.mode : AWAY_MODES.includes(reg[d]) ? reg[d] : "cook";
-    out[d] = { date, mode, regular: !o.mode && AWAY_MODES.includes(reg[d]) && reg[d] !== "cook", adults: o.adults | 0, kids: o.kids | 0, theme: mode === "cook" && THEMES[o.theme] ? o.theme : null };
+    const xmas = !!date && date === xmasDate && o.mode !== "cook";
+    const mode = xmas ? "out" : AWAY_MODES.includes(o.mode) ? o.mode : AWAY_MODES.includes(reg[d]) ? reg[d] : "cook";
+    out[d] = { date, mode, regular: !xmas && !o.mode && AWAY_MODES.includes(reg[d]) && reg[d] !== "cook", adults: o.adults | 0, kids: o.kids | 0, theme: mode === "cook" && THEMES[o.theme] ? o.theme : null, ...(xmas ? { christmas: true } : {}) };
   }
   return out;
 }
@@ -535,7 +545,7 @@ export const saveWishlist = w => writeJSON(DATA + "wishlist.json", { ...w, updat
 export function wishlistForPlanner() {
   const w = wishlist();
   const voted = Object.entries(w.votes || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  return { requests: (w.requests || []).map(r => r.text), voted };
+  return { requests: (w.requests || []).map(r => r.text + (r.note ? ` (${r.note})` : "")), voted };
 }
 // ---------- essentials (household add-ons, paid outside the food budget) ----------
 // data/essentials.json: { buttons: [{ id, label, group, search, product: { sku, title, price, clubcard, image } | null }],

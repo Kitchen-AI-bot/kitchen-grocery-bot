@@ -131,7 +131,7 @@ The file must stay valid JSON: keep the quotes, commas and brackets as they are.
 python3 -m json.tool config.json > /dev/null && echo OK
 ```
 
-Most of these can be changed later in the app's Settings (budget, tea time and so on).
+Most of these can be changed later in the app's Settings. **Settings → Household** covers who eats each night, the delivery slot, quick nights, the weekly staples and "never use" foods, so after the first start you needn't edit config.json for those. What you set on the page takes over from config.json.
 
 ---
 
@@ -292,14 +292,15 @@ It only works on your home Wi-Fi. Notifications from the phone app itself need a
 
 Open **More → Settings** on the phone, or the **Settings** tab on the kitchen page:
 
-- **Cooking:** tea time (the start-cooking reminder works back from it), **Cook with** (oven, air fryer, or both: recipes and plans follow it), defrost reminder, Alexa timers.
-- **Budget:** food, and snacks & drinks.
+- **Household:** who eats each night (adults, children and toddlers, day by day), with quick choices **Just me**, **Couple** and **Family of 4**. Also the delivery slot, quick nights, the weekly staples (each with a rough price), "never use" foods, the children's first names and kids' night. **Just me** plans for one person: small packs, dishes that scale down, and packs shared across the week.
+- **Cooking:** tea time (the start-cooking reminder works back from it), **Cook with** (oven, air fryer, or both: recipes and plans follow it), **Cook once, eat twice** (one double batch a week, eaten again as another night's tea or the next day's lunch), defrost reminder, Alexa timers.
+- **Budget:** food, snacks & drinks, and a **monthly budget** for the monthly spending report in History (leave it blank to work it out from the weekly budgets).
 - **Breakfast and lunch:** off unless you switch them on. Each has its own budget on top of dinners.
   - Breakfast: quick weekday breakfasts, and weekend fry-ups on Saturday, Sunday or both.
   - Lunch: 15-minute lunches, healthy lunches, or both, on every day, weekdays or weekends.
   - **Update this week** adds them to this week's basket now. Otherwise they start with the next shop.
 - **Freezer:** freezer ideas on or off. When it's on, photograph the freezer from Cupboard → **Freezer**, and the Cupboard tab suggests dinners that use it up.
-- **Shopping checks:** the waste check, drinks a week, and the price watch.
+- **Shopping checks:** brands, the **price check** against the other shop (it only tells you), **use-by nudges**, the waste check, drinks a week, and the price watch.
 - **Regular nights:** nights nobody cooks every week (takeaway or out).
 - **Tesco (or Sainsbury's) sign-in:** a Saturday check, or **Check now**. It also shows which shop is set.
 - **AI (beta):** the **In use now** card shows which AI and model the bot is using, and which one did each job last. Below it, choose the AI company and model. Add the matching key to `.env` first, restart the bot (`docker compose up -d`), then tap **Test**:
@@ -322,13 +323,28 @@ Open **More → Settings** on the phone, or the **Settings** tab on the kitchen 
   **Pictures of the key steps** adds a picture to 3 or 4 steps of each recipe (how browned the mince should be, how thick the sauce is, the finished plate), shown with those steps in cook mode. That's about 25 pictures a week, roughly 15p on low quality. Switch it off on its own if you just want the dinner pictures.
 - **Appearance:** the look (**Rich and photo-led**, **Dark and premium**, **Bright and playful** or **Classic**, for the whole house), then light, dark or auto for this screen.
 
-One-off changes for next week (takeaway nights, guests, theme nights, requests and votes) are on **Week**, under next week's dinners.
+- **Move or back up:** import from an old bot, download a backup, and the **nightly backup** (see below).
+- **Voice:** the Alexa phrases for cook mode, and **Voice add scripts**: a Home Assistant package for "Alexa, add bin bags" and Assist's "add bin bags to the shopping". Save it as `/config/packages/kitchen_voice_add.yaml`, restart Home Assistant, expose the "Kitchen add …" scripts to Alexa and make a routine for each. Make it again after adding Essentials buttons.
+
+Under the week, **Swap the whole menu** replaces every dinner from today on with a completely new one (none of the old dinners come back that week). One-off changes for next week (takeaway nights, guests, theme nights, requests and votes), the **Christmas dinner planner** and, if you have children, the **Kids** tab are on **Week**.
+
+### Nightly backup
+
+Each night (03:30 to start) the bot copies its history, settings, config.json and the shop sign-ins into a `backups` folder next to `docker-compose.yml`, and keeps the last 14. It needs one line under `volumes:` in `docker-compose.yml` (the example file already has it):
+
+```
+      - ./backups:/app/backups
+```
+
+then `docker compose up -d`. To keep the backups on a NAS instead, mount the NAS share on this computer and point the line at it, for example `- /mnt/nas/kitchen-backups:/app/backups`.
+
+A saved Tesco password is never included, but the backups do hold the shop sign-ins, so keep that folder private. To restore one, use **Settings → Move or back up → Import** with the `.tgz` file.
 
 ---
 
 ## 11. Updating, stopping and removing
 
-**Update to the latest test version.** Your `.env`, `config.json`, data and Tesco sign-in are kept:
+**Update to the latest test version.** Your `.env`, `config.json`, data and Tesco sign-in are kept. If your `docker-compose.yml` is older than 2.0, add the backups line first (see **Nightly backup** above):
 
 ```
 cd ~/kitchen-grocery-bot

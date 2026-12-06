@@ -157,7 +157,9 @@ export async function haCalendar(r) {
 const money = n => "£" + Number(n || 0).toFixed(2);
 export async function haResult(p, shopName = "Shop") {
   if (!haNotifyReady() || !p) return;
-  if (p.status === "ok") {
+  if (p.status === "ok" && p.full_swap) {
+    await haNotify(`New menu: ${money(p.total)}`, `The whole menu was swapped: ${(p.to || []).join(", ")}. The basket is updated.`, { url: "/kitchen?app=1&view=week" });
+  } else if (p.status === "ok") {
     const over = p.over_budget_by > 0 ? ` (${money(p.over_budget_by)} over the food budget)` : "";
     await haNotify(`${shopName} basket ready: ${money(p.total)}`, `Food ${money(p.food)}, snacks ${money(p.extras)}${over}. ${(p.menu || []).join(", ")}.${p.notFound && p.notFound.length ? ` Not found: ${p.notFound.join(", ")}.` : ""}`, { url: "/kitchen?app=1&view=receipt" });
   } else if (p.status === "swapped") {

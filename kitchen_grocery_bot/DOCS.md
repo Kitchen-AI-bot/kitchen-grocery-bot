@@ -126,6 +126,7 @@ Do these in order, so two bots never fill the basket at once.
    Then go to **Developer tools > YAML > Check configuration**, and **Restart**.
 7. **Point the Echo Show at the app:** `http://HA-ADDRESS:8787/kitchen`.
 8. **Optional voice extras** ("Alexa, what's for tea", "Alexa, next step"): copy `home-assistant/app/kitchen_voice.yaml` from the repository into `/config/packages/`, and change the two placeholders at its top. The **Kitchen tea and menu** automation (6:30am and 6pm) still works with it.
+9. **Optional: essentials by voice** ("Alexa, add bin bags"): on the Kitchen page, **Settings → Voice → Voice add scripts** makes a package for your Essentials buttons. Save it as `/config/packages/kitchen_voice_add.yaml` and restart Home Assistant.
 
 The Tesco sign-in comes across with the import. If the bot says you need to sign in again, do step 4.
 
@@ -139,5 +140,5 @@ If the import stops part-way (a very big file), open the kitchen page directly a
 - **Sensors after a Home Assistant restart:** they come back within 15 minutes.
 - **Pictures in sensors and on the Echo Show** use port 8787 on your home network. If they don't show, put the kitchen page's address in **Kitchen page address**, for example `http://192.168.1.20:8787`.
 - **Pictures in phone notifications** are copied to the `kitchen-grocery-bot` folder in Home Assistant's Media. Pictures older than three weeks are cleared out.
-- **Backups:** Home Assistant backups include the app's data, so they include your shop sign-in. Keep backups encrypted (the default) and don't share them.
+- **Backups:** Home Assistant backups include the app's data, so they include your shop sign-in. Keep backups encrypted (the default) and don't share them. The bot's own nightly backup (Settings → Move or back up) is switched off in the app, because Home Assistant's backups already cover it.
 - **Home network only:** the kitchen page and its actions only answer on your home network (and Tailscale), the same as the Docker bot.

@@ -64,7 +64,7 @@ export function buildReceipt() {
     ...(preview.dayMealLines || []).map(l => ({ ...toItem(l, "daymeal"), for: l.for, cheaper_pick: l.cheaper_pick || undefined })),
     ...preview.staples.map(l => toItem(l, "staple")),
     ...preview.extraLines.map(l => toItem(l, "extra")),
-    ...(preview.essentialLines || []).map(l => ({ ...toItem(l, l.carried ? "carried" : "essential"), essential_id: l.essential_id })),
+    ...(preview.essentialLines || []).map(l => ({ ...toItem(l, l.carried ? "carried" : l.christmas ? "christmas" : "essential"), essential_id: l.essential_id })),
   ];
 
   const del = c.delivery || { weekday: "Mon", start: "18:00", end: "19:00" };
@@ -90,7 +90,9 @@ export function buildReceipt() {
     const g = (plan.guests && plan.guests[day]) || null;
     const rec = recipes[date] && recipes[date].name === m.name ? recipes[date] : null;
     return {
-      date, day: DAY_NAMES[day], dow: day, name: m.name, note: null, away: m.away || null,
+      date, day: DAY_NAMES[day], dow: day, name: m.name, note: null, away: m.away || null, christmas: m.christmas ? true : undefined,
+      leftovers_of: m.leftovers_of ? { dow: m.leftovers_of, day: DAY_NAMES[m.leftovers_of], date: dateOf(m.leftovers_of), name: null } : null,
+      double_for: m.double_for || m.double_lunch ? { dow: m.double_for || m.double_lunch, day: DAY_NAMES[m.double_for || m.double_lunch], date: dateOf(m.double_for || m.double_lunch), meal: m.double_for ? "dinner" : "lunch" } : null,
       theme: m.theme && THEMES[m.theme] ? m.theme : null, theme_name: m.theme && THEMES[m.theme] ? THEMES[m.theme].name : null,
       guests: g && (g.adults || g.kids) ? g : null, recipe_subs: rec && rec.substitutions ? rec.substitutions.map(x => ({ ordered: shortName(x.ordered), substitute: shortName(x.substitute) })) : null,
       people: h.text, eaters: h.eaters, cook_minutes: m.cook_minutes || null,
@@ -106,6 +108,7 @@ export function buildReceipt() {
       lights: rec && rec.recipe && rec.recipe.nutrition ? trafficLights(rec.recipe.nutrition) : null,
       carbs: CARBS_ON && rec && rec.recipe && rec.recipe.nutrition ? carbInfo(rec.recipe.nutrition) : undefined,
       air_fryer: rec && rec.recipe && rec.recipe.air_fryer && rec.recipe.air_fryer.suitable ? (rec.recipe.air_fryer.main ? "only" : "option") : null,
+      five_a_day: rec && rec.recipe && rec.recipe.fruit_veg_portions != null ? rec.recipe.fruit_veg_portions : null,
       contains: rec && rec.recipe && rec.recipe.allergens ? rec.recipe.allergens.map(k => ALLERGENS[k] ? ALLERGENS[k].name : k) : null,
       allergy_warning: rec && rec.recipe && ALLERGY.length ? (() => {
         const hit = new Set();
@@ -118,6 +121,13 @@ export function buildReceipt() {
   });
 
   meals.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));   // always Monday to Sunday
+  // a leftovers night: the same dinner again, so its picture, nutrition and allergens come from the night it was cooked
+  for (const m of meals) if (m.leftovers_of) {
+    const a = meals.find(x => x.dow === m.leftovers_of.dow && !x.away);
+    if (!a) continue;
+    m.leftovers_of.name = a.name;
+    for (const k of ["nutrition", "lights", "carbs", "five_a_day", "contains", "allergy_warning", "label_checks", "picture"]) if (m[k] == null && a[k] != null) m[k] = a[k];
+  }
   // this week's dinners, per person: an adult eats a full portion, a child about three quarters
   const cookedN = meals.filter(m => !m.away);
   const withN = cookedN.filter(m => m.nutrition);
@@ -143,6 +153,28 @@ export function buildReceipt() {
     styles: dmf.styles || null, breakfasts: (dmf.breakfasts || []).map(dmMeal), lunches: (dmf.lunches || []).map(dmMeal),
     priced: !!preview.dayMealLines, cheaper_picks: preview.daymeal_cheaper_picks || 0,
   } : { on: dayMealsOn(), pending: dayMealsOn() };
+  // a leftovers lunch is the night before's dinner again (its name follows a swap)
+  if (day_meals.on && day_meals.lunches) for (const l of day_meals.lunches) if (l.leftover_of) {
+    const a = meals.find(x => x.dow === l.leftover_of && !x.away);
+    if (a) { l.name = "Leftover " + a.name; if (a.nutrition) l.kcal = Math.round(a.nutrition.kcal); if (a.five_a_day != null) l.fruit_veg = a.five_a_day; }
+  }
+  // each day as a whole (adult portions): dinner, plus breakfast and lunch when they're planned
+  const KCAL_DAY = 2000;
+  for (const m of meals) {
+    if (m.away) continue;
+    const b = day_meals.on && day_meals.breakfasts ? day_meals.breakfasts.find(x => x.date === m.date) : null;
+    const l = day_meals.on && day_meals.lunches ? day_meals.lunches.find(x => x.date === m.date) : null;
+    const dk = m.nutrition ? Math.round(m.nutrition.kcal) : null;
+    if (dk == null && !b && !l) continue;
+    const kcal = (dk || 0) + (b ? b.kcal || 0 : 0) + (l ? l.kcal || 0 : 0);
+    const fv = (m.five_a_day || 0) + (b ? b.fruit_veg || 0 : 0) + (l ? l.fruit_veg || 0 : 0);
+    m.day_totals = { kcal_adult: kcal, kcal_child: Math.round(kcal * 0.75), pct_adult: Math.round((kcal / KCAL_DAY) * 100), fruit_veg: Math.round(fv * 2) / 2,
+      whole_day: !!(b && l && dk != null), parts: { breakfast: b ? b.kcal || 0 : null, lunch: l ? l.kcal || 0 : null, dinner: dk } };
+  }
+  const withDay = meals.filter(m => m.day_totals);
+  const daily = withDay.length ? { days: withDay.length, whole_days: withDay.filter(m => m.day_totals.whole_day).length, kcal_guide: KCAL_DAY,
+    avg_kcal_adult: Math.round(withDay.reduce((t, m) => t + m.day_totals.kcal_adult, 0) / withDay.length),
+    avg_fruit_veg: Math.round((withDay.reduce((t, m) => t + m.day_totals.fruit_veg, 0) / withDay.length) * 2) / 2 } : null;
   const t = preview.totals;
   const previous_meals = prev && prev.week_start && prev.week_start !== weekStart ? prev.meals : (prev && prev.previous_meals) || [];
 
@@ -161,7 +193,7 @@ export function buildReceipt() {
       waste_saved: t.waste_saved || 0,
     },
     app_version: VERSION,
-    meals, previous_meals, items, nutrition, day_meals,
+    meals, previous_meals, items, nutrition, day_meals, daily,
     allergies: ALLERGY.map(a => a.name),
     diets: dietList().map(d => d.name),
     spice: spiceLevel() != null ? SPICE[spiceLevel()].name : null,
@@ -185,6 +217,7 @@ export function buildReceipt() {
     const sp = readJSON(DATA + "spend.json", { weeks: {} });
     const charged = thisOrder && thisOrder.total != null ? thisOrder.total : null;
     sp.weeks[weekStart] = { total: charged ?? receipt.totals.total, food: receipt.totals.food, extras: receipt.totals.extras, essentials: receipt.totals.essentials, daymeals: receipt.totals.daymeals || 0,
+      dinners_cost: receipt.totals.dinners || 0, dinner_count: cookedN.length,
       savings: receipt.totals.clubcard_savings || 0, waste_saved: receipt.totals.waste_saved || 0, budget: (preview.budget && preview.budget.food != null) ? r2(preview.budget.food + (preview.budget.extras || 0)) : null, status,
       nutrition: nutrition && nutrition.adult_avg ? { ...nutrition.adult_avg, dinners: nutrition.adult_dinners } : (sp.weeks[weekStart] && sp.weeks[weekStart].nutrition) || null };
     const keys = Object.keys(sp.weeks).sort(); for (const k of keys.slice(0, -52)) delete sp.weeks[k];

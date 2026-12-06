@@ -2,6 +2,17 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.0.0 (December 2026)
+
+- **Swap the whole menu:** every dinner from today on replaced with a completely new menu, none of the old ones back that week, and the basket updated.
+- **One of each kind a week:** never two stir fries, two curries, two pasta bakes and so on.
+- **Settings → Household:** who eats each night, the delivery slot, quick nights, staples and "never use" foods, on the page. **Just me** plans for one.
+- **Daily calories and 5 a day** on tonight's card and in the week.
+- **Monthly spending** in History, against a monthly budget.
+- **Essentials by voice:** "Alexa, add bin bags" or Assist's "add bin bags to the shopping" (Settings → Voice → Voice add scripts).
+- **Cook once, eat twice**, a **use-by tracker**, **What can I make right now?**, **saved recipes**, a **Kids** tab, a **Tesco vs Sainsbury's price check** and a **Christmas dinner planner**.
+- The bot's own nightly backup is off in the app: Home Assistant's backups cover it.
+
 ## 1.3.0 (December 2026)
 
 ### A new look (Settings → Appearance)

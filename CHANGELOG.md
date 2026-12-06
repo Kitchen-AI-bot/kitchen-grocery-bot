@@ -1,5 +1,121 @@
 # Changes
 
+## 2.0.0 (December 2026)
+
+Version 2: everything below, from the household on the page to the Christmas planner, plus a full menu swap.
+
+### Swap the whole menu
+
+- **Don't fancy any of it?** **Swap the whole menu** (under the week, or from a dinner's Swap) replaces every dinner from today on with a completely new menu, and updates the basket.
+- **None of the swapped-out dinners come back that week.** That goes for single swaps too: a dinner you've swapped out stays out for the rest of the week. They can turn up again in a later week.
+- What's already been eaten, nights off, and breakfast and lunch stay as they are.
+
+### One of each kind of dinner a week
+
+- **Every plan now has at most one of each kind of dish**: never two stir fries, two curries, two pasta bakes, two pies, two burger nights or two roasts in the same week. The bot sends back any menu that breaks this.
+- This applies to Sunday's plan, single swaps and the full menu swap. If the AI keeps getting it wrong, the bot stops insisting rather than lose the week.
+
+### Household setup on the page (Settings → Household)
+
+- **No more editing config.json for the household.** These are now on the page:
+  - who eats each night (adults, children and toddlers, day by day)
+  - the delivery slot
+  - quick nights
+  - the weekly staples (with a rough price each)
+  - "never use" foods
+  - the children's first names
+- **Quick choices:** Just me, Couple, Family of 4, or "Same every day as Monday".
+- Whatever you set here takes over from config.json. Anything you haven't changed still comes from config.json.
+
+### Cooking for one
+
+- **Just me** sets one adult for every day.
+- The planner then picks small packs and dishes that scale down. It makes some dinners twice the size on purpose (one for later or the freezer), and shares packs across the week. Breakfast and lunch do the same.
+- The page suggests a food budget of about £40–£50 for one person. The food budget slider now goes down to £40.
+
+### Daily calories and 5 a day
+
+- **Tonight's card** shows the whole day for an adult (breakfast, lunch and dinner) as "Today ~1,470 kcal", plus how many of the 5 a day the meals give. Tap either one for the breakdown against the 2,000 kcal adult guide.
+- **The week** shows each day's total when breakfast or lunch is planned. The phone's week nutrition adds a whole-day line.
+- These are estimates from the recipes. Snacks and drinks aren't counted.
+
+### Monthly spending (History)
+
+- **This month so far**, what the month is on track for, and the budget, with a bar chart of the last 6 months.
+- **Breakdown:** food, snacks, essentials, breakfast and lunch, offer savings, and the cost per dinner.
+- **Set a monthly budget** in Settings → Budget, or leave it blank and it's worked out from the weekly budgets.
+
+### Nightly backup (Settings → Move or back up)
+
+- **Every night** (03:30 to start), the bot copies its history, settings, config.json and the shop sign-ins into a backups folder. It keeps the last 14, and you can change that.
+- **Back up now** makes one straight away.
+- **The backups folder needs one new line** in docker-compose.yml: `- ./backups:/app/backups`. To keep the backups on a NAS, point that line at the NAS folder instead.
+- A saved Tesco password is never included. The backups do hold the shop sign-ins, so keep that folder private.
+- Inside the Home Assistant app this is switched off, because Home Assistant's own backups already include the app.
+
+### Essentials by voice
+
+- **"Alexa, add bin bags"** (one Alexa routine for each Essentials button), or with Home Assistant's Assist, **"add bin bags to the shopping"**.
+- Something new gets its own button under Other, with the shop's first match picked for you. You can change the product on the kitchen page.
+- **Settings → Voice → Voice add scripts** makes the Home Assistant package for your buttons, ready to download or copy.
+
+### Cook once, eat twice (Settings → Cooking)
+
+- **One dinner a week becomes a double batch** of something that keeps and reheats well, such as chilli, curry, bolognese or a stew.
+- **The extra goes to either:**
+  - **a second tea** a night or two later, with nothing to buy that night; or
+  - **the next day's lunch**, if lunches are planned.
+- **Tonight's card and the week** show "Double batch" and "Leftovers". The leftovers night shows how to reheat safely.
+- Swapping the double batch keeps the leftovers night in step. Moving a dinner can't put the leftovers before the night they're cooked.
+
+### Use-by tracker
+
+- **After the delivery**, the fresh things (chicken, mince, fish, salad and so on) get an estimated use-by date. The dates come from Unpack, or from the delivery slot once it has passed.
+- **If something won't last until its dinner**, a "Use it up" card on Home offers to swap the two days (or says to freeze it).
+- **The evening before something runs out**, a phone notification says so (at the defrost reminder's time).
+- **Cupboard** lists every date, with Used and Frozen buttons.
+- The planner now puts fresh fish and mince early in the week. Switch all of this off in Settings → Shopping checks → Use-by nudges.
+
+### What can I make right now?
+
+- **On tonight's card or in Cupboard:** take a photo of the open fridge, or just use the Cupboard and Freezer lists. You get three dinners for tonight with **nothing to buy**.
+- **Pick one** and it gets a full recipe in cook mode.
+
+### Saved recipes (History)
+
+- **Import a recipe** from a link to a recipe page, or a photo of a cookbook page.
+- **Plan it** asks the planner for it next week, and the recipe writer then follows your version. **Cook it** opens it in cook mode now.
+- Links are fetched safely: only normal public web pages, never anything on your home network.
+
+### Kids tab
+
+- **Kids' night:** the children pick next week's dinner for kids' night (Friday to start) from picture cards. They take turns when you've added their names.
+- **Sticker charts:** one per child for "tried something new", with a trophy every 10 stickers.
+- The children's names stay on the bot and are never sent to the AI.
+
+### Tesco vs Sainsbury's price check
+
+- **After Sunday's shop is planned**, the same basket is priced at the other shop, using its search (no sign-in needed for Sainsbury's).
+- **History shows** which shop is cheaper and the biggest differences, and a phone notification says it too.
+- **It only tells you.** Nothing is switched or bought. Switch it off in Settings → Shopping checks.
+- If you shop at Sainsbury's, the comparison with Tesco needs the bot to be signed in to Tesco.
+
+### Christmas dinner planner (Next week → Christmas dinner)
+
+- **Say who's coming, when you want to eat, and the main and dessert you fancy.** The planner writes:
+  - the menu with amounts
+  - a timeline worked back from the eating time, for the oven, air fryer and hob you have
+  - the jobs for the day before
+  - the shopping
+- **The shopping can go into two weeks' shops:** long-life things earlier, and fresh things a day or two before. It sits outside the weekly budget.
+- **No dinner is planned for Christmas Day itself.**
+- **On the day**, Home shows the next step, and the kitchen Echo reads out each step when it's due. The evening before, a notification lists the jobs for that night.
+
+### Smaller changes
+
+- The tab bar fits one row on the kitchen screen again.
+- Version 2.0.0 everywhere, including the Home Assistant app.
+
 ## 1.3.0 (December 2026)
 
 ### A new look (Settings → Appearance)

@@ -15,7 +15,26 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 1.3**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 2.0
+
+- **Swap the whole menu:** don't fancy any of it? Every dinner from today on is replaced with a completely new menu, and none of the old ones come back that week.
+- **One of each kind a week:** never two stir fries, two curries, two pasta bakes and so on in the same week.
+- **Household setup on the page** (Settings → Household): who eats each night, the delivery slot, quick nights, the weekly staples and "never use" foods, with no config.json editing. **Just me** plans for one.
+- **Daily calories and 5 a day** for the whole day on tonight's card and in the week.
+- **Monthly spending** in History, against a monthly budget.
+- **Nightly backup** to a folder, which can be on your NAS. It needs one new line in docker-compose.yml (see SETUP.md).
+- **Essentials by voice:** "Alexa, add bin bags", or "add bin bags to the shopping" with Home Assistant's Assist.
+- **Cook once, eat twice:** one double batch a week becomes another night's tea or the next day's lunch.
+- **Use-by tracker:** fresh things that won't last until their dinner get a swap, and a nudge the evening before they run out.
+- **What can I make right now?** A fridge photo plus the cupboard and freezer lists: dinner tonight with nothing to buy.
+- **Saved recipes** from a link or a cookbook photo, to plan or cook.
+- **Kids tab:** kids' night picks from picture cards, and a "tried something new" sticker chart for each child.
+- **Tesco vs Sainsbury's:** the same basket priced at the other shop after Sunday's plan. It only tells you.
+- **Christmas dinner planner:** the menu with amounts, a timeline worked back from when you eat, and the shopping split across two weeks.
+
+**Updating:** on Docker, add the backups line to docker-compose.yml (SETUP.md, "Nightly backup"), run `git pull`, then `docker compose up -d --build`. In the Home Assistant app, tap **Update**. After updating, look at **Settings → Household** first.
 
 ## What's new in 1.3
 
@@ -24,8 +43,6 @@ A home assistant for the weekly food shop. Every week it:
 - **Freezer ideas:** photograph the freezer (Cupboard → Freezer) and the bot suggests dinners that use it up. Add the ones you like to next week.
 - **Price history:** "30% cheaper than usual" on the receipt, and tap any product to see its price week by week.
 - **Oven or air fryer** (Settings → Cooking): recipes and plans for an air fryer instead of an oven, or both, with a switch on tonight's card.
-
-**Updating:** on Docker, run `git pull` and then `docker compose up -d --build`. In the Home Assistant app, tap **Update** (or copy the new `kitchen_grocery_bot` folder, then **Rebuild**). After updating, look at **Settings → Appearance**, **Settings → Breakfast and lunch** and **Settings → Cooking**.
 
 ## What's new in 1.2
 
@@ -75,7 +92,7 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 
 ## What it can do
 
-- **Weekly plan:** Monday to Sunday, portions for who's actually eating each night, quick dinners on busy nights, no repeats of recent weeks.
+- **Weekly plan:** Monday to Sunday, portions for who's actually eating each night, quick dinners on busy nights, no repeats of recent weeks, and never two of the same kind of dinner in a week. Swap one dinner or the whole menu.
 - **Budget:** real Tesco and Clubcard prices (or Sainsbury's and Nectar); it re-plans if the week goes over.
 - **Who's eating:** mark takeaway or out nights (nothing is bought for them), add guests, and pick **theme nights** (Indian, Mexican, Italian, Chinese, Thai and more).
 - **Cooking:** step-by-step cook mode with timers and pictures of the key steps, a reminder when it's time to start, and recipes rewritten if the shop substitutes an ingredient.
@@ -89,9 +106,12 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 - **Dinner pictures:** an AI picture of each dinner on the kitchen screen and phone (OpenAI, a few pence a week; can be switched off).
 - **Cupboard:** keep a list of what you've got, or **photograph a cupboard** and the AI lists it.
 - **Delivery day:** unpack mode to tick things off. Anything missing goes on next week's shop.
-- **Family:** votes and requests for next week's dinners, ratings (including the kids' faces), a spending history and a photo cookbook.
+- **Family:** votes and requests for next week's dinners, ratings (including the kids' faces), kids' night and sticker charts, a spending history with a monthly report, a photo cookbook and saved recipes.
+- **Using things up:** a use-by tracker after each delivery, "what can I make right now?" from a fridge photo, freezer ideas, and cook once, eat twice.
+- **Christmas dinner planner:** menu, amounts, a timeline for your oven or air fryer, and the shopping.
 - **AI choice (beta):** OpenAI by default, or Google Gemini, OpenRouter (Claude and others) or a free local AI.
-- **Optional extras:** Home Assistant notifications (with the dinner's picture), the Meals calendar, a dashboard card, and Echo Show speech and timers.
+- **Backups:** a nightly copy to a folder of your choice, such as a NAS.
+- **Optional extras:** essentials by voice, Home Assistant notifications (with the dinner's picture), the Meals calendar, a dashboard card, and Echo Show speech and timers.
 
 ## What you need
 

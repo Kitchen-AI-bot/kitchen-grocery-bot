@@ -5,6 +5,9 @@
 #  - Scripts for cook mode by voice. Expose them to Alexa (Settings > Voice assistants > Expose) and
 #    make a routine for each phrase, e.g. "Alexa, next step" > Kitchen next step.
 # Goes in /config/packages/ next to grocery_kitchen.yaml (uses its script.kitchen_say).
+#  - Essentials by voice ("Alexa, add bin bags"): on the kitchen page, Settings > Voice > Voice add scripts
+#    makes a separate package (kitchen_voice_add.yaml) for your buttons. It needs script.kitchen_say from
+#    grocery_kitchen.yaml.
 
 automation:
   - id: grocery_kitchen_actions

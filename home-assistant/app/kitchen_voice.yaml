@@ -15,6 +15,8 @@
 # The bot is reached on 127.0.0.1:8787 (Home Assistant and the app share this machine), so the app's
 # port 8787 must stay on (it is unless you switched it off under Network).
 # Remove the old grocery_kitchen.yaml and kitchen_interactive.yaml first: this replaces them.
+#   - essentials by voice ("Alexa, add bin bags"): the Kitchen page makes those scripts for your buttons
+#     (Settings > Voice > Voice add scripts); save them as /config/packages/kitchen_voice_add.yaml.
 
 script:
   # --- building blocks (not exposed to Alexa) -------------------------------

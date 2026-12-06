@@ -46,6 +46,23 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.0: please try
+
+- [ ] **Swap the whole menu:** try it on a week you don't fancy. Was the new menu completely different, with nothing you'd swapped out coming back? Did the basket update?
+- [ ] **One of each kind:** over a few weeks, does any plan ever have two stir fries, two curries or two pasta bakes?
+- [ ] **Household:** set who eats each night in Settings → Household, or tap **Just me**. Did the next plan buy the right amounts? If you cook for one, were the packs small enough, with little waste?
+- [ ] **Daily calories and 5 a day:** with breakfast and lunch on, does the "Today ~kcal" on tonight's card look sensible?
+- [ ] **Monthly spending:** does History → Monthly spending match what you've spent this month?
+- [ ] **Nightly backup:** add the backups line to docker-compose.yml, tap **Back up now**, and check a `.tgz` file appears in the `backups` folder.
+- [ ] **Voice add:** make the voice add scripts (Settings → Voice) and try "Alexa, add bin bags". Did it land on the Essentials list with a sensible product?
+- [ ] **Cook once, eat twice:** switch it on. Was the double batch big enough for both nights, and was the reheating clear?
+- [ ] **Use-by tracker:** after a delivery, do the use-by estimates look right against the packs? Were the swap suggestions useful?
+- [ ] **What can I make right now?** Try it before a shop. Were the ideas doable with what you had?
+- [ ] **Saved recipes:** import a recipe from a link and from a cookbook photo. Was anything missed or mangled? Try **Plan it**.
+- [ ] **Kids tab:** let the children pick kids' night. Did the pick turn up on the right night? Do they like the sticker chart?
+- [ ] **Price check:** does the Tesco vs Sainsbury's comparison in History look believable? Report any products matched to the wrong thing.
+- [ ] **Christmas dinner:** plan it with your real numbers. Are the amounts and timings realistic for your oven or air fryer?
+
 ## New in 1.3: please try
 
 - [ ] **Looks:** which look do you keep (Settings → Appearance)? Does anything look wrong or hard to read on your screen, in light or dark?
@@ -76,6 +93,9 @@ If you try the app version ([its guide](../kitchen_grocery_bot/DOCS.md)), please
 - **Voice cook mode** ("Alexa, next step") is experimental.
 - **Prices** are the shop's at the time of the run; the checkout total can differ slightly.
 - **Raspberry Pi** isn't supported, for Docker or the Home Assistant app.
+- **Use-by dates (new in 2.0)** are estimates from typical shelf life, not read from the packs. The date on the pack always wins.
+- **The price check (new in 2.0)** matches products by name and size, so some matches won't be like-for-like. It's a guide, not a quote.
+- **Christmas dinner timings (new in 2.0)** come from the AI: check cooking times against the meat's own label.
 - **Home Assistant app (new in 1.2):** tested against a copy of Home Assistant's app setup, not every real installation yet. The Tesco sign-in needs port 5900 switched on while you sign in.
 
 ## Reporting a problem

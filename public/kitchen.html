@@ -1132,6 +1132,167 @@
   html[data-look=midnight] .hero.has-photo::after { background: linear-gradient(0deg, rgba(8,9,11,.95) 0%, rgba(8,9,11,.6) 55%, rgba(8,9,11,.2) 100%); }
   html[data-look=sunny] .hero.has-photo::after { background: linear-gradient(20deg, rgba(255,72,40,.94) 0%, rgba(255,110,70,.65) 45%, rgba(255,160,70,.25) 100%); }
   @media (min-width: 761px) { .week { min-height: 11.5rem; } html[data-look] .hero { min-height: 9.5rem; } }
+  /* 1.4.0: household, monthly spending, backup, voice, daily calories */
+  .hh-presets { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 .2rem; }
+  .hh-presets button { border: 0; font: inherit; font-weight: 700; font-size: .86rem; min-height: 2.3rem; padding: 0 .9rem; border-radius: 999px; background: var(--chip); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair); }
+  .hh-presets button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+  .hh-days { display: grid; gap: .3rem; margin: .6rem 0 .2rem; }
+  .hh-head, .hh-row { display: grid; grid-template-columns: 2.6rem repeat(3, minmax(0, 1fr)); gap: .4rem; align-items: center; }
+  .hh-head span { font-size: .7rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
+  .hh-row > b { font-size: .9rem; }
+  .hh-row .stepper { justify-content: center; }
+  .hh-row .stepper button { width: 1.9rem; height: 1.9rem; }
+  .hh-row .stepper button:disabled, .hh-staple .stepper button:disabled { opacity: .35; }
+  .hh-note b { color: var(--accent); }
+  .set-row input[type=time] { min-height: 2.6rem; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1px var(--line); background: var(--chip); padding: 0 .5rem; font: inherit; color: var(--ink); }
+  .hh-day { max-width: 9rem; }
+  .hh-quick { flex-wrap: wrap; }
+  .set-row.hh-quick > .day-tog { flex: 0 1 auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
+  .hh-row .stepper { min-width: 0; }
+  .set-sub { margin: 1rem 0 .1rem; font-size: .8rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .hh-staples { display: grid; gap: .35rem; margin-top: .45rem; }
+  .hh-staple { display: flex; align-items: center; gap: .5rem; background: var(--chip); border-radius: 12px; padding: .4rem .5rem .4rem .8rem; box-shadow: inset 0 0 0 1px var(--hair); }
+  .hs-n { flex: 1; min-width: 0; font-weight: 650; font-size: .9rem; display: flex; flex-direction: column; }
+  .hs-n small { color: var(--ink-3); font-weight: 500; font-size: .74rem; }
+  .hs-p { display: inline-flex; align-items: center; gap: .15rem; font-weight: 650; color: var(--ink-2); }
+  .hs-p input { width: 4.6rem; min-height: 2.2rem; border: 0; border-radius: 9px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); padding: 0 .4rem; font: inherit; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hh-staple .x { border: 0; background: var(--track); border-radius: 50%; width: 1.9rem; height: 1.9rem; flex: none; font-weight: 700; color: var(--ink-2); }
+  .hh-add { display: flex; gap: .45rem; margin-top: .5rem; }
+  .hh-add .set-input { flex: 1; max-width: none; width: auto; }
+  .hh-chips { margin-top: .45rem; }
+  .mb-in { width: 8rem; text-align: right; }
+  @media (max-width: 520px) {
+    .hh-staple { flex-wrap: wrap; } .hs-n { flex-basis: 100%; } .set-row:has(#hhDelDay) { flex-wrap: wrap; }
+    .hh-head, .hh-row { grid-template-columns: 2.3rem repeat(3, minmax(0, 1fr)); gap: .25rem; }
+    .hh-row .stepper { padding: .1rem; gap: 0; justify-content: space-between; }
+    .hh-row .stepper button { width: 1.65rem; height: 1.65rem; font-size: .95rem; }
+    .hh-row .stepper output { min-width: 1.1rem; }
+    .set-row.hh-quick > .day-tog { justify-content: flex-start; }
+  }
+  .kc-btn { border: 0; background: none; color: inherit; padding: 0; font: inherit; font-weight: 750; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+  .daily-note { margin-top: .5rem; }
+  .dt-row { display: flex; justify-content: space-between; padding: .45rem 0; border-top: 1px solid var(--hair); font-size: 1rem; }
+  .dt-row.dt-total { font-weight: 800; border-top-width: 2px; }
+  .dt-bar { height: .55rem; border-radius: 999px; background: var(--track); overflow: hidden; margin: .5rem 0 .2rem; }
+  .dt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .dt-bar.over i { background: var(--red); }
+  .mr-now { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: .3rem 0 .2rem; }
+  .mr-now > div { display: flex; flex-direction: column; }
+  .mr-now b { font-size: 1.45rem; font-weight: 800; }
+  .mr-now span { color: var(--ink-3); font-size: .8rem; }
+  .mr-now .bad b { color: var(--red); }
+  .mr-parts .chip { padding-right: .9rem; font-size: .86rem; }
+  .mr-parts .chip.ok { background: var(--accent-soft); }
+  .chart .bar.proj { fill: var(--accent); opacity: .25; }
+  .yaml-modal textarea { width: 100%; min-height: 14rem; border: 0; border-radius: 12px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: .6rem .7rem; font: .78rem/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); resize: vertical; }
+  /* 1.4.0: use it up, cook now, saved recipes, kids */
+  .useby { flex: none; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .3rem; border: 1.5px solid rgba(214, 120, 30, .45); }
+  .tabs { gap: .12rem; }
+  .tabs [role=tab] { padding: .55rem .5rem; gap: .35rem; }
+  @media (min-width: 761px) and (max-width: 1340px) { .tabs [role=tab] { font-size: .94rem; } }
+  .ub-head { display: flex; align-items: center; justify-content: space-between; }
+  .ub-head .btn { min-height: 2rem; padding: 0 .7rem; font-size: .8rem; }
+  .ub-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--hair); flex-wrap: wrap; }
+  .ub-row:first-of-type { border-top: 0; }
+  .ub-t { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; }
+  .ub-t small { color: var(--ink-3); font-size: .8rem; }
+  .ub-row.late .ub-t small, .ub-row.past .ub-t small { color: var(--red); font-weight: 650; }
+  .ub-row.soon .ub-t small { color: #b8650b; font-weight: 650; }
+  .ub-row.done { opacity: .55; }
+  .ub-b { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .ub-b .btn { min-height: 2.2rem; padding: 0 .75rem; font-size: .84rem; }
+  .ub-list { margin-top: 1rem; }
+  .ub-list h3 { margin-top: .4rem; }
+  .cn-cta { display: flex; align-items: center; gap: .8rem; padding: .8rem .9rem; margin: .2rem 0 .8rem; border-radius: 16px; background: var(--accent-soft); }
+  .cn-cta > span { flex: 1; display: flex; flex-direction: column; }
+  .cn-cta small { color: var(--ink-2); font-size: .82rem; }
+  .cn-acts { flex-wrap: wrap; }
+  .cn-ideas { display: grid; gap: .5rem; margin-top: .4rem; }
+  .cn-idea { display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border-radius: 14px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); }
+  .cn-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+  .cn-t small { color: var(--ink-3); }
+  .cn-uses { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .cn-uses i { font-style: normal; font-size: .72rem; padding: .1rem .45rem; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink-2); }
+  .cb-list { display: grid; gap: .4rem; margin-top: .6rem; }
+  .cb-row { display: flex; align-items: center; gap: .5rem; padding: .45rem .5rem; border-radius: 14px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); flex-wrap: wrap; }
+  .cb-t { flex: 1 1 12rem; min-width: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: .15rem; cursor: pointer; padding: .2rem .3rem; }
+  .cb-t small { color: var(--ink-3); }
+  .cb-t .tl { align-self: flex-start; }
+  .cb-b { display: flex; gap: .35rem; align-items: center; }
+  .cb-b .btn { min-height: 2.2rem; padding: 0 .8rem; font-size: .84rem; }
+  .cb-b .x { border: 0; background: var(--track); border-radius: 50%; width: 1.9rem; height: 1.9rem; font-weight: 700; color: var(--ink-2); }
+  .saved .hh-add label.btn { flex: none; }
+  .kp-who { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0 .4rem; }
+  .kp-who button { border: 0; font: inherit; font-weight: 700; min-height: 2.4rem; padding: 0 1rem; border-radius: 999px; background: var(--chip); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hair); }
+  .kp-who button[aria-checked=true] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+  .kp-who small { font-weight: 600; opacity: .8; }
+  .kp-picked { display: flex; align-items: center; gap: .55rem; padding: .6rem .8rem; border-radius: 14px; background: var(--accent-soft); margin: .3rem 0 .6rem; }
+  .kp-picked svg { width: 1.2rem; height: 1.2rem; color: var(--accent); flex: none; }
+  .kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
+  .kp-card { border: 0; font: inherit; color: inherit; text-align: center; padding: .6rem .5rem .8rem; border-radius: 18px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); display: flex; flex-direction: column; align-items: center; gap: .35rem; cursor: pointer; }
+  .kp-card.sel { box-shadow: inset 0 0 0 3px var(--accent); background: var(--accent-soft); }
+  .kp-pic { width: 100%; aspect-ratio: 4 / 3; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: var(--kbg, var(--soft)); color: var(--kfg, var(--accent)); }
+  .kp-pic img { width: 100%; height: 100%; object-fit: cover; }
+  .kp-pic svg { width: 46%; height: 46%; }
+  .kp-card b { font-size: .95rem; line-height: 1.2; }
+  .kp-card small { color: var(--ink-3); font-size: .75rem; }
+  .st-card { padding: .7rem .8rem; border-radius: 16px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); margin-top: .55rem; }
+  .st-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .st-head b { font-size: 1.1rem; }
+  .st-head span { flex: 1; color: var(--ink-3); font-size: .85rem; }
+  .st-row { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }
+  .st { border: 0; background: var(--card); border-radius: 12px; padding: .3rem .45rem; display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; box-shadow: inset 0 0 0 1px var(--hair); font: inherit; color: inherit; cursor: pointer; }
+  .st span { font-size: 1.6rem; line-height: 1.1; }
+  .st small { font-size: .66rem; color: var(--ink-3); max-width: 4.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st.arm { box-shadow: inset 0 0 0 2px var(--red); }
+  /* 1.4.0: price check, Christmas */
+  .cmp-big { font-size: 1.05rem; margin: .2rem 0 .5rem; }
+  .cmp-big b { color: var(--accent); }
+  .cmp-tot { display: flex; gap: 1.4rem; flex-wrap: wrap; margin-bottom: .4rem; }
+  .cmp-tot > div { display: flex; flex-direction: column; }
+  .cmp-tot b { font-size: 1.25rem; font-weight: 800; }
+  .cmp-tot span { color: var(--ink-3); font-size: .8rem; }
+  .cmp-h { margin: .8rem 0 .2rem; font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .cmp-row { display: grid; grid-template-columns: 1fr auto 4.6rem; gap: .6rem; padding: .35rem 0; border-top: 1px solid var(--hair); font-size: .9rem; align-items: baseline; }
+  .cmp-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmp-row span.num { color: var(--ink-3); }
+  .cmp-row b { text-align: right; }
+  .xm-entry { display: flex; align-items: center; gap: .8rem; padding: .8rem .9rem; margin: .2rem 0 .9rem; border-radius: 16px; background: linear-gradient(120deg, rgba(31, 122, 72, .14), rgba(196, 30, 58, .1)); box-shadow: inset 0 0 0 1px var(--hair); }
+  .xm-tree { font-size: 1.9rem; }
+  .xm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .xm-t small { color: var(--ink-2); font-size: .84rem; }
+  .xmas-card { flex: none; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .3rem; border: 1.5px solid rgba(31, 122, 72, .45); }
+  .xm-line { margin: 0; font-size: 1.05rem; }
+  .xm-line b { margin-right: .35rem; }
+  .xm-icon { font-size: 1.8rem; display: grid; place-items: center; }
+  .xm-side section { margin-bottom: .6rem; }
+  .xm-side input[type=date], .xm-side input[type=time] { min-height: 2.6rem; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1px var(--line); background: var(--chip); padding: 0 .5rem; font: inherit; color: var(--ink); }
+  .xm-go { width: 100%; min-height: 3rem; margin: .5rem 0; }
+  .xm-main { overflow: auto; }
+  .xm-main h3 { margin: 1rem 0 .4rem; }
+  .xm-main h3:first-child { margin-top: 0; }
+  .xm-empty { text-align: center; max-width: 30rem; margin: 2rem auto; }
+  .xm-big { font-size: 4rem; }
+  .xm-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
+  .xm-tl li { display: grid; grid-template-columns: 4.4rem 1fr; gap: .6rem; padding: .5rem .5rem; border-radius: 12px; }
+  .xm-tl li b { font-size: 1rem; }
+  .xm-tl li.past { opacity: .5; }
+  .xm-tl li.now { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .xm-chips { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .25rem; }
+  .xm-use { font-style: normal; font-size: .72rem; padding: .1rem .5rem; border-radius: 999px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink-2); }
+  .xm-timer { border: 0; font: inherit; font-size: .74rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--amber-soft); color: var(--amber); cursor: pointer; }
+  .xm-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem; }
+  .xm-menu > div { display: flex; flex-direction: column; padding: .55rem .7rem; border-radius: 12px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); }
+  .xm-menu small { text-transform: uppercase; letter-spacing: .06em; font-size: .68rem; font-weight: 750; color: var(--ink-3); }
+  .xm-menu span { color: var(--ink-2); font-size: .85rem; }
+  .xm-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
+  .xm-shop h4 { margin: 0 0 .2rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+  .xm-add { margin-top: .8rem; padding: .6rem .8rem; border-radius: 14px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
+  @media (max-width: 760px) { .xmas .cook-body { flex-direction: column; overflow: auto; } .xm-main { overflow: visible; } }
+  /* 2.0.0: swap the whole menu */
+  .week-swapall { display: flex; justify-content: center; padding: .35rem 0 .1rem; flex: none; }
+  .week-swapall .btn { min-height: 2.2rem; font-size: .85rem; padding: 0 .9rem; }
+  .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); font-weight: 700; text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1149,6 +1310,8 @@
 <main class="grid">
   <section class="col-left">
     <article id="dStrip" class="card dstrip" hidden></article>
+    <article id="useBy" class="card useby" hidden></article>
+    <article id="xmasCard" class="card xmas-card" hidden></article>
     <article class="card tonight">
       <div id="tHero" class="hero">
         <div id="tIcon" class="hero-icon" aria-hidden="true"></div>
@@ -1169,6 +1332,7 @@
           <button id="tSwap" class="btn warn" type="button" hidden>Swap</button>
           <button id="tMove" class="btn ghost" type="button" hidden>Move</button>
           <button id="tBack" class="btn ghost" type="button" hidden>Back to tonight</button>
+          <button id="tFridge" class="btn ghost" type="button">What can I make?</button>
         </div>
         <div id="tRateRow" class="rate-row" hidden>
           <span class="rate-q">How was it?</span>
@@ -1186,7 +1350,7 @@
       <div id="hActions" class="qa-grid"></div>
       <article id="hNext" class="card hcard hnext"></article>
     </div>
-    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekNutri" class="week-nutri" hidden></div></article>
+    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekSwapAll" class="week-swapall" hidden><button type="button" class="btn ghost" id="swapAllBtn">Don’t fancy any of it? Swap the whole menu</button></div><div id="weekNutri" class="week-nutri" hidden></div></article>
   </section>
 
   <section class="col-right card">
@@ -1194,6 +1358,7 @@
       <button role="tab" type="button" data-tab="receipt" aria-selected="true">Receipt</button>
       <button role="tab" type="button" data-tab="essentials" aria-selected="false">Essentials <span id="essCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="nextweek" aria-selected="false">Next week <span id="wishCount" class="count"></span></button>
+      <button role="tab" type="button" data-tab="kids" aria-selected="false" id="kidsTab" hidden>Kids</button>
       <button role="tab" type="button" data-tab="changes" aria-selected="false">Changes <span id="chCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="cupboard" aria-selected="false">Cupboard <span id="cupCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="history" aria-selected="false">History</button>
@@ -1204,10 +1369,13 @@
     <div id="essentials" class="panel" role="tabpanel" hidden><div class="empty">Loading essentials…</div></div>
     <div id="nextweek" class="panel" role="tabpanel" hidden><div class="empty">Loading next week…</div></div>
     <div id="changes" class="panel" role="tabpanel" hidden></div>
+    <div id="kids" class="panel" role="tabpanel" hidden><div class="empty">Loading…</div></div>
     <div id="history" class="panel" role="tabpanel" hidden><div class="empty">Loading history…</div></div>
     <div id="cupboard" class="panel" role="tabpanel" hidden>
       <div id="cupSnap" class="cup-snap" hidden><span class="cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="cs-t"><b>Photograph a cupboard or the freezer</b><small>The bot reads what's in it and adds it here. Take another any time to update it.</small></span><span class="cs-btns"><button id="cupSnapBtn" class="btn solid" type="button">Cupboard</button><button id="frzSnapBtn" class="btn" type="button">Freezer</button></span></div>
+      <div class="cn-cta"><span><b>What can I make right now?</b><small>A photo of the fridge plus these lists: tonight’s dinner with nothing to buy</small></span><button id="cnCupBtn" class="btn solid" type="button">Show me</button></div>
       <section id="frz" class="frz" hidden></section>
+      <section id="ubList" class="ub-list" hidden></section>
       <h3 style="margin-top:.9rem">Already in the cupboard</h3>
       <p class="hint">The bot knows these are in, so it won't buy them. Remove things as they run out.</p>
       <div id="cupChips" class="cup-groups"></div>
@@ -1216,10 +1384,33 @@
       <div id="cupSuggest" class="chips"></div>
     </div>
     <div id="settings" class="panel" role="tabpanel" hidden>
+      <section class="set-group" id="hhGroup">
+        <h3>Household</h3>
+        <p class="hint">Who eats each night: the planner buys for that night's people only. Changes count from the next plan, and take over from config.json.</p>
+        <div class="hh-presets" role="group" aria-label="Quick choice"><button type="button" data-hh="one">Just me</button><button type="button" data-hh="two">Couple</button><button type="button" data-hh="family">Family of 4</button><button type="button" data-hh="same">Same every day as Monday</button></div>
+        <div id="hhDays" class="hh-days"></div>
+        <p class="hint hh-note" id="hhNote"></p>
+        <div class="set-row"><span><b>Delivery</b><small>The usual slot, so that night gets a quick tea</small></span><select id="hhDelDay" class="set-select hh-day" aria-label="Delivery day"><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option></select><input id="hhDelStart" type="time" step="900" aria-label="Delivery from"><input id="hhDelEnd" type="time" step="900" aria-label="Delivery until"></div>
+        <div class="set-row hh-quick"><span><b>Quick nights</b><small>Dinner ready in 30 minutes or less</small></span><span class="day-tog" id="hhQuick"><button type="button" data-qd="Mon">Mon</button><button type="button" data-qd="Tue">Tue</button><button type="button" data-qd="Wed">Wed</button><button type="button" data-qd="Thu">Thu</button><button type="button" data-qd="Fri">Fri</button><button type="button" data-qd="Sat">Sat</button><button type="button" data-qd="Sun">Sun</button></span></div>
+        <h4 class="set-sub">Weekly staples</h4>
+        <p class="hint">Bought every week before the dinners are planned. The rough price keeps the plan inside the budget.</p>
+        <div id="hhStaples" class="hh-staples"></div>
+        <div class="hh-add"><input id="hhStapleName" class="set-input" maxlength="80" placeholder="e.g. Semi skimmed milk 4 pints" autocomplete="off" aria-label="New weekly staple"><button id="hhStapleAdd" class="btn" type="button">Add</button></div>
+        <h4 class="set-sub">Never use</h4>
+        <p class="hint">Foods nobody here eats. Allergies go under Allergies instead, where they're strict.</p>
+        <div id="hhDislikes" class="chips hh-chips"></div>
+        <div class="hh-add"><input id="hhDislikeName" class="set-input" maxlength="40" placeholder="e.g. mushrooms" autocomplete="off" aria-label="Food to never use"><button id="hhDislikeAdd" class="btn" type="button">Add</button></div>
+        <h4 class="set-sub">Children</h4>
+        <p class="hint">First names for kids' night and the sticker chart. They stay on the bot and are never sent to the AI.</p>
+        <div id="hhKids" class="chips hh-chips"></div>
+        <div class="hh-add"><input id="hhKidName" class="set-input" maxlength="20" placeholder="First name" autocomplete="off" aria-label="Child's first name"><button id="hhKidAdd" class="btn" type="button">Add</button></div>
+        <div class="set-row"><span><b>Kids' night</b><small>The night the children's pick goes on (Kids tab)</small></span><select id="hhKidsDay" class="set-select" aria-label="Kids' night"><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option></select></div>
+      </section>
       <section class="set-group">
         <h3>Cooking</h3>
         <div class="set-row"><span><b>Tea time</b><small>The bot works back from this to say when to start cooking</small></span><input id="sTea" type="time" step="300" aria-label="Tea time"></div>
         <div class="set-row"><span><b>Cook with</b><small id="applNote">Recipes are written for what you have</small></span><select id="sAppliance" class="set-select" aria-label="Cook with"><option value="oven">Oven</option><option value="airfryer">Air fryer (no oven)</option><option value="both">Oven and air fryer</option></select></div>
+        <div class="set-row"><span><b>Cook once, eat twice</b><small id="leftNote">One dinner a week is a double batch, and the extra is another night's tea or the next day's lunch. From the next plan</small></span><select id="sLeftUse" class="set-select" aria-label="The extra portions are for"><option value="dinner">A second tea</option><option value="lunch">Next day's lunch</option></select><label class="sw"><input id="sLeft" type="checkbox" aria-label="Cook once, eat twice"><i></i></label></div>
         <div class="set-row"><span><b>Tell me when to start cooking</b><small>The kitchen Echo says when it's time to start tea</small></span><label class="sw"><input id="sStart" type="checkbox" aria-label="Tell me when to start cooking"><i></i></label></div>
         <div class="set-row"><span><b>Defrost reminder</b><small>The night before a meat or fish dinner, from Thursday on</small></span><input id="sFreezeTime" type="time" step="300" aria-label="Defrost reminder time"><label class="sw"><input id="sFreeze" type="checkbox" aria-label="Defrost reminder"><i></i></label></div>
         <div class="set-row"><span><b>Checkout reminder</b><small>A phone alert at 8:30pm the night before delivery if the basket isn't checked out</small></span><label class="sw"><input id="sCheckout" type="checkbox" aria-label="Checkout reminder"><i></i></label></div>
@@ -1234,8 +1425,9 @@
       </section>
       <section class="set-group">
         <h3>Budget</h3>
-        <div class="set-row"><span><b>Food</b><small>Dinners and weekly staples, from the next shop</small></span><input id="sFood" type="range" min="60" max="160" step="5" aria-label="Food budget"><output id="sFoodV" class="num"></output></div>
+        <div class="set-row"><span><b>Food</b><small>Dinners and weekly staples, from the next shop</small></span><input id="sFood" type="range" min="40" max="160" step="5" aria-label="Food budget"><output id="sFoodV" class="num"></output></div>
         <div class="set-row"><span><b>Snacks &amp; drinks</b><small>Snacks, juice and treats, from the next shop</small></span><input id="sSnack" type="range" min="0" max="50" step="5" aria-label="Snacks and drinks budget"><output id="sSnackV" class="num"></output></div>
+        <div class="set-row"><span><b>Monthly budget</b><small id="mbNote">For the monthly spending report (History)</small></span><input id="sMonthly" class="set-input mb-in num" type="number" min="100" max="2000" step="10" inputmode="numeric" placeholder="Auto" aria-label="Monthly budget"></div>
       </section>
       <section class="set-group" id="dmGroup">
         <h3>Breakfast and lunch</h3>
@@ -1258,6 +1450,8 @@
       <section class="set-group">
         <h3>Shopping checks</h3>
         <div class="set-row"><span><b>Brands</b><small id="brandNote">Branded: well-known brands first. Mixed: brands only where you said so. Super saver: always the cheapest, usually the shop’s own brand</small></span><select id="sBrands" class="set-select" aria-label="Brands"><option value="branded">Branded</option><option value="mixed">Mixed</option><option value="saver">Super saver</option></select></div>
+        <div class="set-row"><span><b id="cmpLabel">Compare with Sainsbury's</b><small>After Sunday's shop is planned, the same basket is priced at the other shop and you're told which is cheaper (History). Nothing is switched</small></span><label class="sw"><input id="sCompare" type="checkbox" aria-label="Compare prices with the other shop"><i></i></label></div>
+        <div class="set-row"><span><b>Use-by nudges</b><small>After the delivery: fresh things that won't last until their dinner (with a swap), and a phone alert the evening before something runs out. Plans fish and mince early in the week</small></span><label class="sw"><input id="sUseby" type="checkbox" aria-label="Use-by nudges"><i></i></label></div>
         <div class="set-row"><span><b>Waste check</b><small>Before the basket is filled: takes out doubles, things already in, and long-lasting things bought lately</small></span><label class="sw"><input id="sWaste" type="checkbox" aria-label="Waste check"><i></i></label></div>
         <div class="set-row"><span><b>Drinks a week</b><small>Squash, juice and pop from snacks &amp; drinks. Essentials you tap in yourself count first</small></span><span class="stepper"><button type="button" id="sDrinksDown" aria-label="One fewer">−</button><output id="sDrinks" class="num">1</output><button type="button" id="sDrinksUp" aria-label="One more">+</button></span></div>
         <div class="set-row"><span><b>Price watch</b><small>After Sunday's shop: price rises and drops on things you usually buy, favourites on <span class="cardn">Clubcard</span>. A spending summary on the 1st of each month</small></span><label class="sw"><input id="sPrice" type="checkbox" aria-label="Price watch"><i></i></label></div>
@@ -1319,6 +1513,12 @@
         <p class="hint">Moving from the old bot (for example to the Home Assistant app)? On the old bot’s computer, in its folder, run <code>sudo tar czf ~/kitchen-bot-backup.tgz --exclude='*Cache*' --exclude=tesco-creds.txt data config.json basketeer && sudo chown $USER ~/kitchen-bot-backup.tgz</code> (put <code>sainsburys</code> after <code>basketeer</code> if you shop there), copy the file to the computer you’re using, then import it here. Your history, ratings, settings and Tesco sign-in come across.</p>
         <div class="set-row"><span><b>Import from the old bot</b><small id="importNote">A .tgz made as above, or a backup downloaded below</small></span><label class="btn" for="importFile">Choose file</label><input id="importFile" type="file" accept=".tgz,.gz,application/gzip,application/x-gzip" hidden></div>
         <div class="set-row"><span><b>Download a backup</b><small>History, settings and config.json (sign-ins aren’t included)</small></span><a class="btn" href="api/export" download>Download</a></div>
+        <div id="bkRows">
+          <div class="set-row"><span><b>Nightly backup</b><small id="bkNote">A copy every night in the backups folder, which can be on your NAS</small></span><input id="sBkTime" type="time" step="900" aria-label="Nightly backup time"><label class="sw"><input id="sBk" type="checkbox" aria-label="Nightly backup"><i></i></label></div>
+          <div class="set-row"><span><b>Keep</b><small>The oldest go once there are more than this</small></span><span class="stepper"><button type="button" id="sBkDown" aria-label="Keep fewer">−</button><output id="sBkKeep" class="num">14</output><button type="button" id="sBkUp" aria-label="Keep more">+</button></span></div>
+          <div class="signin-state" id="bkState"><span class="pdot"></span><p>No backup yet</p><button id="bkNow" class="btn" type="button">Back up now</button></div>
+        </div>
+        <p class="hint" id="bkHA" hidden>Inside Home Assistant, Home Assistant's own backups include this app (Settings, System, Backups).</p>
       </section>
       <section class="set-group">
       <h3>Appearance</h3>
@@ -1340,6 +1540,8 @@
       <section class="set-group">
         <h3>Voice</h3>
         <p class="hint">With the Alexa routines set up: "Alexa, start cooking", "Alexa, next step", "Alexa, previous step" and "Alexa, start the timer" work on the kitchen screen.</p>
+        <p class="hint">Essentials by voice: "Alexa, add bin bags" (one routine for each Essentials button), or with Home Assistant's Assist, "add bin bags to the shopping". Anything new gets a button under Other, with the shop's first match picked for you.</p>
+        <div class="set-row"><span><b>Voice add scripts</b><small>Home Assistant scripts for every Essentials button, made for this bot. Put them in /config/packages/, then expose the "Kitchen add …" scripts to Alexa</small></span><button id="voiceYaml" class="btn" type="button">Show</button></div>
       </section>
       <p class="app-ver" id="appVer"></p>
     </div>
@@ -1357,6 +1559,7 @@
 
 <div id="cook" class="cook" hidden></div>
 <div id="unpack" class="cook unpack" hidden></div>
+<div id="xmas" class="cook xmas" hidden></div>
 <div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-label="Welcome to Kitchen"></div>
 <div id="snap" class="cook unpack snap" hidden role="dialog" aria-modal="true" aria-label="Cupboard photo"></div>
 <input id="snapFile" type="file" accept="image/*" multiple hidden>
@@ -1634,10 +1837,15 @@
     else if (m && m.people) meta.push(icon('people') + esc(m.people) + (gN ? ' (with ' + gN + ' guest' + (gN > 1 ? 's' : '') + ')' : ''));
     if (m && (m.total_minutes || m.cook_minutes)) meta.push(icon('clock') + (m.total_minutes || m.cook_minutes) + ' min');
     if (m && m.theme_name) meta.unshift('<b class="th">' + icon('globe') + esc(m.theme_name) + ' night</b>');
+    if (m && m.leftovers_of) meta.unshift('<b class="th">' + icon('box') + 'Leftovers from ' + esc(m.leftovers_of.day) + '</b>');
+    if (m && m.double_for) meta.push('<b class="kc">Double batch: ' + (m.double_for.meal === 'lunch' ? 'lunch ' : '') + esc(shortDay(m.double_for.date)) + ' too</b>');
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
     if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
     if (m && !m.away && (m.air_fryer === 'only' || (m.air_fryer === 'option' && cookMethod() === 'airfryer'))) meta.push('<b class="kc">Air fryer</b>');
     if (m && !m.away && m.nutrition) meta.push('<b class="kc">' + Math.round(m.nutrition.kcal) + ' kcal</b>');
+    var dt = m && !m.away ? m.day_totals : null;
+    if (dt && (dt.parts.breakfast != null || dt.parts.lunch != null)) meta.push('<button type="button" class="kc kc-btn" data-daytot="' + esc(m.date) + '">Today ~' + dt.kcal_adult.toLocaleString('en-GB') + ' kcal</button>');
+    if (dt && dt.fruit_veg) meta.push('<button type="button" class="kc kc-btn fv" data-daytot="' + esc(m.date) + '">' + fvText(dt.fruit_veg) + ' of 5 a day</button>');
     if (m && !m.away && m.carbs && d.carbs_on) meta.push('<b class="kc">' + m.carbs.adult_g + 'g carbs · ' + m.carbs.adult_cp + ' CP</b>');
     $('tMeta').innerHTML = meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') +
       (m && !m.away && (m.lights || m.allergy_warning) ? '<span class="hero-lights">' + (m.allergy_warning ? '<span class="tl high">Contains ' + esc(andList(lowerList(m.allergy_warning))) + ': swap it</span>' : '') + lightsHtml(m.lights) + '</span>' : '');
@@ -1666,10 +1874,11 @@
         li.appendChild(b); ul.appendChild(li);
       });
     }
-    $('tCook').hidden = !m || !!m.away;
+    $('tCook').hidden = !m || (!!m.away && !m.christmas);
     $('tPhotoBtn').hidden = !!(m && m.away);
     $('tCook').textContent = m && m.has_recipe === false && !inThisWeek(d, m) ? 'Method' : 'How to make it';
-    $('tCook').onclick = function () { openCook(m); };
+    $('tCook').onclick = function () { if (m && m.christmas) openXmas(); else openCook(m); };
+    if (m && m.christmas) $('tCook').textContent = 'Christmas timeline';
     var thisWeek = m && inThisWeek(d, m);
     $('tShow').hidden = !thisWeek || !!m.away;
     $('tShow').onclick = function () { state.filter = m.date; state.tab = 'receipt'; if (PHONE) { state.view = 'receipt'; window.scrollTo(0, 0); } render(); };
@@ -1707,6 +1916,27 @@
     }
   }
 
+  // the whole day (Settings → Breakfast and lunch), against the 2,000 kcal adult guide
+  function fvText(n) { var w = Math.floor(n), h = n - w >= 0.5; return (w ? String(w) : '') + (h ? '½' : '') || '0'; }
+  function dailyHtml(d) {
+    var dl = d && d.daily; if (!dl) return '';
+    var dm = d.day_meals && d.day_meals.on;
+    if (!dm) return '<p class="nutri-note daily-note">5 a day: dinners give about ' + fvText(dl.avg_fruit_veg) + ' portion' + (dl.avg_fruit_veg === 1 ? '' : 's') + ' each. The weekly fruit adds more.</p>';
+    return '<p class="nutri-note daily-note"><b>The whole day</b> (breakfast, lunch and dinner): about ' + dl.avg_kcal_adult.toLocaleString('en-GB') + ' kcal a day for an adult, ' + Math.round(dl.avg_kcal_adult / dl.kcal_guide * 100) + '% of the ' + dl.kcal_guide.toLocaleString('en-GB') + ' kcal guide (snacks and drinks come on top). About ' + fvText(dl.avg_fruit_veg) + ' of the 5 a day from the meals. Estimates.</p>';
+  }
+  function openDayTotals(date) {
+    var d = state.data, m = d && mealFor(d, date), t = m && m.day_totals; if (!t) return;
+    var row = function (k, v) { return v == null ? '' : '<div class="dt-row"><span>' + k + '</span><b class="num">' + (v ? v.toLocaleString('en-GB') + ' kcal' : '–') + '</b></div>'; };
+    modal('<div class="dm-modal"><div class="eyebrow">' + esc(fmtDay(date, { weekday: 'long', day: 'numeric', month: 'short' })) + ' · one adult</div><h4>The whole day</h4>' +
+      row('Breakfast', t.parts.breakfast) + row('Lunch', t.parts.lunch) + row('Dinner', t.parts.dinner) +
+      '<div class="dt-row dt-total"><span>Total</span><b class="num">' + t.kcal_adult.toLocaleString('en-GB') + ' kcal</b></div>' +
+      '<div class="dt-bar" aria-hidden="true"><i style="width:' + Math.min(100, t.pct_adult) + '%"></i></div>' +
+      '<p class="hint">' + t.pct_adult + '% of the 2,000 kcal guide for an adult. A child eats about three quarters, ~' + t.kcal_child.toLocaleString('en-GB') + ' kcal. Snacks and drinks aren’t counted.</p>' +
+      '<p class="hint"><b>' + fvText(t.fruit_veg) + ' of 5 a day</b> from the meals. Fruit from the weekly staples adds more.</p>' +
+      '<p class="hint">Estimates from the recipes, not exact.</p><div class="actions"><button class="btn solid" id="mCancel" type="button">Close</button></div></div>');
+    $('mCancel').onclick = closeModal;
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-daytot]'); if (b) openDayTotals(b.getAttribute('data-daytot')); });
   function weekNutriHtml(n, title) {
     if (!n || !n.adult) return '';
     var rows = [['kcal', 'Energy'], ['protein_g', 'Protein'], ['sugars_g', 'Sugars'], ['fat_g', 'Fat'], ['saturates_g', 'Saturates'], ['salt_g', 'Salt'], ['fibre_g', 'Fibre']];
@@ -1731,7 +1961,7 @@
     wd.title = dl.length ? 'The house diet and spice level (Settings)' : '';
     var wn = $('weekNutri');
     wn.hidden = !(PHONE && d.nutrition && d.nutrition.adult);
-    wn.innerHTML = wn.hidden ? '' : weekNutriHtml(d.nutrition);
+    wn.innerHTML = wn.hidden ? '' : weekNutriHtml(d.nutrition) + dailyHtml(d);
   }
   // breakfast and lunch (Settings): the day's two, if they're planned
   function dayMealsFor(d, date) {
@@ -1761,8 +1991,25 @@
     var p = b.getAttribute('data-dm').split('|'); openDayMeal(p[0], p[1]);
   });
 
+  function swapAllLeft(d) { var t = todayISO(); return (d.meals || []).filter(function (m) { return !m.away && m.date >= t && !(m.leftovers_of && m.leftovers_of.date < t); }); }
+  function confirmSwapAll() {
+    var d = state.data; if (!d) return;
+    var left = swapAllLeft(d), t = todayISO(), started = left.length && left[0].date > t ? 'Monday' : 'tonight';
+    if (left.length < 2) return toast('Only one dinner left this week: use Swap on it instead');
+    modal('<h4>Swap the whole menu?</h4><p>All ' + left.length + ' dinners from ' + esc(started) + ' on get replaced with a completely new menu. None of these come back this week:</p>' +
+      '<div class="chips">' + left.filter(function (m) { return !m.leftovers_of; }).map(function (m) { return '<span class="chip" style="padding-right:.9rem">' + esc(m.name) + '</span>'; }).join('') + '</div>' +
+      '<p class="hint">Never two of the same kind (two stir fries, two curries…). Breakfast, lunch and nights off stay as they are' + (d.mode === 'list' ? '' : ', and your ' + esc(SHOPN()) + ' basket is updated') + '. It takes a minute or two.</p>' +
+      '<div class="actions"><button class="btn solid" id="mSwapAll" type="button">Swap the whole menu</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
+    $('mCancel').onclick = closeModal;
+    $('mSwapAll').onclick = function () {
+      post('api/swap-all', {}).then(function () { busy('Planning a whole new menu…'); })
+        .catch(function (e) { closeModal(); toast('Could not swap the menu: ' + e.message); });
+    };
+  }
+  $('swapAllBtn').addEventListener('click', confirmSwapAll);
   function renderWeek(d, today) {
     renderWeekExtras(d);
+    $('weekSwapAll').hidden = !(canChange(d) && swapAllLeft(d).length >= 2);
     var ol = $('weekList'); ol.innerHTML = '';
     var shown = currentMeal(d).meal;
     (d.meals || []).forEach(function (m) {
@@ -1776,7 +2023,9 @@
       var sub = [];
       if (m.theme_name) sub.push(m.theme_name + ' night');
       if (m.away) sub.push('No cooking');
-      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); }
+      if (m.leftovers_of) sub.push('Leftovers');
+      if (m.double_for) sub.push('Double batch');
+      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); if (m.day_totals && (m.day_totals.parts.breakfast != null || m.day_totals.parts.lunch != null)) sub.push('day ' + m.day_totals.kcal_adult.toLocaleString('en-GB') + ' kcal'); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
       b.innerHTML = (mealPic(m) ? '<span class="wk-icon pic"><img src="' + esc(mealPic(m)) + '" alt="" loading="lazy"></span>' : '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span>') + '<span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
         '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + dmLine(d, m.date) + '</span>' + badge;
@@ -1869,7 +2118,8 @@
       { title: 'Weekly staples', items: items.filter(function (i) { return i.group === 'staple'; }) },
       { title: 'Snacks & drinks', items: items.filter(function (i) { return i.group === 'extra'; }) },
       { title: 'Essentials · outside the budget', items: items.filter(function (i) { return i.group === 'essential'; }) },
-      { title: 'Carried over from last week · outside the budget', items: items.filter(function (i) { return i.group === 'carried'; }) }
+      { title: 'Carried over from last week · outside the budget', items: items.filter(function (i) { return i.group === 'carried'; }) },
+      { title: 'Christmas dinner · outside the budget', items: items.filter(function (i) { return i.group === 'christmas'; }) }
     ];
     var html = '', waste = d.waste || [];
     if (waste.length && !state.filter) {
@@ -1977,16 +2227,17 @@
     var nb = $('bnav').querySelectorAll('[data-view]');
     for (var k = 0; k < nb.length; k++) nb[k].setAttribute('aria-current', String(nb[k].getAttribute('data-view') === state.view));
     if (PHONE) {
-      var show = { receipt: ['receipt'], essentials: ['essentials'], week: ['nextweek'], more: ['changes', 'history', 'cupboard', 'settings'] }[state.view] || [];
-      ['receipt', 'essentials', 'nextweek', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = show.indexOf(t) === -1; });
+      var show = { receipt: ['receipt'], essentials: ['essentials'], week: ['nextweek'].concat(state.hasKids ? ['kids'] : []), more: ['changes', 'history', 'cupboard', 'settings'] }[state.view] || [];
+      ['receipt', 'essentials', 'nextweek', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = show.indexOf(t) === -1; });
+      if (state.view === 'week' && state.hasKids) loadKids();
       $('totals').hidden = state.view !== 'receipt';
       if (state.shownView !== state.view) { state.shownView = state.view; enter(state.view === 'tonight' ? document.querySelector('.tonight') : state.view === 'week' ? document.querySelector('.week') : document.querySelector('.col-right')); }
       return;
     }
     var tabs = document.querySelectorAll('[role=tab]');
     for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-tab') === state.tab));
-    ['receipt', 'essentials', 'nextweek', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = state.tab !== t; });
-    $('totals').hidden = ['cupboard', 'settings', 'nextweek', 'history'].indexOf(state.tab) !== -1;
+    ['receipt', 'essentials', 'nextweek', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = state.tab !== t; });
+    $('totals').hidden = ['cupboard', 'settings', 'nextweek', 'history', 'kids'].indexOf(state.tab) !== -1;
     if (state.shownTab !== state.tab) { if (state.shownTab) enter($(state.tab)); state.shownTab = state.tab; }
   }
   function enter(el) { if (!el) return; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
@@ -2067,8 +2318,10 @@
       return;
     }
     modal('<h4>Swap ' + esc(fmtDay(m.date, { weekday: 'long' })) + '\'s dinner?</h4><p>' + esc(m.name) + ' goes, and the bot picks a different dinner for ' + esc(m.people || 'that day') + (state.data.mode === 'list' ? '.' : ', then updates your ' + esc(SHOPN()) + ' basket.') + ' It takes about a minute.</p>' +
-      '<div class="actions"><button class="btn solid" id="mSwap" type="button">Swap it</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
+      '<div class="actions"><button class="btn solid" id="mSwap" type="button">Swap it</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>' +
+      (swapAllLeft(state.data).length >= 2 ? '<p class="hint" style="margin-top:.6rem">Not keen on any of the week? <button type="button" class="linkish" id="mSwapAllLink">Swap the whole menu</button></p>' : ''));
     $('mCancel').onclick = closeModal;
+    if ($('mSwapAllLink')) $('mSwapAllLink').onclick = confirmSwapAll;
     $('mSwap').onclick = function () {
       post('api/swap', { date: m.date }).then(function () { busy('Finding a new dinner for ' + fmtDay(m.date, { weekday: 'long' }) + '…'); })
         .catch(function (e) { closeModal(); toast('Could not swap: ' + e.message); });
@@ -2125,6 +2378,12 @@
     var picked = away.data ? away.data.days.filter(function (x) { return x.theme && x.mode === 'cook'; }) : [];
     var themeTile = ['globe', 'Theme nights', picked.length ? picked.slice(0, 2).map(function (x) { return themeName(x.theme) + ' ' + shortDay(x.date); }).join(', ') : 'Pick for next week', function () { goView('week', '#nextweek'); }, false];
     if (tonight && tonight.theme_name && !after) tiles.splice(tiles.length - 1, 1, ['chef', 'How to make it', tonight.theme_name + ' night: ' + tonight.name, function () { openCook(tonight); }, false]);
+    var ubN = state.useby && state.useby.delivered ? state.useby.problems + state.useby.soon : 0;
+    if (ubN) tiles.splice(unpacking ? 1 : 0, 0, ['box', 'Use it up', ubN + ' thing' + (ubN > 1 ? 's' : '') + ' to use soon', function () { var c = $('useBy'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, true]);
+    if (xm.data && xm.data.plan && xm.data.plan.for.date >= today && xm.data.plan.for.date <= addDaysISO(today, 1)) tiles.unshift(['chef', 'Christmas dinner', xm.data.plan.for.date === today ? 'Today’s timeline' : 'Tomorrow: tonight’s jobs', openXmas, true]);
+    else if (xmSeason()) tiles.push(['chef', 'Christmas dinner', xm.data && xm.data.plan ? 'Menu, timeline and shopping' : 'Plan it', openXmas, false]);
+    tiles.push(['chef', 'What can I make?', 'From the fridge, nothing to buy', openCookNow, false]);
+    if (state.hasKids) tiles.push(['vote', 'Kids’ night', 'Pick next week’s', function () { goView('week', '#kids'); }, false]);
     tiles.push(['vote', 'Vote for next week', wn ? wn + ' asked for so far' : 'Ask for a dinner', function () { goView('week', '#nextweek'); }, false]);
     tiles.push(['basket', 'Add an essential', 'Nappies, toothpaste…', function () { goView('essentials'); }, false]);
     tiles.push(['list', 'Shopping list', ((t.item_count || 0) + ' items'), function () { goView('receipt'); }, false]);
@@ -2240,6 +2499,9 @@
   function loadHistory() {
     essGet('api/costs').then(function (j) { hist.costs = j; if (hist.data) renderHistory(); }).catch(function () { hist.costs = false; });
     essGet('api/prices').then(function (j) { hist.prices = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
+    essGet('api/report').then(function (j) { hist.report = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
+    essGet('api/cookbook').then(function (j) { hist.cookbook = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
+    essGet('api/compare').then(function (j) { hist.compare = j; if (hist.data) renderHistory(); }).catch(function () { /* older bot */ });
     return essGet('api/history').then(function (j) { hist.data = j; renderHistory(); })
       .catch(function (e) { if (!hist.data) $('history').innerHTML = '<div class="empty">Can\'t load history: ' + esc(e.message) + '</div>'; });
   }
@@ -2265,6 +2527,102 @@
     var bl = bud.length ? '<path class="budget" d="M' + bud.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join('L') + '"/><text class="lbl" x="' + (lastOver ? L + 4 : W - R) + '" y="' + ((lastOver ? bud[0][1] : bud[bud.length - 1][1]) - 6).toFixed(1) + '" text-anchor="' + (lastOver ? 'start' : 'end') + '">Budget £' + Math.round(ws[ws.length - 1].budget || 0) + '</text>' : '';
     return '<div class="chart" id="spendChart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weekly food and snacks spend against the budget">' + g + bars + bl + labels + hits + '</svg><div class="tip" id="spendTip" hidden></div></div>';
   }
+  // History → Monthly spending: this month against the monthly budget, and the last 6 months
+  function monthChart(ms, budget) {
+    var W = PHONE ? 360 : 640, H = 190, L = 44, R = 10, T = 22, B = 28, iw = W - L - R, ih = H - T - B;
+    var vals = ms.map(function (m) { return m.projected || m.total || 0; });
+    var sc = niceScale(Math.max.apply(null, vals.concat([budget || 0, 50])) * 1.08), max = sc.max, y = function (v) { return T + ih - (v / max) * ih; };
+    var slot = iw / Math.max(ms.length, 1), bw = Math.min(48, slot * 0.6), g = '', bars = '', labels = '';
+    for (var t = 0; t <= max; t += sc.step) g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '"/><text x="' + (L - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end">£' + Math.round(t) + '</text>';
+    ms.forEach(function (m, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2, v = m.total || 0, over = budget && v > budget + 0.005;
+      if (m.projected) bars += '<rect class="bar proj" x="' + x.toFixed(1) + '" y="' + y(m.projected).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (y(0) - y(m.projected)).toFixed(1) + '" rx="4"><title>On track for ' + money(m.projected) + '</title></rect>';
+      if (v) bars += '<rect class="bar' + (over ? ' over' : '') + '" x="' + x.toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (y(0) - y(v)).toFixed(1) + '" rx="4"><title>' + esc(m.name) + ': ' + money(v) + ' over ' + m.shops + ' shop' + (m.shops === 1 ? '' : 's') + '</title></rect>';
+      if (v) labels += '<text class="lbl" x="' + cx.toFixed(1) + '" y="' + (y(m.projected || v) - 5).toFixed(1) + '" text-anchor="middle">£' + Math.round(v) + '</text>';
+      labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(m.name.split(' ')[0].slice(0, 3)) + '</text>';
+    });
+    var bl = budget ? '<line class="budget" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(budget).toFixed(1) + '" y2="' + y(budget).toFixed(1) + '"/><text class="lbl" x="' + (L + 4) + '" y="' + (y(budget) - 6).toFixed(1) + '" text-anchor="start">Budget £' + Math.round(budget) + '</text>' : '';
+    return '<div class="chart mchart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Spending each month against the monthly budget">' + g + bars + bl + labels + '</svg></div>';
+  }
+  function monthlyHtml(r) {
+    if (!r || !r.current) return '';
+    var c = r.current, b = r.budget, spent = c.total || 0, pct = b ? Math.round(spent / b * 100) : 0, proj = c.projected;
+    var left = b ? b - spent : null, overP = proj && b && proj > b + 0.5;
+    var html = '<section class="group mreport"><h3><span>Monthly spending</span><span class="num" style="text-transform:none;letter-spacing:0">' + esc(c.name) + '</span></h3>';
+    if (!r.months.some(function (m) { return m.shops; })) return html + '<p class="hint">Each month’s spending builds up here as you shop, against a budget of ' + money(b) + (r.budget_auto ? ' (worked out from the weekly budgets; set your own in Settings, Budget)' : '') + '.</p></section>';
+    html += '<div class="mr-now"><div><b class="num">' + money(spent) + '</b><span>spent so far · ' + c.shops + ' of ' + c.shops_in_month + ' shops</span></div>' +
+      (proj ? '<div class="' + (overP ? 'bad' : '') + '"><b class="num">' + money(proj) + '</b><span>on track for</span></div>' : '') +
+      '<div><b class="num">' + money(b) + '</b><span>budget' + (r.budget_auto ? ' (auto)' : '') + '</span></div></div>' +
+      '<div class="dt-bar mr-bar' + (pct > 100 ? ' over' : '') + '" role="img" aria-label="' + pct + '% of the monthly budget spent"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+      '<p class="hint">' + (left != null ? (left >= 0 ? money(left) + ' left this month' : money(-left) + ' over this month') : '') + (overP ? '. At this rate the month ends ' + money(proj - b) + ' over' : '') + '.</p>';
+    var parts = [['Food', c.food], ['Snacks', c.extras], ['Essentials', c.essentials], ['Breakfast & lunch', c.daymeals]].filter(function (p) { return p[1]; });
+    if (parts.length) html += '<div class="chips mr-parts">' + parts.map(function (p) { return '<span class="chip">' + esc(p[0]) + ' <b class="num">' + money(p[1]) + '</b></span>'; }).join('') + (c.offers ? '<span class="chip ok">Offers saved <b class="num">' + money(c.offers) + '</b></span>' : '') + (c.per_dinner ? '<span class="chip">' + money(c.per_dinner) + ' a dinner</span>' : '') + '</div>';
+    html += monthChart(r.months, b);
+    return html + '</section>';
+  }
+  // History → Saved recipes: the family's own, from a link or a photo of a cookbook page
+  function savedHtml(cbk) {
+    var list = (cbk && cbk.recipes) || [];
+    return '<section class="group saved"><h3><span>Saved recipes</span></h3><p class="hint">Paste a link to a recipe, or take a photo of a cookbook page. Plan it for next week, or cook it now.</p>' +
+      '<form class="hh-add" id="cbForm" autocomplete="off"><input id="cbUrl" class="set-input" type="url" inputmode="url" placeholder="https://… a recipe page" aria-label="Recipe link"><button class="btn solid" type="submit" id="cbGo">Import</button><label class="btn" title="Photo of a recipe">Photo<input id="cbPhoto" type="file" accept="image/*" capture="environment" hidden></label></form>' +
+      (list.length ? '<div class="cb-list">' + list.map(function (x) {
+        var warn = (x.allergy || []).length ? '<span class="tl high">Contains ' + esc(andList(lowerList(x.allergy))) + '</span>' : (x.diet || []).length ? '<span class="tl medium">Not ' + esc(x.diet.join(', ')) + '</span>' : '';
+        return '<div class="cb-row"><button type="button" class="cb-t" data-cbview="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><small>' + esc([x.source && x.source.site ? x.source.site : x.source && x.source.kind === 'photo' ? 'From a photo' : '', x.minutes ? x.minutes + ' min' : '', x.serves].filter(Boolean).join(' · ')) + '</small>' + warn + '</button>' +
+          '<span class="cb-b"><button type="button" class="btn" data-cbcook="' + esc(x.id) + '">Cook it</button><button type="button" class="btn solid" data-cbplan="' + esc(x.id) + '">Plan it</button><button type="button" class="x" data-cbdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">×</button></span></div>';
+      }).join('') + '</div>' : '<p class="hint">No saved recipes yet.</p>') + '</section>';
+  }
+  function wireSaved() {
+    var f = $('cbForm'); if (!f) return;
+    var busy = function (on, txt) { $('cbGo').disabled = on; $('cbGo').textContent = on ? (txt || 'Reading…') : 'Import'; };
+    var done = function (j) { toast('Saved: ' + j.entry.name); loadHistory(); };
+    f.onsubmit = function (e) { e.preventDefault(); var u = $('cbUrl').value.trim(); if (!u) return; busy(true); post('api/cookbook/link', { url: u }).then(done).catch(function (er) { toast(er.message); }).then(function () { busy(false); }); };
+    $('cbPhoto').onchange = function () { var file = this.files && this.files[0]; this.value = ''; if (!file) return; busy(true, 'Reading the photo…');
+      shrinkPhoto(file, 1600).then(function (b) { return fetch(API + 'api/cookbook/photo', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: b }); })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); }).then(done).catch(function (er) { toast(er.message); }).then(function () { busy(false); }); };
+  }
+  function cbOpen(id, cookIt) {
+    essGet('api/cookbook/recipe?id=' + encodeURIComponent(id)).then(function (j) {
+      var e = j.entry;
+      if (cookIt) return openCookWith({ name: e.name, date: todayISO(), people: e.serves, ckey: 'cb-' + e.id }, { recipe: j.recipe });
+      modal('<div class="dm-modal"><div class="eyebrow">Saved recipe' + (e.source && e.source.site ? ' · ' + esc(e.source.site) : '') + '</div><h4>' + esc(e.name) + '</h4>' +
+        '<p class="dm-bits num">' + esc([e.serves, e.minutes ? e.minutes + ' min' : ''].filter(Boolean).join(' · ')) + '</p>' +
+        ((e.allergy || []).length ? '<div class="allergy-flag">Contains ' + esc(andList(lowerList(e.allergy))) + ', which someone in the house is allergic to.</div>' : '') +
+        '<h3>Ingredients</h3><ul class="plain">' + e.ingredients.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><h3>Method</h3><ol class="steps-ol">' + e.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+        (e.source && /^https?:\/\//.test(e.source.url || '') ? '<p class="hint"><a href="' + esc(e.source.url) + '" target="_blank" rel="noopener noreferrer">Open the original page</a></p>' : '') +
+        '<div class="actions"><button class="btn" id="cbmCook" type="button">Cook it now</button><button class="btn solid" id="cbmPlan" type="button">Plan it for next week</button><button class="btn ghost" id="mCancel" type="button">Close</button></div></div>');
+      $('mCancel').onclick = closeModal; $('cbmCook').onclick = function () { closeModal(); cbOpen(id, true); }; $('cbmPlan').onclick = function () { closeModal(); cbPlan(id); };
+    }).catch(function (er) { toast(er.message); });
+  }
+  function cbPlan(id) { post('api/cookbook', { action: 'plan', id: id }).then(function (j) { toast(j.already ? 'Already asked for next week' : 'Asked for next week. The planner fits it in on Sunday'); wish.data = j; }).catch(function (er) { toast(er.message); }); }
+  $('history').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-cbview]'); if (v) return cbOpen(v.getAttribute('data-cbview'), false);
+    var c = e.target.closest('[data-cbcook]'); if (c) return cbOpen(c.getAttribute('data-cbcook'), true);
+    var p = e.target.closest('[data-cbplan]'); if (p) return cbPlan(p.getAttribute('data-cbplan'));
+    var d = e.target.closest('[data-cbdel]'); if (d) { post('api/cookbook', { action: 'remove', id: d.getAttribute('data-cbdel') }).then(function () { toast('Removed'); loadHistory(); }).catch(function (er) { toast(er.message); }); }
+  });
+  // History → Tesco vs Sainsbury's: the same basket at the other shop (it only tells you)
+  function compareHtml(c) {
+    if (!c || c.on === false && !c.matched) return '';
+    var other = (state.settings && state.settings.shop && state.settings.shop.id) === 'sainsburys' ? 'Tesco' : 'Sainsbury’s', here = c.here || SHOPNOW(), there = c.there || other;
+    var html = '<section class="group compare"><h3><span>' + esc(here) + ' vs ' + esc(there) + '</span>' + (c.week ? '<span class="num" style="text-transform:none;letter-spacing:0">week of ' + esc(fmtDay(c.week, { day: 'numeric', month: 'short' })) + '</span>' : '') + '</h3>';
+    if (!c.matched) return html + '<p class="hint">' + (c.busy ? 'Checking prices at ' + esc(there) + '…' : (c.note ? esc(c.note) + ' ' : '') + 'After Sunday’s shop is planned, the bot prices the same basket at ' + esc(there) + ' and tells you which is cheaper. Nothing is switched.') + '</p><button type="button" class="btn" id="cmpRun"' + (c.busy ? ' disabled' : '') + '>Check now</button></section>';
+    var by = money(Math.abs(c.diff));
+    html += '<p class="cmp-big">' + (c.cheaper === 'same' ? 'Both shops cost about the same this week.' : 'This week’s shop is <b>' + by + ' cheaper at ' + esc(c.cheaper) + '</b>' + (Math.abs(c.pct) >= 1 ? ' (' + Math.abs(c.pct) + '%)' : '') + '.') + '</p>' +
+      '<div class="cmp-tot"><div><b class="num">' + money(c.here_total) + '</b><span>' + esc(here) + '</span></div><div><b class="num">' + money(c.there_total) + '</b><span>' + esc(there) + '</span></div><div><b class="num">' + c.matched + ' of ' + c.of + '</b><span>items compared</span></div></div>';
+    var row = function (x) { return '<div class="cmp-row"><span>' + esc(x.name) + (x.qty > 1 ? ' ×' + x.qty : '') + '</span><span class="num">' + money(x.here) + ' → ' + money(x.there) + '</span><b class="num">' + (x.diff < 0 ? '−' : '+') + money(Math.abs(x.diff)) + '</b></div>'; };
+    if ((c.there_cheaper || []).length) html += '<h4 class="cmp-h">Cheaper at ' + esc(there) + '</h4>' + c.there_cheaper.map(row).join('');
+    if ((c.here_cheaper || []).length) html += '<h4 class="cmp-h">Cheaper at ' + esc(here) + '</h4>' + c.here_cheaper.map(row).join('');
+    html += '<p class="hint">Prices include ' + esc(c.cards || 'card offers') + '. ' + ((c.unmatched || []).length ? (c.unmatched.length + ' couldn’t be matched like-for-like. ') : '') + 'Nothing is switched: it’s just so you know.</p><button type="button" class="btn ghost" id="cmpRun"' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? 'Checking…' : 'Check again') + '</button>';
+    return html + '</section>';
+  }
+  $('history').addEventListener('click', function (e) {
+    var b = e.target.closest('#cmpRun'); if (!b) return;
+    b.disabled = true; b.textContent = 'Checking…';
+    post('api/compare/run', {}).then(function () {
+      toast('Checking prices: about a minute');
+      var n = 0, iv = setInterval(function () { essGet('api/compare').then(function (j) { if (!j.busy || ++n > 60) { clearInterval(iv); hist.compare = j; renderHistory(); } }); }, 3000);
+    }).catch(function (er) { toast(er.message); b.disabled = false; });
+  });
   function renderHistory() {
     var j = hist.data; if (!j) return;
     var ws = j.weeks || [];
@@ -2274,6 +2632,7 @@
     var html = '<div class="stats"><div class="stat"><b class="num">' + money(j.savings_total) + '</b><span>Offer savings' + (ws.length > 1 ? ' over ' + ws.length + ' weeks' : ' this week') + '</span></div>' +
       '<div class="stat"><b class="num">' + money(avg) + '</b><span>Average shop</span></div>' +
       '<div class="stat"><b class="num">' + onb + ' of ' + ws.length + '</b><span>Weeks on budget</span></div></div>';
+    html += monthlyHtml(hist.report) + compareHtml(hist.compare);
     html += '<section class="group"><h3><span>Weekly shop vs budget</span><button class="btn ghost" id="histTable" type="button" style="min-height:2rem;padding:.2rem .7rem;font-size:.8rem;text-transform:none;letter-spacing:0">' + (hist.table ? 'Show chart' : 'Show table') + '</button></h3>';
     if (!ws.length) html += '<p class="hint">Your weekly totals build up here as you shop.</p>';
     else if (hist.table) html += '<table class="tbl"><thead><tr><th>Week</th><th class="n">Food + snacks</th><th class="n">Budget</th><th class="n">Total paid</th><th class="n">Saved</th></tr></thead><tbody>' + ws.slice().reverse().map(function (w) { return '<tr><td>' + esc(fmtDay(w.week_start, { day: 'numeric', month: 'short' })) + '</td><td class="n">' + money(spend(w)) + '</td><td class="n">' + (w.budget != null ? money(w.budget) : '–') + '</td><td class="n">' + money(w.total) + '</td><td class="n">' + money(w.savings) + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -2281,7 +2640,7 @@
     var nw = ws.filter(function (w) { return w.nutrition && w.nutrition.kcal; });
     if (nw.length || (state.data && state.data.nutrition)) {
       html += '</section><section class="group"><h3><span>Dinners: nutrition</span></h3>';
-      if (state.data && state.data.nutrition) html += '<div class="week-nutri" style="border-top:0;margin-top:0;padding-top:0">' + weekNutriHtml(state.data.nutrition) + '</div>';
+      if (state.data && state.data.nutrition) html += '<div class="week-nutri" style="border-top:0;margin-top:0;padding-top:0">' + weekNutriHtml(state.data.nutrition) + dailyHtml(state.data) + '</div>';
       if (nw.length > 1) {
         var W = PHONE ? 360 : 640, H = 150, L = 40, R = 10, T = 18, B = 26, iw = W - L - R, ih = H - T - B, mx = Math.max.apply(null, nw.map(function (w) { return w.nutrition.kcal; }).concat([800])) * 1.1;
         var slot = iw / nw.length, bw = Math.min(40, slot * 0.6), svg = '';
@@ -2305,8 +2664,10 @@
       var r = { up: '👍', down: '👎' }[p.rating] || '', kf = { yum: '😋', ok: '😐', yuck: '🤢' }[p.kids] || '';
       return '<figure><img src="' + esc(p.url) + '" alt="' + esc(p.name) + '" loading="lazy"><figcaption>' + esc(p.name) + '<small>' + esc(fmtDay(p.date, { weekday: 'short', day: 'numeric', month: 'short' })) + (r || kf ? ' · ' + r + ' ' + kf : '') + '</small></figcaption></figure>';
     }).join('') + '</div>' : '<p class="hint">Take a photo of tea with the 📷 button after you\'ve rated it, and it goes in here.</p>') + '</section>';
+    html += savedHtml(hist.cookbook);
     $('history').innerHTML = html;
     $('histTable').onclick = function () { hist.table = !hist.table; renderHistory(); };
+    wireSaved();
     var ch = $('spendChart');
     if (ch) {
       var tip = $('spendTip');
@@ -2434,7 +2795,7 @@
     if (i === 5) {
       var food = s.budget_food != null ? s.budget_food : b.food != null ? b.food : 100, snack = s.budget_extras != null ? s.budget_extras : b.extras != null ? b.extras : 30;
       return '<div class="wl-art">' + icon('basket') + '</div><h2>Your weekly budget</h2><p>The bot plans the week within these. Essentials you add go on top.</p><div class="wl-budget">' +
-        '<label><span>Food <b class="num" id="wlFoodV">£' + food + '</b></span><input type="range" id="wlFood" min="60" max="160" step="5" value="' + food + '"><small>Dinners and the weekly staples</small></label>' +
+        '<label><span>Food <b class="num" id="wlFoodV">£' + food + '</b></span><input type="range" id="wlFood" min="40" max="160" step="5" value="' + food + '"><small>Dinners and the weekly staples</small></label>' +
         '<label><span>Snacks &amp; drinks <b class="num" id="wlSnackV">£' + snack + '</b></span><input type="range" id="wlSnack" min="0" max="50" step="5" value="' + snack + '"><small>Snacks, juice and treats</small></label></div>';
     }
     return '<div class="wl-art">' + icon('thumb') + '</div><h2>You\'re all set</h2><p>The next shop is planned on Sunday at 1pm. Tonight\'s dinner, the shop and everything else are on Home.</p><p class="wl-note">You can watch this again any time in More, Settings.</p>';
@@ -2587,6 +2948,7 @@
   // ---------- next week: requests and votes ----------
   var wish = { data: null };
   function loadWish() {
+    loadXmas();
     loadAway();
     return essGet('api/wishlist').then(function (j) { wish.data = j; renderWish(); if (PHONE && state.data && state.view === 'tonight') renderHome(state.data, todayISO()); })
       .catch(function (e) { if (!wish.data) $('nextweek').innerHTML = '<div class="empty">Can\'t load next week: ' + esc(e.message) + '</div>'; });
@@ -2655,7 +3017,7 @@
     var n = j.requests.length + j.shortlist.filter(function (x) { return x.votes > 0; }).length;
     $('wishCount').textContent = n ? String(n) : '';
     var focus = document.activeElement && document.activeElement.id === 'wishInput';
-    $('nextweek').innerHTML = awayHtml() + '<div class="wish-head"><h3>Next week\'s dinners</h3><p class="hint">Ask for something, or vote for the ones you fancy. The planner fits the most-wanted in when it plans on ' + esc(when) + '.</p></div>' +
+    $('nextweek').innerHTML = xmasEntryHtml() + awayHtml() + '<div class="wish-head"><h3>Next week\'s dinners</h3><p class="hint">Ask for something, or vote for the ones you fancy. The planner fits the most-wanted in when it plans on ' + esc(when) + '.</p></div>' +
       '<form id="wishForm" class="cup-add" autocomplete="off"><input id="wishInput" maxlength="60" placeholder="e.g. pizza on Friday, more pasta"><button class="btn solid" type="submit">Ask</button></form>' +
       '<div class="chips">' + (j.requests.length ? j.requests.map(function (r) { return '<span class="chip">' + esc(r.text) + '<button class="x" type="button" data-wrm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">×</button></span>'; }).join('') : '<p class="hint">No requests yet.</p>') + '</div>' +
       '<h3 style="margin-top:1.2rem">Vote</h3><div class="vote-grid">' + j.shortlist.map(function (x) {
@@ -2851,9 +3213,216 @@
   });
   function recipeSteps(r) { var af = r && r.air_fryer; return af && af.suitable && !af.main && af.steps && af.steps.length && cookMethod() === 'airfryer' ? af.steps : r.steps; }
 
+  // ---------- use it up: fresh things that won't last until their dinner ----------
+  function loadUseBy() { essGet('api/useby').then(function (j) { var was = JSON.stringify(state.useby || null); state.useby = j; renderUseBy(); if (PHONE && state.data && was !== JSON.stringify(j)) renderHome(state.data, todayISO()); }).catch(function () { /* older bot */ }); }
+  function ubWhen(x) { return x.days_left < 0 ? 'was use by ' + shortDay(x.use_by) : x.days_left === 0 ? 'use by today' : x.days_left === 1 ? 'use by tomorrow' : 'use by ' + shortDay(x.use_by); }
+  function ubLine(x, full) {
+    var why = x.problem === 'late' ? ', but it’s for ' + esc(x.late[0].day) + '’s tea' + (x.swap ? '' : ': freeze it before then') : x.problem === 'past' ? '' : x.for.length ? ' · ' + esc(x.for.map(function (f) { return f.day; }).join(', ')) : '';
+    var btns = x.done ? '<button type="button" class="btn ghost" data-ub="' + esc(x.id) + '|clear">Undo</button>'
+      : (x.swap ? '<button type="button" class="btn solid" data-ubswap="' + esc(x.swap.from) + '|' + esc(x.swap.to) + '">Swap ' + esc(shortDay(x.swap.from)) + ' and ' + esc(shortDay(x.swap.to)) + '</button>' : '') +
+        '<button type="button" class="btn" data-ub="' + esc(x.id) + '|frozen">Frozen</button>' + (full || !x.problem ? '<button type="button" class="btn ghost" data-ub="' + esc(x.id) + '|used">Used</button>' : '');
+    return '<div class="ub-row ' + (x.done ? 'done' : x.problem || (x.days_left <= 1 ? 'soon' : '')) + '"><span class="ub-t"><b>' + esc(x.short) + '</b><small>' + (x.done ? (x.done === 'frozen' ? 'in the freezer' : 'used') : ubWhen(x) + why) + '</small></span><span class="ub-b">' + btns + '</span></div>';
+  }
+  function renderUseBy() {
+    var u = state.useby, card = $('useBy'), list = $('ubList');
+    var items = u && u.delivered ? u.items : [], live = items.filter(function (x) { return !x.done; });
+    var urgent = live.filter(function (x) { return x.problem; }).concat(live.filter(function (x) { return !x.problem && x.days_left <= 1; }));
+    card.hidden = !urgent.length;
+    card.innerHTML = urgent.length ? '<div class="ub-head"><span class="eyebrow">Use it up</span><button type="button" class="btn ghost" id="ubAll">All dates</button></div>' + urgent.slice(0, 2).map(function (x) { return ubLine(x, false); }).join('') + (urgent.length > 2 ? '<p class="hint">and ' + (urgent.length - 2) + ' more</p>' : '') : '';
+    if ($('ubAll')) $('ubAll').onclick = function () { if (PHONE) { goView('more', '#ubList'); } else { state.tab = 'cupboard'; renderTabs(); loadFreezer(); } };
+    list.hidden = !items.length;
+    list.innerHTML = items.length ? '<h3>In the fridge: use by</h3><p class="hint">Estimated from the delivery day. The date on the pack always wins.</p>' + items.map(function (x) { return ubLine(x, true); }).join('') : '';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ub]');
+    if (b) { var p = b.getAttribute('data-ub').split('|'); b.disabled = true; post('api/useby', { id: p[0], action: p[1] }).then(function (j) { state.useby = j; renderUseBy(); toast(p[1] === 'frozen' ? 'Noted: it’s in the freezer' : p[1] === 'used' ? 'Noted: used up' : 'Back on the list'); }).catch(function (er) { toast(er.message); b.disabled = false; }); return; }
+    var s = e.target.closest('[data-ubswap]');
+    if (s) { var q = s.getAttribute('data-ubswap').split('|'); s.disabled = true; post('api/move', { from: q[0], to: q[1] }).then(function () { toast('Swapped: ' + shortDay(q[0]) + ' and ' + shortDay(q[1])); load(); }).catch(function (er) { toast('Couldn’t swap: ' + er.message); s.disabled = false; }); }
+  });
+
+  // ---------- what can I make right now? (fridge photo + cupboard and freezer lists, nothing to buy) ----------
+  var cn = { busy: false };
+  function cnIdeasHtml(j) {
+    if (!j || !j.ideas) return '';
+    if (!j.ideas.length) return '<p class="hint">' + esc(j.note || 'Nothing came up this time.') + '</p>';
+    return ((j.seen || []).length ? '<p class="hint">In the fridge: ' + esc(j.seen.join(', ')) + '</p>' : '') + '<div class="cn-ideas">' + j.ideas.map(function (x, i) {
+      var k = mealKind(x.name);
+      return '<div class="cn-idea"><span class="wk-icon" style="' + kindVars(k.c) + '">' + icon(k.k) + '</span><span class="cn-t"><b>' + esc(x.name) + '</b><small>' + x.minutes + ' min · ' + esc(x.why) + '</small><span class="cn-uses">' + x.uses.map(function (u) { return '<i>' + esc(u) + '</i>'; }).join('') + '</span></span><button type="button" class="btn solid" data-cnpick="' + i + '">Cook this</button></div>';
+    }).join('') + '</div>';
+  }
+  function openCookNow() {
+    modal('<div class="dm-modal cn-modal"><div class="eyebrow">Tonight · nothing to buy</div><h4>What can I make right now?</h4><p class="hint">Take a photo of the open fridge. The bot adds what’s on the Cupboard and Freezer lists and suggests dinners for whoever’s eating tonight.</p>' +
+      '<div class="actions cn-acts"><label class="btn solid">Photo of the fridge<input id="cnPhoto" type="file" accept="image/*" capture="environment" hidden></label><button class="btn" id="cnLists" type="button">Just use the lists</button><button class="btn ghost" id="mCancel" type="button">Close</button></div><div id="cnBody"></div></div>');
+    $('mCancel').onclick = closeModal;
+    essGet('api/cooknow').then(function (j) { cn.data = j; if (j && j.date === todayISO() && j.ideas && $('cnBody')) $('cnBody').innerHTML = '<p class="hint">Earlier today:</p>' + cnIdeasHtml(j); }).catch(function () {});
+    var ask = function (body, isPhoto) {
+      if (cn.busy) return; cn.busy = true;
+      $('cnBody').innerHTML = '<div class="cook-wait"><div class="spinner"></div><div><b>' + (isPhoto ? 'Looking in the fridge…' : 'Looking through the lists…') + '</b></div><div>About 20 seconds.</div></div>';
+      var opts = isPhoto ? { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: body } : { method: 'POST' };
+      fetch(API + 'api/cooknow', opts).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); })
+        .then(function (j) { cn.data = j; if ($('cnBody')) $('cnBody').innerHTML = cnIdeasHtml(j); })
+        .catch(function (er) { if ($('cnBody')) $('cnBody').innerHTML = '<p class="hint" style="color:var(--red)">' + esc(er.message) + '</p>'; })
+        .then(function () { cn.busy = false; });
+    };
+    $('cnLists').onclick = function () { ask(null, false); };
+    $('cnPhoto').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (!f) return; shrinkPhoto(f, 1280).then(function (b) { ask(b, true); }).catch(function (er) { toast(er.message); }); };
+    $('cnBody').onclick = function (e) {
+      var b = e.target.closest('[data-cnpick]'); if (!b || cn.busy) return;
+      var idea = cn.data.ideas[Number(b.getAttribute('data-cnpick'))]; cn.busy = true;
+      $('cnBody').innerHTML = '<div class="cook-wait"><div class="spinner"></div><div><b>Writing the recipe for ' + esc(idea.name) + '…</b></div><div>About 20 seconds.</div></div>';
+      post('api/cooknow/recipe', { name: idea.name }).then(function (j) {
+        closeModal(); openCookWith({ name: idea.name, date: todayISO(), people: cn.data.people, ckey: 'now-' + idea.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }, { recipe: j.recipe });
+      }).catch(function (er) { if ($('cnBody')) $('cnBody').innerHTML = '<p class="hint" style="color:var(--red)">' + esc(er.message) + '</p>' + cnIdeasHtml(cn.data); }).then(function () { cn.busy = false; });
+    };
+  }
+  $('tFridge').addEventListener('click', openCookNow);
+  $('cnCupBtn').addEventListener('click', openCookNow);
+
+  // ---------- Kids tab: kids' night pick and the sticker charts ----------
+  var kidsv = { data: null, by: null };
+  var STICKERS = ['⭐', '🌟', '🏅', '🦄', '🚀', '🍓', '🥦', '🌈', '🐯', '🎉'];
+  function loadKids() { essGet('api/kids').then(function (j) { kidsv.data = j; renderKids(); }).catch(function (e) { $('kids').innerHTML = '<div class="empty">Can’t load: ' + esc(e.message) + '</div>'; }); }
+  function renderKids() {
+    var k = kidsv.data; if (!k) return;
+    var by = kidsv.by && k.names.indexOf(kidsv.by) >= 0 ? kidsv.by : k.turn;
+    var html = '<section class="group kids-pick"><h3><span>Kids’ night · next ' + esc(k.day_name) + '</span></h3>';
+    html += k.names.length > 1 ? '<div class="kp-who" role="radiogroup" aria-label="Who’s picking">' + k.names.map(function (n) { return '<button type="button" role="radio" data-kby="' + esc(n) + '" aria-checked="' + String(n === by) + '">' + esc(n) + (n === k.turn ? ' <small>’s turn</small>' : '') + '</button>'; }).join('') + '</div>' : '';
+    html += '<p class="hint">' + (by ? esc(by) + ', pick' : 'Pick') + ' a dinner for next ' + esc(k.day_name) + '. It goes to the planner for Sunday.</p>';
+    if (k.pick) html += '<div class="kp-picked">' + icon('thumb') + '<span><b>' + esc(k.pick.name) + '</b> is next ' + esc(k.day_name) + '’s tea' + (k.pick.by ? ' · ' + esc(k.pick.by) + '’s pick' : '') + '</span></div>';
+    html += '<div class="kp-grid">' + k.cards.map(function (c) {
+      var kind = mealKind(c.name), sel = k.pick && k.pick.name === c.name;
+      return '<button type="button" class="kp-card' + (sel ? ' sel' : '') + '" data-kpick="' + esc(c.name) + '"><span class="kp-pic" style="' + kindVars(kind.c) + '">' + (c.picture ? '<img src="' + esc(c.picture) + '" alt="" loading="lazy">' : icon(kind.k)) + '</span><b>' + esc(c.name) + '</b>' + (c.loved ? '<small>😋 loved it</small>' : '') + '</button>';
+    }).join('') + '</div></section>';
+    html += '<section class="group stickers"><h3><span>Tried something new</span></h3>';
+    if (!k.charts.length) html += '<p class="hint">Add the children’s first names in Settings → Household to give each one a sticker chart. Names stay on the bot.</p>';
+    html += k.charts.map(function (c) {
+      var star = function (x, i) { return '<button type="button" class="st" data-kunst="' + esc(c.name) + '|' + esc(x.at) + '" title="' + esc(x.food) + ' · ' + esc(fmtDay(x.at.slice(0, 10), { day: 'numeric', month: 'short' })) + '"><span>' + STICKERS[(c.total - 1 - i) % STICKERS.length] + '</span><small>' + esc(x.food) + '</small></button>'; };
+      var cups = Math.floor(c.total / 10);
+      return '<div class="st-card"><div class="st-head"><b>' + esc(c.name) + '</b><span>' + c.total + ' sticker' + (c.total === 1 ? '' : 's') + (c.week ? ' · ' + c.week + ' this week' : '') + (cups ? ' · ' + '🏆'.repeat(Math.min(cups, 5)) : '') + '</span><button type="button" class="btn solid" data-kadd="' + esc(c.name) + '">+ Sticker</button></div>' +
+        (c.recent.length ? '<div class="st-row">' + c.recent.map(star).join('') + '</div>' : '<p class="hint">No stickers yet. Every new food tried earns one, and every 10 a trophy.</p>') + '</div>';
+    }).join('') + '</section>';
+    $('kids').innerHTML = html;
+  }
+  function stickerAdd(child) {
+    var d = state.data, m = d && currentMeal(d).meal, sugg = [];
+    if (m && !m.away) sugg = [m.name].concat((m.ingredients || []).slice(0, 6));
+    modal('<div class="dm-modal"><div class="eyebrow">Sticker chart</div><h4>What did ' + esc(child) + ' try?</h4><form id="stForm" class="hh-add" autocomplete="off"><input id="stFood" class="set-input" maxlength="40" placeholder="e.g. broccoli" aria-label="What they tried"><button class="btn solid" type="submit">Add sticker</button></form>' +
+      (sugg.length ? '<div class="chips">' + sugg.map(function (s) { return '<button type="button" class="chip" data-stsug="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="actions"><button class="btn ghost" id="mCancel" type="button">Close</button></div></div>');
+    $('mCancel').onclick = closeModal; setTimeout(function () { var f = $('stFood'); if (f) f.focus(); }, 50);
+    var save = function (food) { post('api/kids', { action: 'sticker', child: child, food: food }).then(function (j) { kidsv.data = j; closeModal(); renderKids(); toast('A sticker for ' + child + '! 🌟'); }).catch(function (er) { toast(er.message); }); };
+    $('stForm').onsubmit = function (e) { e.preventDefault(); var v = $('stFood').value.trim(); if (v) save(v); };
+    $('modalBox').onclick = function (e) { var s = e.target.closest('[data-stsug]'); if (s) save(s.getAttribute('data-stsug')); };
+  }
+  $('kids').addEventListener('click', function (e) {
+    var w = e.target.closest('[data-kby]'); if (w) { kidsv.by = w.getAttribute('data-kby'); return renderKids(); }
+    var p = e.target.closest('[data-kpick]');
+    if (p) { var k = kidsv.data, by = kidsv.by && k.names.indexOf(kidsv.by) >= 0 ? kidsv.by : k.turn; post('api/kids', { action: 'pick', meal: p.getAttribute('data-kpick'), by: by }).then(function (j) { kidsv.data = j; renderKids(); toast(j.pick.name + ' for kids’ night next ' + j.day_name + '!'); loadWish(); }).catch(function (er) { toast(er.message); }); return; }
+    var a = e.target.closest('[data-kadd]'); if (a) return stickerAdd(a.getAttribute('data-kadd'));
+    var u = e.target.closest('[data-kunst]');
+    if (u) { var q = u.getAttribute('data-kunst').split('|'); if (!u.classList.contains('arm')) { u.classList.add('arm'); toast('Tap it again to take that sticker off'); setTimeout(function () { u.classList.remove('arm'); }, 3000); return; }
+      post('api/kids', { action: 'unsticker', child: q[0], at: q.slice(1).join('|') }).then(function (j) { kidsv.data = j; renderKids(); }).catch(function (er) { toast(er.message); }); }
+  });
+
+  // ---------- Christmas dinner planner ----------
+  var xm = { data: null, loaded: 0, poll: null };
+  function loadXmas() { xm.loaded = Date.now(); return essGet('api/christmas').then(function (j) { xm.data = j; renderXmasCard(); if (!$('xmas').hidden) renderXmas(); if (state.view === 'week' || state.tab === 'nextweek') { var e = $('xmasEntry'); if (e) e.outerHTML = xmasEntryHtml(); } return j; }).catch(function () { /* older bot */ }); }
+  function xmSeason() { var t = todayISO(), md = t.slice(5); return md >= '11-01' || md <= '01-01'; }
+  function xmasEntryHtml() {
+    var j = xm.data; if (!j || (!j.plan && !xmSeason())) return '<div id="xmasEntry"></div>';
+    var s = j.setup, p = j.plan;
+    return '<div id="xmasEntry" class="xm-entry"><span class="xm-tree" aria-hidden="true">🎄</span><span class="xm-t"><b>Christmas dinner</b><small>' + (p ? esc(p.menu.filter(function (m) { return m.course === 'main'; }).map(function (m) { return m.dish; })[0] || 'Planned') + ' for ' + (s.adults + s.kids) + ', eating at ' + esc(fmtHM(s.eat_at)) + (j.added ? ' · shopping added' : '') : 'Menu, amounts, a timeline worked back from when you eat, and the shopping') + '</small></span><button type="button" class="btn solid" data-xmopen>' + (p ? 'Open' : 'Plan it') + '</button></div>';
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-xmopen]')) openXmas(); });
+  function xmNext(j, nowM) { var t = j.plan.timeline.filter(function (x) { return !x.day_before; }); for (var i = 0; i < t.length; i++) if (toMins(t[i].at) + 5 >= nowM) return { step: t[i], i: i, list: t }; return { step: null, i: t.length, list: t }; }
+  function renderXmasCard() {
+    var j = xm.data, c = $('xmasCard'); if (!c) return;
+    var t = todayISO(), on = j && j.plan && j.plan.for.date === t, eve = j && j.plan && addDaysISO(t, 1) === j.plan.for.date;
+    c.hidden = !(on || eve);
+    if (c.hidden) return;
+    if (eve) { var jobs = j.plan.timeline.filter(function (x) { return x.day_before; }); c.innerHTML = '<div class="ub-head"><span class="eyebrow">🎄 Christmas dinner tomorrow</span><button type="button" class="btn ghost" data-xmopen>Timeline</button></div><p class="xm-line">' + (jobs.length ? 'Tonight: ' + esc(jobs.map(function (x) { return x.text; }).join(' ')) : 'Everything’s ready for tomorrow.') + '</p>'; return; }
+    var n = xmNext(j, toMins(nowHM()));
+    c.innerHTML = '<div class="ub-head"><span class="eyebrow">🎄 Christmas dinner · eating at ' + esc(fmtHM(j.setup.eat_at)) + '</span><button type="button" class="btn solid" data-xmopen>Timeline</button></div>' +
+      (n.step ? '<p class="xm-line"><b class="num">' + esc(fmtHM(n.step.at)) + '</b> ' + esc(n.step.text) + '</p>' + (n.list[n.i + 1] ? '<p class="hint">Then ' + esc(fmtHM(n.list[n.i + 1].at)) + ': ' + esc(n.list[n.i + 1].text) + '</p>' : '') : '<p class="xm-line">Merry Christmas! Enjoy your dinner.</p>');
+  }
+  function xmWeeks(date) {
+    var start = (state.data && state.data.week_start) || todayISO(), out = [], d = new Date(start + 'T12:00:00Z');
+    while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() - 1);
+    for (var i = 0; i < 10; i++) { var iso = d.toISOString().slice(0, 10); if (iso > date) break; out.push(iso); d.setUTCDate(d.getUTCDate() + 7); }
+    return out;
+  }
+  function openXmas() { $('xmas').hidden = false; document.body.classList.add('cooking'); renderXmas(); loadXmas(); }
+  function closeXmas() { $('xmas').hidden = true; $('xmas').innerHTML = ''; document.body.classList.remove('cooking'); clearInterval(xm.poll); xm.poll = null; }
+  function xmStep(id, n, lo, hi) { var v = (xm.data && xm.data.setup[id]) || 0; return '<span class="stepper"><button type="button" data-xmst="' + id + '|-1" aria-label="One fewer"' + (v <= lo ? ' disabled' : '') + '>−</button><output class="num">' + v + '</output><button type="button" data-xmst="' + id + '|1" aria-label="One more"' + (v >= hi ? ' disabled' : '') + '>+</button></span>'; }
+  function renderXmas() {
+    var j = xm.data, el = $('xmas'); if (!j) { el.innerHTML = '<div class="cook-wait"><div class="spinner"></div><div>Loading…</div></div>'; return; }
+    var s = j.setup, p = j.plan, kit = { oven: 'oven', airfryer: 'air fryer (no oven)', both: 'oven and air fryer' }[j.appliance] || 'oven';
+    var opts = function (o, cur) { return Object.keys(o).map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
+    var side = '<section><h3>Who and when</h3>' +
+      '<div class="set-row"><span><b>Adults</b></span>' + xmStep('adults', 0, 1, 30) + '</div><div class="set-row"><span><b>Children</b></span>' + xmStep('kids', 0, 0, 20) + '</div>' +
+      '<div class="set-row"><span><b>Day</b></span><input type="date" id="xmDate" value="' + esc(s.date) + '"></div><div class="set-row"><span><b>Eating at</b></span><input type="time" id="xmEat" step="900" value="' + esc(s.eat_at) + '"></div></section>' +
+      '<section><h3>The food</h3><div class="set-row"><span><b>Main</b></span><select id="xmMain" class="set-select">' + opts(j.mains, s.main) + '</select></div>' +
+      '<div class="set-row"><span><b>Starter</b></span><label class="sw"><input id="xmStarter" type="checkbox"' + (s.starter ? ' checked' : '') + '><i></i></label></div>' +
+      '<div class="set-row"><span><b>Dessert</b></span><select id="xmDessert" class="set-select">' + opts(j.desserts, s.dessert) + '</select></div>' +
+      '<div class="set-row"><span><b>Notes</b><small>Only about the food, e.g. "no sprouts", "one veggie guest"</small></span></div><input id="xmNotes" class="set-input" maxlength="200" style="width:100%;max-width:none" value="' + esc(s.notes || '') + '"></section>' +
+      '<p class="hint">Allergies, the house diet and “never use” from Settings all apply, and the timeline is for your ' + esc(kit) + '.</p>' +
+      '<button type="button" class="btn solid xm-go" id="xmPlan"' + (j.busy ? ' disabled' : '') + '>' + (j.busy ? 'Planning…' : p ? (j.stale ? 'Plan it again (you changed things)' : 'Plan it again') : 'Plan Christmas dinner') + '</button>' +
+      '<div class="set-row"><span><b>Read the steps out on the day</b><small>The kitchen Echo says each step when it’s due</small></span><label class="sw"><input id="xmSay" type="checkbox"' + (j.announce ? ' checked' : '') + '><i></i></label></div>';
+    var main;
+    if (j.busy) main = '<div class="cook-wait"><div class="spinner"></div><div><b>Planning Christmas dinner…</b></div><div>This takes about a minute.</div></div>';
+    else if (!p) main = '<div class="xm-empty"><div class="xm-big">🎄</div><h3>Christmas dinner, sorted</h3><p>Say who’s coming and when you want to eat. You get the menu with amounts, a timeline worked back from the eating time, and the shopping list, which can go into a week’s shop.</p>' + (j.error ? '<p class="hint" style="color:var(--red)">' + esc(j.error) + '</p>' : '') + '</div>';
+    else {
+      var today = todayISO() === p.for.date, n = today ? xmNext(j, toMins(nowHM())) : null;
+      var tl = p.timeline.filter(function (x) { return !x.day_before; }), db = p.timeline.filter(function (x) { return x.day_before; });
+      var chip = function (x) { return (x.uses !== 'none' ? '<i class="xm-use">' + esc(x.uses) + (x.temp_c ? ' ' + x.temp_c + '°C' : '') + '</i>' : '') + (x.timer_minutes ? '<button type="button" class="xm-timer" data-xmtimer="' + x.id + '">⏱ ' + x.timer_minutes + ' min</button>' : ''); };
+      main = (j.stale ? '<p class="hint" style="color:var(--amber)">You’ve changed the details since this was planned: plan it again to update it.</p>' : '') +
+        '<h3>' + (today ? 'Today' : 'On the day') + ' · ' + esc(fmtDay(p.for.date, { weekday: 'long', day: 'numeric', month: 'long' })) + '</h3><ol class="xm-tl">' + tl.map(function (x, i) {
+          return '<li class="' + (today && n && i < n.i ? 'past' : today && n && i === n.i ? 'now' : '') + '"><b class="num">' + esc(fmtHM(x.at)) + '</b><span>' + esc(x.text) + '<span class="xm-chips">' + chip(x) + '</span></span></li>'; }).join('') + '</ol>' +
+        (db.length ? '<h3>The day before</h3><ul class="plain xm-db">' + db.map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul>' : '') +
+        '<h3>Menu for ' + (p.for.adults + p.for.kids) + '</h3><div class="xm-menu">' + p.menu.map(function (m) { return '<div><small>' + esc(m.course) + '</small><b>' + esc(m.dish) + '</b><span>' + esc(m.amount) + (m.notes ? ' · ' + esc(m.notes) : '') + '</span></div>'; }).join('') + '</div>' +
+        '<h3>Shopping · about ' + money(p.est_total) + '</h3><div class="xm-shop"><div><h4>Long-life (' + j.keep_count + ')</h4><ul class="plain">' + p.shopping.filter(function (x) { return x.keeps; }).map(function (x) { return '<li>' + x.quantity + ' × ' + esc(x.search_term) + '</li>'; }).join('') + '</ul></div><div><h4>Fresh (' + j.fresh_count + ')</h4><ul class="plain">' + p.shopping.filter(function (x) { return !x.keeps; }).map(function (x) { return '<li>' + x.quantity + ' × ' + esc(x.search_term) + '</li>'; }).join('') + '</ul></div></div>';
+      var weeks = xmWeeks(p.for.date), wopt = function (cur) { return '<option value="">Not in a shop</option>' + weeks.map(function (w, i) { return '<option value="' + w + '"' + (w === cur ? ' selected' : '') + '>Week of ' + esc(fmtDay(w, { day: 'numeric', month: 'short' })) + (i === 0 ? ' (this week)' : '') + '</option>'; }).join(''); };
+      var a = j.added || {}, defFresh = weeks.filter(function (w) { return w <= addDaysISO(p.for.date, -2); }).slice(-1)[0] || weeks.slice(-1)[0], defKeep = weeks.length > 1 ? weeks[weeks.length - 2] : weeks[0];
+      main += '<div class="xm-add"><div class="set-row"><span><b>Long-life things</b><small>Frozen, tins, jars, puddings: any week before</small></span><select id="xmKeepWk" class="set-select">' + wopt(j.added ? a.keep_week : defKeep) + '</select></div>' +
+        '<div class="set-row"><span><b>Fresh things</b><small>Meat and veg: the shop a day or two before</small></span><select id="xmFreshWk" class="set-select">' + wopt(j.added ? a.fresh_week : defFresh) + '</select></div>' +
+        '<div class="actions"><button type="button" class="btn solid" id="xmAdd">' + (j.added ? 'Update the shop' : 'Add to the shop') + '</button>' + (j.added ? '<button type="button" class="btn ghost" id="xmRemove">Take it out</button>' : '') + '</div>' +
+        '<p class="hint">' + (j.added ? 'Added: it goes in when those weeks’ shops are planned, under Christmas dinner, outside the weekly budget.' : 'It goes in when those weeks’ shops are planned, outside the weekly budget.') + ' No dinner is planned for Christmas Day itself.</p></div>' +
+        (p.tips.length ? '<h3>Tips</h3><ul class="plain">' + p.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '');
+    }
+    el.innerHTML = '<header class="cook-top" style="--ks:#e7f3ea"><div class="hero-icon xm-icon" aria-hidden="true">🎄</div><div class="t"><div class="eyebrow">Christmas dinner · ' + esc(fmtDay(s.date, { weekday: 'long', day: 'numeric', month: 'short' })) + ', eating at ' + esc(fmtHM(s.eat_at)) + '</div><h2>Christmas dinner planner</h2></div><button id="xmClose" class="btn ghost" type="button">Close</button></header>' +
+      '<div class="cook-body"><aside class="card cook-side xm-side">' + side + '</aside><section class="card cook-main xm-main">' + main + '</section></div>';
+    $('xmClose').onclick = closeXmas;
+    if (j.busy && !xm.poll) xm.poll = setInterval(function () { loadXmas().then(function (k) { if (k && !k.busy) { clearInterval(xm.poll); xm.poll = null; if (k.error) toast(k.error); else toast('Christmas dinner is planned'); } }); }, 3000);
+  }
+  function xmSave(body, msg) { return post('api/christmas', body).then(function (j) { if (j.setup) { xm.data = Object.assign({}, xm.data, j); renderXmas(); renderXmasCard(); } if (msg) toast(msg); return j; }).catch(function (er) { toast(er.message); loadXmas(); }); }
+  $('xmas').addEventListener('click', function (e) {
+    var st = e.target.closest('[data-xmst]');
+    if (st) { var q = st.getAttribute('data-xmst').split('|'), b = {}; b[q[0]] = (xm.data.setup[q[0]] || 0) + Number(q[1]); return xmSave(b); }
+    if (e.target.closest('#xmPlan')) { return post('api/christmas', { action: 'plan' }).then(function () { xm.data.busy = true; renderXmas(); }).catch(function (er) { toast(er.message); }); }
+    var t = e.target.closest('[data-xmtimer]');
+    if (t) { var x = xm.data.plan.timeline.filter(function (y) { return String(y.id) === t.getAttribute('data-xmtimer'); })[0]; if (x) startTimer(x.text.split(/[.,:;]/)[0].slice(0, 30), x.timer_minutes, 'Christmas'); return; }
+    if (e.target.closest('#xmAdd')) return xmSave({ action: 'add', keep_week: $('xmKeepWk').value || null, fresh_week: $('xmFreshWk').value || null }, 'Christmas shopping added to those weeks');
+    if (e.target.closest('#xmRemove')) return xmSave({ action: 'add', remove: true }, 'Christmas shopping taken out');
+  });
+  $('xmas').addEventListener('change', function (e) {
+    var id = e.target.id;
+    if (id === 'xmDate') return xmSave({ date: e.target.value });
+    if (id === 'xmEat') return xmSave({ eat_at: e.target.value });
+    if (id === 'xmMain') return xmSave({ main: e.target.value });
+    if (id === 'xmDessert') return xmSave({ dessert: e.target.value });
+    if (id === 'xmStarter') return xmSave({ starter: e.target.checked });
+    if (id === 'xmNotes') return xmSave({ notes: e.target.value }, 'Saved');
+    if (id === 'xmSay') return xmSave({ announce: e.target.checked }, e.target.checked ? 'The Echo will read out each step on the day' : 'No read-outs on the day');
+  });
+  setInterval(function () { if (xm.data && xm.data.plan) renderXmasCard(); }, 60000);
+
   // ---------- cook mode ----------
   var cook = { meal: null, data: null, step: 0, timers: [], audio: null, tick: null };
-  function cookKey(k) { return 'kitchen.cook.' + k + '.' + (cook.meal ? cook.meal.date : ''); }
+  function cookKey(k) { return 'kitchen.cook.' + k + '.' + (cook.meal ? (cook.meal.ckey || cook.meal.date) : ''); }
+  function openCookWith(m, j) {
+    cook.meal = m; cook.data = j; cook.step = store(cookKey('step')) || 0;
+    $('cook').hidden = false; document.body.classList.add('cooking'); renderCook();
+  }
   function openCook(m) {
     cook.meal = m; cook.data = null; cook.step = store(cookKey('step')) || 0;
     $('cook').hidden = false; document.body.classList.add('cooking');
@@ -2885,9 +3454,9 @@
     if (cm) cm.onclick = function (e) { var b = e.target.closest('[data-cmethod]'); if (!b) return; setCookMethod(b.getAttribute('data-cmethod')); cook.step = 0; store(cookKey('step'), 0); renderCook(); render(); };
   }
   function cookMissing(m, msg) {
-    var canMake = inThisWeek(state.data, m);
+    var canMake = inThisWeek(state.data, m) && !m.leftovers_of;
     var steps = m.steps || [];
-    $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-body"><section class="card cook-side"><h3>Ingredients</h3><ul class="plain">' + (m.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></section>' +
+    $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-body"><section class="card cook-side">' + (m.leftovers_of ? '<h3>Leftovers</h3><p style="margin:0">From ' + esc(m.leftovers_of.day) + '’s ' + esc(m.leftovers_of.name || 'dinner') + '. Cooked leftovers keep 2 days in the fridge, covered. Reheat once, until steaming hot all the way through.</p>' : '<h3>Ingredients</h3><ul class="plain">' + (m.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>') + '</section>' +
       '<section class="card cook-main"><h3>Quick method</h3><ol style="margin:0;padding-left:1.4rem;font-size:1.15rem">' + steps.map(function (x) { return '<li style="margin:.35rem 0">' + esc(x) + '</li>'; }).join('') + '</ol>' +
       (msg ? '<p class="hint" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
       (canMake ? '<div class="cook-nav" style="margin-top:auto"><span class="pos" style="text-align:left">The full recipe, with amounts, oven temperatures and timers, hasn\'t been written yet.</span><button id="cookMake" class="btn solid" type="button">Write the full recipe</button></div>' : '') +
@@ -2943,7 +3512,7 @@
     cook.go = go;
     cook.startCur = function () { if (cur.minutes) startTimer(cur.timer || ('Step ' + (cook.step + 1)), cur.minutes, cur.timer || 'tea'); else toast('This step has no timer'); };
     $('cBack').onclick = function () { go(cook.step - 1); };
-    $('cNext').onclick = function () { if (cook.step < n - 1) go(cook.step + 1); else { store(cookKey('step'), 0); closeCook(); toast('Enjoy! You can rate ' + m.name + ' with the thumbs after tea.'); } };
+    $('cNext').onclick = function () { if (cook.step < n - 1) go(cook.step + 1); else { store(cookKey('step'), 0); closeCook(); toast(m.ckey ? 'Enjoy your tea!' : 'Enjoy! You can rate ' + m.name + ' with the thumbs after tea.'); } };
     if ($('cTimer')) $('cTimer').onclick = cook.startCur;
     var list = $('cook').querySelector('.cook-list');
     list.onclick = function (e) { var b = e.target.closest('[data-step]'); if (b) go(Number(b.getAttribute('data-step'))); };
@@ -3008,11 +3577,11 @@
   function load() {
     fetch(SRC + (SRC.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { state.data = d; state.error = null; state.lastOk = new Date(); if (!state.settings && d.settings) { state.settings = d.settings; renderSettings(); } render(); renderStatus(); openFromLink(); splashFill(d); if (d.location && d.location.lat != null && (d.location.lat !== HOME.lat || d.location.lng !== HOME.lng)) { HOME = d.location; applyTheme(); } })
+      .then(function (d) { loadUseBy(); if (!xm.loaded || (state.lastOk && Date.now() - xm.loaded > 120000)) loadXmas(); state.data = d; state.error = null; state.lastOk = new Date(); if (!state.settings && d.settings) { state.settings = d.settings; renderSettings(); } render(); renderStatus(); openFromLink(); splashFill(d); if (d.location && d.location.lat != null && (d.location.lat !== HOME.lat || d.location.lng !== HOME.lng)) { HOME = d.location; applyTheme(); } })
       .catch(function (e) { state.error = e; renderStatus(); if (!state.data) $('week').textContent = "Can't load this week's shop yet."; });
   }
 
-  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'cupboard') loadFreezer(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'history') loadHistory(); } });
+  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'cupboard') loadFreezer(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'history') loadHistory(); if (state.tab === 'kids') loadKids(); } });
   $('clearFilter').addEventListener('click', function () { state.filter = null; render(); });
   $('tBack').addEventListener('click', function () { state.selected = null; state.filter = null; render(); });
   $('cupChips').addEventListener('click', function (e) {
@@ -3284,7 +3853,173 @@
     $('sFoodV').textContent = '£' + $('sFood').value; $('sSnackV').textContent = '£' + $('sSnack').value;
     renderPush();
     renderChecks();
+    renderHousehold(s);
+    if (document.activeElement !== $('sMonthly')) $('sMonthly').value = s.monthly_budget_gbp || '';
+    $('sMonthly').placeholder = s.auto_monthly_budget ? 'Auto £' + s.auto_monthly_budget : 'Auto';
+    $('mbNote').textContent = s.monthly_budget_gbp ? 'For the monthly spending report (History). Clear it to work it out from the weekly budgets' : 'For the monthly spending report (History). Auto is the weekly budgets × 52 ÷ 12';
+    renderBackup(s);
+    $('sLeft').checked = s.leftovers === true; $('sLeftUse').value = s.leftovers_use || 'dinner'; $('sLeftUse').disabled = s.leftovers !== true;
+    $('leftNote').textContent = s.leftovers === true ? (s.leftovers_use === 'lunch' ? (s.lunch === true ? 'One dinner a week is a double batch for the next day’s lunches. From the next plan' : 'Lunches are off (Breakfast and lunch), so the extra is a second tea instead') : 'One dinner a week is a double batch, eaten again a night or two later: nothing to buy that night. From the next plan') : 'One dinner a week is a double batch, and the extra is another night’s tea or the next day’s lunch';
+    $('sUseby').checked = s.useby_nudges !== false;
+    $('sCompare').checked = s.price_compare !== false;
+    $('cmpLabel').textContent = 'Compare with ' + ((s.shop && s.shop.id) === 'sainsburys' ? 'Tesco' : 'Sainsbury’s');
+    $('hhKidsDay').value = s.kids_day || 'Fri';
+    var hasKids = (s.kids_names || []).length || (s.household && DAY_KEYS.some(function (d) { var h = s.household.headcount[d] || {}; return (h.kids || 0) + (h.toddlers || 0) > 0; }));
+    $('kidsTab').hidden = !hasKids; state.hasKids = !!hasKids;
   }
+  // ---------- Settings → Household ----------
+  var HH_ROLES = [['adults', 'Adults', 10], ['kids', 'Children', 10], ['toddlers', 'Toddlers', 5]], hhDraft = null, hhTimer = null;
+  function hhCount(hc) { return DAY_KEYS.reduce(function (t, d) { var h = hc[d] || {}; return t + (h.adults || 0) + (h.kids || 0) + (h.toddlers || 0); }, 0); }
+  function renderHousehold(s) {
+    var h = s.household; if (!h) { $('hhGroup').hidden = true; return; }
+    $('hhGroup').hidden = false;
+    var hc = hhDraft || h.headcount;
+    if (!$('hhDays').contains(document.activeElement) || !$('hhDays').innerHTML) $('hhDays').innerHTML = '<div class="hh-head"><span></span>' + HH_ROLES.map(function (r) { return '<span>' + r[1] + '</span>'; }).join('') + '</div>' + DAY_KEYS.map(function (d) {
+      var x = hc[d] || {};
+      return '<div class="hh-row"><b>' + d + '</b>' + HH_ROLES.map(function (r) {
+        var v = x[r[0]] || 0;
+        return '<span class="stepper"><button type="button" data-hhs="' + d + '|' + r[0] + '|-1" aria-label="' + DAY_FULL[d] + ': one fewer ' + r[1].toLowerCase() + '"' + (v <= 0 ? ' disabled' : '') + '>−</button><output class="num">' + v + '</output><button type="button" data-hhs="' + d + '|' + r[0] + '|1" aria-label="' + DAY_FULL[d] + ': one more ' + r[1].toLowerCase() + '"' + (v >= r[2] ? ' disabled' : '') + '>+</button></span>';
+      }).join('') + '</div>';
+    }).join('');
+    var single = DAY_KEYS.every(function (d) { var x = hc[d] || {}; return (x.adults || 0) + (x.kids || 0) + (x.toddlers || 0) === 1; });
+    var bf = s.budget_food != null ? s.budget_food : 100;
+    $('hhNote').innerHTML = single ? '<b>Cooking for one.</b> The planner picks small packs and dishes that scale down, makes some dinners twice the size on purpose (one for later, or the freezer) and shares packs across the week.' + (bf > 60 ? ' A food budget of about £40–£50 suits one person (Budget, below).' : '')
+      : h.from_page.headcount ? '' : 'From config.json for now. Change anything here and the page takes over.';
+    var pre = single ? 'one' : '';
+    var all = DAY_KEYS.map(function (d) { var x = hc[d] || {}; return (x.adults || 0) + '/' + (x.kids || 0) + '/' + (x.toddlers || 0); });
+    if (!pre && all.every(function (v) { return v === all[0]; })) pre = all[0] === '2/0/0' ? 'two' : all[0] === '2/2/0' ? 'family' : '';
+    var pb = $('hhGroup').querySelectorAll('[data-hh]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(pb[i].getAttribute('data-hh') === pre));
+    var dv = h.delivery || {};
+    if (document.activeElement !== $('hhDelDay')) $('hhDelDay').value = dv.weekday || 'Mon';
+    if (document.activeElement !== $('hhDelStart')) $('hhDelStart').value = dv.start || '18:00';
+    if (document.activeElement !== $('hhDelEnd')) $('hhDelEnd').value = dv.end || '19:00';
+    var qb = $('hhQuick').querySelectorAll('[data-qd]'); for (var j = 0; j < qb.length; j++) qb[j].setAttribute('aria-pressed', String((h.quick_meal_days || []).indexOf(qb[j].getAttribute('data-qd')) >= 0));
+    if (!$('hhStaples').contains(document.activeElement)) $('hhStaples').innerHTML = (h.staples || []).length ? h.staples.map(function (x, k) {
+      return '<div class="hh-staple"><span class="hs-n">' + esc(x.name) + (x.linked ? '<small>linked to a product</small>' : '<small>found by name</small>') + '</span>' +
+        '<span class="stepper"><button type="button" data-hst="' + k + '|-1" aria-label="One fewer ' + esc(x.name) + '"' + (x.qty <= 1 ? ' disabled' : '') + '>−</button><output class="num">' + x.qty + '</output><button type="button" data-hst="' + k + '|1" aria-label="One more ' + esc(x.name) + '"' + (x.qty >= 10 ? ' disabled' : '') + '>+</button></span>' +
+        '<label class="hs-p">£<input type="number" min="0.01" max="30" step="0.05" inputmode="decimal" value="' + Number(x.est_price_gbp || 0).toFixed(2) + '" data-hsp="' + k + '" aria-label="Rough price of ' + esc(x.name) + '"></label>' +
+        '<button type="button" class="x" data-hsx="' + k + '" aria-label="Stop buying ' + esc(x.name) + ' every week">×</button></div>';
+    }).join('') : '<p class="hint">No weekly staples yet.</p>';
+    $('hhDislikes').innerHTML = (h.dislikes || []).map(function (x, k) { return '<span class="chip">' + esc(x) + '<button type="button" class="x" data-hdx="' + k + '" aria-label="Allow ' + esc(x) + ' again">×</button></span>'; }).join('') || '<span class="hint">Nothing yet.</span>';
+    $('hhKids').innerHTML = (s.kids_names || []).map(function (x, k) { return '<span class="chip">' + esc(x) + '<button type="button" class="x" data-hkx="' + k + '" aria-label="Remove ' + esc(x) + '">×</button></span>'; }).join('') || '<span class="hint">No names yet.</span>';
+  }
+  function hhSave(body, msg) {
+    return post('api/settings', body).then(function (st) { state.settings = st; hhDraft = null; renderSettings(); if (msg) toast(msg); load(); })
+      .catch(function (e) { hhDraft = null; toast('Could not save: ' + e.message); loadSettings(); });
+  }
+  function hhQueue(msg) {
+    clearTimeout(hhTimer);
+    var hc = hhDraft;
+    hhTimer = setTimeout(function () { hhSave({ headcount: hc }, msg || 'Household saved: from the next plan'); }, 900);
+  }
+  $('hhGroup').addEventListener('click', function (e) {
+    var s = state.settings, h = s && s.household; if (!h) return;
+    var st = e.target.closest('[data-hhs]');
+    if (st) {
+      var p = st.getAttribute('data-hhs').split('|'), cur = JSON.parse(JSON.stringify(hhDraft || h.headcount)), x = cur[p[0]] || (cur[p[0]] = { adults: 0, kids: 0, toddlers: 0 });
+      var lim = { adults: 10, kids: 10, toddlers: 5 }[p[1]], v = Math.max(0, Math.min(lim, (x[p[1]] || 0) + Number(p[2])));
+      if (Number(p[2]) < 0 && (x.adults || 0) + (x.kids || 0) + (x.toddlers || 0) <= 1) return toast(DAY_FULL[p[0]] + ' needs at least one person. For a night nobody eats in, use Regular nights');
+      x[p[1]] = v; hhDraft = cur; $('hhDays').innerHTML = ''; renderHousehold(s); hhQueue();
+      return;
+    }
+    var pr = e.target.closest('[data-hh]');
+    if (pr) {
+      var k = pr.getAttribute('data-hh'), base = (hhDraft || h.headcount).Mon || { adults: 2, kids: 0, toddlers: 0 }, one = {};
+      var pick = k === 'one' ? { adults: 1, kids: 0, toddlers: 0 } : k === 'two' ? { adults: 2, kids: 0, toddlers: 0 } : k === 'family' ? { adults: 2, kids: 2, toddlers: 0 } : base;
+      DAY_KEYS.forEach(function (d) { one[d] = { adults: pick.adults || 0, kids: pick.kids || 0, toddlers: pick.toddlers || 0 }; });
+      clearTimeout(hhTimer); hhDraft = one; $('hhDays').innerHTML = ''; renderHousehold(s);
+      var bf = s.budget_food != null ? s.budget_food : 100;
+      return hhSave({ headcount: one }, k === 'one' ? 'Just me: cooking for one from the next plan' + (bf > 60 ? '. Tip: lower the food budget to about £40–£50' : '') : k === 'two' ? 'Couple: 2 adults every day' : k === 'family' ? 'Family of 4: 2 adults and 2 children every day' : 'Every day is the same as Monday now');
+    }
+    var qd = e.target.closest('[data-qd]');
+    if (qd) {
+      var qs0 = (h.quick_meal_days || []).slice(), d0 = qd.getAttribute('data-qd'), qi = qs0.indexOf(d0);
+      if (qi >= 0) qs0.splice(qi, 1); else qs0.push(d0);
+      return hhSave({ quick_meal_days: qs0 }, qs0.length ? 'Quick nights: ' + DAY_KEYS.filter(function (d) { return qs0.indexOf(d) >= 0; }).join(', ') : 'No quick nights');
+    }
+    var sl = function () { return (h.staples || []).map(function (x) { return { name: x.name, qty: x.qty, est_price_gbp: x.est_price_gbp }; }); };
+    var sq = e.target.closest('[data-hst]');
+    if (sq) { var q = sq.getAttribute('data-hst').split('|'), list = sl(), it = list[Number(q[0])]; if (!it) return; it.qty = Math.max(1, Math.min(10, it.qty + Number(q[1]))); return hhSave({ pinned_staples: list }, it.name + ': ' + it.qty + ' a week'); }
+    var sx = e.target.closest('[data-hsx]');
+    if (sx) { var l2 = sl(), gone = l2.splice(Number(sx.getAttribute('data-hsx')), 1)[0]; return hhSave({ pinned_staples: l2 }, gone ? gone.name + ' is no longer bought every week' : 'Saved'); }
+    var dx = e.target.closest('[data-hdx]');
+    if (dx) { var dl = (h.dislikes || []).slice(), g2 = dl.splice(Number(dx.getAttribute('data-hdx')), 1)[0]; return hhSave({ dislikes: dl }, g2 ? g2 + ' can be planned again' : 'Saved'); }
+    var kx = e.target.closest('[data-hkx]');
+    if (kx) { var kl = (s.kids_names || []).slice(); kl.splice(Number(kx.getAttribute('data-hkx')), 1); return hhSave({ kids_names: kl }, 'Saved'); }
+  });
+  $('hhGroup').addEventListener('change', function (e) {
+    var s = state.settings, h = s && s.household; if (!h) return;
+    var sp = e.target.closest('[data-hsp]');
+    if (sp) { var list = (h.staples || []).map(function (x) { return { name: x.name, qty: x.qty, est_price_gbp: x.est_price_gbp }; }), it = list[Number(sp.getAttribute('data-hsp'))]; if (!it) return; it.est_price_gbp = Number(sp.value); sp.blur(); return hhSave({ pinned_staples: list }, it.name + ': about ' + money(it.est_price_gbp)); }
+    if (['hhDelDay', 'hhDelStart', 'hhDelEnd'].indexOf(e.target.id) >= 0) {
+      var dv = { weekday: $('hhDelDay').value, start: $('hhDelStart').value, end: $('hhDelEnd').value };
+      if (!dv.start || !dv.end) return;
+      e.target.blur();
+      return hhSave({ delivery: dv }, 'Delivery: ' + DAY_FULL[dv.weekday] + 's, ' + fmtHM(dv.start) + ' to ' + fmtHM(dv.end));
+    }
+  });
+  function hhAdd(inputId, make) { var el = $(inputId), v = el.value.trim(); if (!v) return; var r = make(v); if (r) { el.value = ''; el.blur(); hhSave(r[0], r[1]); } }
+  var hhAddStaple = function () { hhAdd('hhStapleName', function (v) { var h = state.settings.household, list = (h.staples || []).map(function (x) { return { name: x.name, qty: x.qty, est_price_gbp: x.est_price_gbp }; }); if (list.length >= 30) { toast('That’s the most weekly staples (30)'); return null; } list.push({ name: v, qty: 1 }); return [{ pinned_staples: list }, v + ': bought every week from the next shop. Set its rough price below']; }); };
+  var hhAddDislike = function () { hhAdd('hhDislikeName', function (v) { var dl = (state.settings.household.dislikes || []).slice(); dl.push(v); return [{ dislikes: dl }, 'Never use: ' + v]; }); };
+  var hhAddKid = function () { hhAdd('hhKidName', function (v) { var kl = (state.settings.kids_names || []).slice(); if (kl.length >= 6) { toast('Up to 6 children'); return null; } kl.push(v); return [{ kids_names: kl }, v + ' added']; }); };
+  $('hhStapleAdd').onclick = hhAddStaple; $('hhDislikeAdd').onclick = hhAddDislike; $('hhKidAdd').onclick = hhAddKid;
+  $('hhStapleName').addEventListener('keydown', function (e) { if (e.key === 'Enter') hhAddStaple(); });
+  $('hhDislikeName').addEventListener('keydown', function (e) { if (e.key === 'Enter') hhAddDislike(); });
+  $('hhKidName').addEventListener('keydown', function (e) { if (e.key === 'Enter') hhAddKid(); });
+  $('sLeft').addEventListener('change', function () { saveSetting({ leftovers: this.checked }, this.checked ? 'Cook once, eat twice: from the next plan' : 'No double batches from the next plan'); });
+  $('sLeftUse').addEventListener('change', function () { saveSetting({ leftovers_use: this.value }, this.value === 'lunch' ? 'The double batch is for the next day’s lunch' : 'The double batch is a second tea'); });
+  $('sCompare').addEventListener('change', function () { saveSetting({ price_compare: this.checked }, this.checked ? 'Price check on: after Sunday’s shop' : 'Price check off'); });
+  $('sUseby').addEventListener('change', function () { saveSetting({ useby_nudges: this.checked }, this.checked ? 'Use-by nudges on' : 'Use-by nudges off'); });
+  $('hhKidsDay').addEventListener('change', function () { saveSetting({ kids_day: this.value }, 'Kids’ night: ' + DAY_FULL[this.value]); });
+  $('sMonthly').addEventListener('change', function () {
+    var v = this.value.trim(); this.blur();
+    saveSetting({ monthly_budget_gbp: v ? Math.round(Number(v)) : null }, v ? 'Monthly budget: £' + Math.round(Number(v)) : 'Monthly budget worked out from the weekly budgets');
+  });
+  // ---------- Settings → Move or back up → Nightly backup ----------
+  function fmtBytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function renderBackup(s) {
+    var b = s.backup || {};
+    $('bkRows').hidden = !b.available; $('bkHA').hidden = b.available !== false;
+    if (!b.available) return;
+    $('sBk').checked = s.backup_nightly !== false;
+    if (document.activeElement !== $('sBkTime')) $('sBkTime').value = s.backup_time || '03:30';
+    $('sBkTime').disabled = s.backup_nightly === false;
+    $('sBkKeep').textContent = String(s.backup_keep || 14);
+    var el = $('bkState'), msg, cls = '';
+    if (!b.folder) { cls = 'bad'; msg = 'No backups folder. On the VM, add  - ./backups:/app/backups  under volumes in docker-compose.yml, then run docker compose up -d'; }
+    else if (b.running) msg = 'Backing up…';
+    else if (b.error && (!b.last_ok || b.last > b.last_ok)) { cls = 'bad'; msg = 'The last backup failed: ' + b.error; }
+    else if (b.latest) { cls = 'ok'; msg = 'Last backup ' + fmtWhen(b.latest.at) + ' · ' + b.count + ' kept, ' + fmtBytes(b.bytes) + ' in all'; }
+    else msg = 'No backup yet. The first one is tonight at ' + fmtHM(s.backup_time || '03:30') + ', or tap Back up now';
+    el.className = 'signin-state ' + cls; el.querySelector('p').textContent = msg;
+    $('bkNow').disabled = !b.folder || !!b.running;
+    $('bkNote').textContent = 'A copy every night in the backups folder (point it at your NAS in docker-compose.yml). It includes the shop sign-ins, so keep that folder private';
+  }
+  function fmtWhen(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' at ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+  $('sBk').addEventListener('change', function () { saveSetting({ backup_nightly: this.checked }, this.checked ? 'Nightly backup on' : 'Nightly backup off'); });
+  $('sBkTime').addEventListener('change', function () { if (this.value) saveSetting({ backup_time: this.value }, 'Nightly backup at ' + fmtHM(this.value)); });
+  $('sBkDown').onclick = function () { var n = (state.settings.backup_keep || 14) - 1; if (n >= 3) saveSetting({ backup_keep: n }, 'Keeping ' + n + ' backups'); };
+  $('sBkUp').onclick = function () { var n = (state.settings.backup_keep || 14) + 1; if (n <= 60) saveSetting({ backup_keep: n }, 'Keeping ' + n + ' backups'); };
+  $('bkNow').onclick = function () {
+    var btn = this; btn.disabled = true; $('bkState').querySelector('p').textContent = 'Backing up…';
+    post('api/backup/now', {}).then(function (r) { toast('Backed up: ' + r.file + ' (' + fmtBytes(r.bytes) + ')'); }).catch(function (e) { toast(e.message); })
+      .then(loadSettings);
+  };
+  // ---------- Settings → Voice → voice add scripts for Home Assistant ----------
+  $('voiceYaml').onclick = function () {
+    var src = 'api/essentials/voice-yaml' + (state.settings && state.settings.ha ? '?for=app' : '');
+    fetch(API + src, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (txt) {
+      modal('<div class="dm-modal yaml-modal"><div class="eyebrow">Home Assistant</div><h4>Voice add scripts</h4><p class="hint">Save this as <code>/config/packages/kitchen_voice_add.yaml</code>, restart Home Assistant, then expose the “Kitchen add …” scripts to Alexa and make a routine for each (“Alexa, add bin bags”). Make it again after adding Essentials buttons.</p>' +
+        '<textarea id="yamlTxt" readonly spellcheck="false"></textarea><div class="actions"><a class="btn" href="' + src + '" download="kitchen_voice_add.yaml">Download</a><button class="btn" id="yamlCopy" type="button">Copy</button><button class="btn solid" id="mCancel" type="button">Close</button></div></div>');
+      $('yamlTxt').value = txt; $('mCancel').onclick = closeModal;
+      $('yamlCopy').onclick = function () {
+        var ta = $('yamlTxt'); ta.focus(); ta.select();
+        var done = function () { toast('Copied'); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, function () { try { document.execCommand('copy'); done(); } catch (er) { toast('Select it and copy'); } });
+        else { try { document.execCommand('copy'); done(); } catch (er) { toast('Select it and copy'); } }
+      };
+    }).catch(function (e) { toast('Couldn’t make them: ' + e.message); });
+  };
   var DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DAY_FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
   var signin = { data: null, busy: false };
   function renderChecks() {

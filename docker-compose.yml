@@ -11,6 +11,7 @@ services:
       - ./config.json:/app/config.json # your household (copy config.example.json to config.json)
       - ./basketeer:/root/.basketeer   # your Tesco sign-in (stays on this computer)
       - ./sainsburys:/root/.config/pysainsburys   # your Sainsbury's sign-in, if you shop there (stays on this computer)
+      - ./backups:/app/backups         # nightly backups (Settings > Backup). To keep them on a NAS, use its folder instead, e.g. /mnt/nas/kitchen-backups:/app/backups
     ports:
       - "8787:8787"                    # the kitchen page and the bot's API: http://THIS-COMPUTER:8787/kitchen
       - "5900:5900"                    # screen sharing, only switched on while you sign in to Tesco

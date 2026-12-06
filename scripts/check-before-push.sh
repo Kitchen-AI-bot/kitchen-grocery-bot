@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 bad() { echo "  PROBLEM: $1"; fail=1; }
 echo "Checking for files that must never be shared..."
-for f in .env config.json data basketeer sainsburys push-keys.json push-subs.json session.json kitchen_grocery_bot/bot/config.json; do
+for f in .env config.json data basketeer sainsburys backups push-keys.json push-subs.json session.json kitchen_grocery_bot/bot/config.json; do
   if git ls-files --error-unmatch "$f" >/dev/null 2>&1 || git ls-files "$f/" 2>/dev/null | grep -q .; then bad "$f is tracked by git (git rm --cached -r $f)"; fi
 done
 git ls-files 2>/dev/null | grep -Ei '\.(tgz|zip|bak|orig)$|tesco-creds|chrome-profile' | while read -r f; do echo "  PROBLEM: $f should not be shared"; done | grep -q . && fail=1

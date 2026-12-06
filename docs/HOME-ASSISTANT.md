@@ -138,3 +138,15 @@ The package also gives you these:
 2. In the Alexa app, make a routine for each phrase.
 
 This hasn't worked reliably for everyone yet. Everything else works without it.
+
+## Essentials by voice (new in 2.0)
+
+"Alexa, add bin bags" and, with Home Assistant's own Assist, "add bin bags to the shopping":
+
+1. On the kitchen page, open **Settings → Voice → Voice add scripts** and tap **Download** (or **Copy**). It's made for your bot's address and your Essentials buttons.
+2. Save it as `/config/packages/kitchen_voice_add.yaml`. It uses `script.kitchen_say` from `grocery_kitchen.yaml`.
+3. Restart Home Assistant.
+4. For Alexa, expose the "Kitchen add …" scripts (Settings → Voice assistants → Alexa) and make a routine for each phrase, e.g. "Alexa, add bin bags" → Kitchen add bin bags. Assist understands "add <anything> to the shopping" straight away.
+5. Make the file again after adding Essentials buttons.
+
+Something new (not a button yet) gets a button under Other, with the shop's first match picked. The Echo says what it added.
