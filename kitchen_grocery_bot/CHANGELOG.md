@@ -2,6 +2,12 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.0.1 (December 2026)
+
+- **The order check:** every dinner gets its must-haves (taco shells and seasoning, rice for the curry, buns for the burgers…), the recipe steps are checked against the shopping, and the AI double-checks the rest.
+- **Basket proof:** after every fill the real basket is read back and checked by product number. Missing things are tried again, and unavailable ones swapped for the next good match.
+- **Order check card** on the Basket tab, with **Add it to the basket** and **Check the basket again**, plus a notification when something's missing.
+
 ## 2.0.0 (December 2026)
 
 - **Swap the whole menu:** every dinner from today on replaced with a completely new menu, none of the old ones back that week, and the basket updated.

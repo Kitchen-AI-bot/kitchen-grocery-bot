@@ -13,6 +13,7 @@ import {
 } from "./lib.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 import { LUNCH_DAYS } from "./daymeals.mjs";
+import { addNeeds, proteinGaps, aiDoubleCheck } from "./mealcheck.mjs";
 
 const c = cfg();
 const S = shop();                            // the shop the dinners are bought from (Tesco or Sainsbury's)
@@ -286,6 +287,15 @@ const disWords = (c.dislikes || []).map(d => d.toLowerCase().trim()).filter(d =>
 const DIS = disWords.length ? new RegExp("\\b(" + disWords.join("|") + ")\\b", "i") : null;
 const lower = s => String(s || "").toLowerCase();
 const term = i => String(i.search_term || "");
+// ---------- the order check: every dinner gets what it needs (tacos -> shells and seasoning, curry -> rice...) ----------
+const allowedTerm = t => !BANNED.test(t) && !(DIS && DIS.test(t)) && !allergyHits(t, ALLERGY).length && !allergyHits(t, DIETX).length && !dietNeedsHits(t, DIET).length;
+const NEEDS_CTX = {
+  cupText: cupItems.map(i => i.name || i).join(" | "),
+  stapleText: (c.pinned_staples || []).map(s => s.name).join(" | "),
+  eaters: d => headcount(c, d).eaters, allowed: allowedTerm,
+  breadOK: !allergyHits("burger buns", DIETX).length && !allergyHits("burger buns", ALLERGY).length,
+};
+const needFixes = (meals, others = []) => { for (const n of addNeeds(meals, { ...NEEDS_CTX, others })) fixes.push(n); };
 const qty = i => Number.isFinite(Number(i.quantity)) ? Number(i.quantity) : 1;
 const packOf = (i, dflt = 1) => {
   const t = term(i);
@@ -396,6 +406,7 @@ function checkMeal(pm) {
   }
   if (ings.some(i => /mash/i.test(term(i))) && ings.some(i => /chips|wedges|roast potato|potatoes/i.test(term(i)))) p.push(`Meal ${name} has mash plus another potato side, use only one.`);
   if (ings.filter(i => /mash/i.test(term(i))).reduce((a, i) => a + qty(i), 0) > 1) p.push(`Only 1 mashed potato pack is needed in ${name}.`);
+  if (attemptNo <= 4) for (const g of proteinGaps(pm, [ings.map(term).join(" | "), NEEDS_CTX.cupText].join(" | "))) p.push(`"${name}" is named after ${g}, but there's no ${g} in its ingredients. Add it (with a pack size) or rename the dinner.`);
   return p;
 }
 
@@ -460,6 +471,7 @@ if (!SWAP) {
     attemptNo = attempt;
     plan = await ask(weekPrompt(feedback));
     (plan.meals || []).forEach(autoFix);
+    needFixes(plan.meals || [], FULL ? existing.meals.filter(m => KEEP.has(m.day)) : []);
     const problems = checkWeek(plan);
     if (!problems.length) { ok = true; break; }
     console.error(`Attempt ${attempt} rejected: ${problems.join(" ")}`);
@@ -494,6 +506,7 @@ if (!SWAP) {
     attemptNo = attempt;
     const res = await ask(swapPrompt(old, others, target, feedback));
     (res.meals || []).forEach(m => { m.day = SWAP; autoFix(m); });
+    needFixes(res.meals || [], existing.meals.filter(m => m.day !== SWAP));
     const problems = checkSwap(res, old, others, target);
     if (!problems.length) { one = res.meals[0]; ok = true; break; }
     console.error(`Swap attempt ${attempt} rejected: ${problems.join(" ")}`);
@@ -513,6 +526,16 @@ if (!SWAP) {
   plan = { ...existing, away, leftovers: old.leftovers_of ? null : existing.leftovers || null, meals: existing.meals.map(m => (m.day === SWAP ? one : pairFix(m))), swaps: [...(existing.swaps || []), { day: SWAP, from: old.name, to: one.name, at: new Date().toISOString() }] };
 }
 
+// ---------- the AI double-check: anything else a new dinner's steps use that isn't on its list ----------
+{
+  const fresh = SWAP ? plan.meals.filter(m => m.day === SWAP) : plan.meals.filter(m => !m.away && !m.leftovers_of && !KEEP.has(m.day));
+  if (settings().order_check_ai !== false && fresh.length) {
+    const dc = await aiDoubleCheck(fresh, { ...NEEDS_CTX, shopName: S.name });
+    if (dc.error) console.error("Order double-check skipped:", dc.error.slice(0, 160));
+    for (const n of dc.notes) fixes.push(n + " [AI double-check]");
+    if (dc.ran) console.log(`Order double-check: ${dc.notes.length ? dc.notes.length + " thing(s) added" : "nothing missing"}`);
+  }
+}
 console.log(`\nWeek starting ${plan.week_start}. Meals budget: £${mealsBudget}  (staples £${stapleCost.toFixed(2)} + extras £${c.extras_allowance_gbp} reserved)`);
 for (const m of plan.meals) {
   if (m.away) { console.log(`\n${m.day}: ${m.name}  (nobody cooking)`); continue; }

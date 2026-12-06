@@ -1,5 +1,17 @@
 # Changes
 
+## 2.0.1 (December 2026)
+
+### The order check: everything each dinner needs, really in the basket
+
+- **Must-haves:** tacos get taco shells and seasoning, fajitas wraps and seasoning, a curry rice or naan, bolognese pasta, burgers buns, jacket potatoes potatoes, and so on (about 30 kinds of dinner). If the AI leaves one out, the bot adds it before anything is bought. Things in the cupboard and the weekly staples count, so nothing is bought twice.
+- **The recipe steps are checked too:** "heat the taco shells", "serve with rice" or "add seasoning" with nothing on the list to match gets fixed the same way.
+- **AI double-check:** after each menu is planned, the AI reads every recipe against its shopping list and adds anything else missing (salsa for "tacos with salsa", say). Allergies, diets, "never use" foods, snacks and drinks are still kept out, and the house is assumed to have oil, salt and pepper. It can be turned off in Settings → Shopping.
+- **Basket proof:** after every basket fill, the bot reads your Tesco (or Sainsbury's) basket back and checks every product is really there, by product number. Anything missing is tried once more. Anything Tesco marks as not available for your slot is swapped for the next good match. Anything still missing is shown as "not added".
+- **Order check card** on the Basket tab: green when every dinner has what it needs, red with each missing thing, its dinner and why. **Add it to the basket** puts the must-haves on and fills the basket again. **Check the basket again** reads the real basket at any time (it only looks).
+- **Told straight away:** a phone notification and the Home Assistant message say what's missing after Sunday's run, a swap or a new menu. The "basket not checked out" reminder the night before delivery checks the real basket first and says whether everything's in.
+- **Fix:** a dinner named after its meat or fish ("Chicken fajitas") with none on the list is now sent back to the AI.
+
 ## 2.0.0 (December 2026)
 
 Version 2: everything below, from the household on the page to the Christmas planner, plus a full menu swap.

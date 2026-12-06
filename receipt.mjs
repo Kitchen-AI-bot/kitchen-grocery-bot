@@ -9,6 +9,7 @@ import {
 import { VERSION } from "./version.mjs";
 import { priceStats } from "./pricewatch.mjs";
 import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
+import { orderCheck } from "./mealcheck.mjs";
 
 export function buildReceipt() {
   const c = cfg();
@@ -200,6 +201,14 @@ export function buildReceipt() {
     carbs_on: CARBS_ON,
     settings: { tea_time: st.tea_time, start_nudge: st.start_nudge, freezer_reminder: st.freezer_reminder, freezer_time: st.freezer_time, alexa_timers: st.alexa_timers },
     missing: preview.missing || [],
+    // the order check: anything a dinner needs that isn't coming, and the last time the real basket was checked
+    order_check: (() => {
+      const oc = orderCheck(plan, preview, { breadOK: !allergyHits("burger buns", ALLERGY).length && !dietList().some(d => /keto|paleo|gluten/i.test(d.name)) });
+      const live = readJSON(DATA + "ordercheck-live.json");
+      const proof = live && live.week === weekStart && (!preview.basket_proof || live.at > preview.basket_proof.at) ? { ...live, live: true } : preview.basket_proof || null;
+      const short = proof && proof.live && mode === "basket" ? proof.short || [] : [];   // straight after a fill these are already "not added" lines
+      return { ...oc, ok: oc.ok && !short.length, proof: proof ? { at: proof.at, checked: proof.checked, live: !!proof.live, short } : null };
+    })(),
     location: c.home_location && Number.isFinite(Number(c.home_location.lat)) ? { lat: Number(c.home_location.lat), lng: Number(c.home_location.lng) } : null,   // for the Auto theme's sunset
     cupboard: [...new Set((cupboard().items || []).map(i => i.name))],
     waste: (preview.waste || []).map(w => ({ ...w, short: shortName(w.title) })),

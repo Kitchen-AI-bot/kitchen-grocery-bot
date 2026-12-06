@@ -155,15 +155,16 @@ export async function haCalendar(r) {
 
 // ---------- what the weekly run, a swap or a problem tells your phone ----------
 const money = n => "£" + Number(n || 0).toFixed(2);
+const checkText = p => (p.orderCheck && p.orderCheck.length ? ` Order check: ${p.orderCheck.slice(0, 3).join("; ")}${p.orderCheck.length > 3 ? "…" : ""}.` : "");
 export async function haResult(p, shopName = "Shop") {
   if (!haNotifyReady() || !p) return;
   if (p.status === "ok" && p.full_swap) {
-    await haNotify(`New menu: ${money(p.total)}`, `The whole menu was swapped: ${(p.to || []).join(", ")}. The basket is updated.`, { url: "/kitchen?app=1&view=week" });
+    await haNotify(`New menu: ${money(p.total)}`, `The whole menu was swapped: ${(p.to || []).join(", ")}. The basket is updated.${checkText(p)}`, { url: "/kitchen?app=1&view=week" });
   } else if (p.status === "ok") {
     const over = p.over_budget_by > 0 ? ` (${money(p.over_budget_by)} over the food budget)` : "";
-    await haNotify(`${shopName} basket ready: ${money(p.total)}`, `Food ${money(p.food)}, snacks ${money(p.extras)}${over}. ${(p.menu || []).join(", ")}.${p.notFound && p.notFound.length ? ` Not found: ${p.notFound.join(", ")}.` : ""}`, { url: "/kitchen?app=1&view=receipt" });
+    await haNotify(`${shopName} basket ready: ${money(p.total)}`, `Food ${money(p.food)}, snacks ${money(p.extras)}${over}. ${(p.menu || []).join(", ")}.${p.notFound && p.notFound.length ? ` Not found: ${p.notFound.join(", ")}.` : ""}${checkText(p)}`, { url: "/kitchen?app=1&view=receipt" });
   } else if (p.status === "swapped") {
-    await haNotify(`Dinner swapped: ${p.day || ""}`, `${p.from || "The old dinner"} is now ${p.to || "a new dinner"}. The basket is updated (${money(p.total)}).`, { url: "/kitchen?app=1&view=week" });
+    await haNotify(`Dinner swapped: ${p.day || ""}`, `${p.from || "The old dinner"} is now ${p.to || "a new dinner"}. The basket is updated (${money(p.total)}).${checkText(p)}`, { url: "/kitchen?app=1&view=week" });
   } else if (p.status === "login_expired") {
     await haNotify(`${shopName} sign-in needed`, `The grocery bot needs you to sign in to ${shopName} again before it can shop. Open Kitchen in Home Assistant: Settings, then Sign in.`, { url: "/kitchen?app=1&view=more" });
   } else if (p.status === "error") {

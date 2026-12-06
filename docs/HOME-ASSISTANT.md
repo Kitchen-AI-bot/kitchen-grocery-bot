@@ -96,7 +96,7 @@ For each file in `home-assistant/automations`:
 | File | What it does |
 |---|---|
 | `grocery_bot_weekly_run.yaml` | Sunday 13:00: starts the weekly run (use this **instead of** the cron line in the setup guide) |
-| `grocery_bot_result.yaml` | "Tesco basket ready" with a Skip button; fills the helpers and the Meals calendar; tells you if the Tesco sign-in has expired or something went wrong |
+| `grocery_bot_result.yaml` | "Tesco basket ready" with a Skip button; fills the helpers and the Meals calendar; tells you if the Tesco sign-in has expired or something went wrong; says if the order check found something missing (2.0.1: copy it again to get that line) |
 | `grocery_bot_skip_button.yaml` | Skip clears the basket for that week |
 | `tea_tonight_alert.yaml` | 4pm: tonight's tea and what to use |
 | `kitchen_tea_and_menu.yaml` | 6:30am and 6pm: the Echo says tonight's tea and shows the kitchen page (needs the Echo) |

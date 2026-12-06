@@ -22,6 +22,7 @@ import { christmasView, christmasSetup, christmasAdd, planChristmas, christmasEr
 import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
+import { basketProof, problemText } from "./mealcheck.mjs";
 import { buildCosts } from "./costs.mjs";
 import { HA, haPublish, haNotify, haNotifyReady, haResult, haCalendar, haSchedule, kitchenUrl, haKitchen, haEchoReady, haOrderChanges } from "./ha.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
@@ -213,9 +214,10 @@ async function weekly() {
       status: "ok", total: r.totals.total, food: r.totals.food, extras: r.totals.extras, essentials: r.totals.essentials || 0, savings: r.totals.clubcard_savings,
       over_budget_by: r.totals.over_budget_by, week_start: r.week_start, mode: r.mode,
       menu: pl.meals.map(m => m.name), days: pl.meals.map(m => m.day), use: buildUse(pl, pr),
-      notAdded: block(fill.out, "NOT ADDED"), notFound: (pr.missing || []).map(m => m.term),
+      notAdded: block(fill.out, "NOT ADDED"), notFound: (pr.missing || []).map(m => m.term), orderCheck: checkLines(),
       waste: wasteText(r), waste_saved: r.totals.waste_saved || 0,
     });
+    await orderCheckAlert("weekly");
     let pw = null;
     try { pw = runPriceWatch(); } catch (e) { console.error("price watch skipped:", e.message); }
     try { await sundaySummary(r, pw); } catch (e) { console.error("summary notification skipped:", e.message); }
@@ -255,7 +257,8 @@ async function swapMeal(day) {
     await run("node", ["saveplan.mjs"]);
     const r = buildReceipt();
     const after = r.meals.find(m => m.dow === day)?.name;
-    await notify({ status: "swapped", day, from: before, to: after, total: r.totals.total, menu: r.meals.map(m => m.name), days: r.meals.map(m => m.dow), use: buildUse(plan(), preview()) });
+    await notify({ status: "swapped", day, from: before, to: after, total: r.totals.total, menu: r.meals.map(m => m.name), days: r.meals.map(m => m.dow), use: buildUse(plan(), preview()), orderCheck: checkLines() });
+    await orderCheckAlert("swap");
     const rc = await run("node", ["recipes.mjs", "--day", day]);
     if (rc.code !== 0) console.error("recipe:", reason(rc));
     const im = await run("node", ["images.mjs"]);
@@ -288,7 +291,8 @@ async function swapMenu() {
     const pl = plan(), pr = preview(), last = (pl.swaps || []).at(-1) || {};
     await notify({ status: "ok", full_swap: true, total: r.totals.total, food: r.totals.food, extras: r.totals.extras, essentials: r.totals.essentials || 0, savings: r.totals.clubcard_savings,
       over_budget_by: r.totals.over_budget_by, week_start: r.week_start, mode: r.mode, menu: pl.meals.map(m => m.name), days: pl.meals.map(m => m.day), use: buildUse(pl, pr),
-      notAdded: block(f.out, "NOT ADDED"), notFound: (pr.missing || []).map(m => m.term), from: last.from || [], to: last.to || [] });
+      notAdded: block(f.out, "NOT ADDED"), notFound: (pr.missing || []).map(m => m.term), orderCheck: checkLines(), from: last.from || [], to: last.to || [] });
+    await orderCheckAlert("new menu");
     const rc = await run("node", ["recipes.mjs"]);                  // recipes for the new dinners (the ones kept keep theirs)
     if (rc.code !== 0) console.error("recipes:", reason(rc));
     const im = await run("node", ["images.mjs"]);
@@ -359,6 +363,79 @@ async function skip() {
     endJob(r.code === 0, "basket cleared");
     return { ok: r.code === 0, undone };
   } catch (e) { endJob(false, String(e)); return { ok: false }; }
+}
+
+// ---------- the order check: everything each dinner needs is on the order, and really in the shop's basket ----------
+const checkNow = () => { try { return (buildReceipt().order_check) || null; } catch { return null; } };
+function checkLines(oc = checkNow()) {
+  if (!oc) return [];
+  return [...(oc.problems || []).map(problemText), ...((oc.proof && oc.proof.short) || []).map(x => `${(x.titles || ["product " + x.sku]).join(", ")}: ${x.unavailable ? "not available for your slot" : x.have ? `only ${x.have} of ${x.want} in the basket` : "not in the basket"}`)];
+}
+// a phone notification when something's missing (the Home Assistant message carries it too)
+async function orderCheckAlert(why, oc = checkNow()) {
+  const lines = checkLines(oc);
+  if (!lines.length) return false;
+  const body = (lines.length === 1 ? lines[0] : lines.slice(0, 3).join("; ") + (lines.length > 3 ? ` and ${lines.length - 3} more` : "")) + ". Open the kitchen page to fix it.";
+  return phoneNotify({ title: `Order check: ${lines.length} thing${lines.length > 1 ? "s" : ""} missing`, body: body.slice(0, 290), url: "/kitchen?app=1&view=receipt", tag: "ordercheck-" + why });
+}
+// read the real basket and check every product the bot put in it is still there (read-only: changes nothing)
+async function liveProof() {
+  const pv = preview();
+  if (!pv || cfg().fill_mode === "list") return { ok: true, skipped: "list" };
+  await ensureDisplay();
+  const r = await run(...shopCmd(["basket", "get"]));
+  if (r.code !== 0) return { ok: false, error: LOGIN.test((r.out || "") + (r.err || "")) ? "signin" : "couldn't read the basket" };
+  let b; try { b = JSON.parse(r.out); } catch { return { ok: false, error: "couldn't read the basket" }; }
+  const lines = [...(pv.dinnerLines || []), ...(pv.dayMealLines || []), ...(pv.extraLines || []), ...(pv.staples || []), ...(pv.essentialLines || [])].filter(l => l.sku && l.fill_status !== "not_added");
+  const want = new Map(); for (const l of lines) want.set(String(l.sku), (want.get(String(l.sku)) || 0) + (Number(l.qty) || 1));
+  const short = basketProof(want, b).map(x => { const ls = lines.filter(l => String(l.sku) === x.sku); return { ...x, titles: ls.map(l => l.short || shortName(l.title)), for: [...new Set(ls.map(l => l.for))].join(", ") }; });
+  const out = { week: pv.week_start, at: new Date().toISOString(), checked: want.size, short, ok: !short.length };
+  writeJSON(DATA + "ordercheck-live.json", out);
+  return out;
+}
+async function basketCheck() {
+  if (running) return;
+  startJob("basket check");
+  try {
+    const res = await liveProof();
+    if (res.error) return endJob(false, res.error === "signin" ? needSignin() : `Couldn't read the ${SN()} basket just now. Try again in a minute.`);
+    const oc = checkNow(), n = checkLines(oc).length;
+    endJob(true, n ? `Order check: ${n} thing${n > 1 ? "s" : ""} missing` : res.skipped ? "Order check: every dinner has what it needs" : `Order check: all ${res.checked} products are in the ${SN()} basket, and every dinner has what it needs`);
+  } catch (e) { endJob(false, String(e).slice(0, 200)); }
+}
+// "Fix it": the must-haves the check found missing go on that dinner's shopping, then the basket is filled again
+async function orderFix() {
+  startJob("order fix");
+  const c = cfg();
+  try {
+    await ensureDisplay();
+    const op = await orderPlaced();
+    if (op.placed) return endJob(false, `This week's order has already been placed, so add it in ${shop().site} instead (you can change the order until the cut-off).`);
+    if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
+    const oc = checkNow(), pl = plan();
+    const fixes = ((oc && oc.problems) || []).filter(p => p.kind === "need" && p.fix);
+    const retry = ((oc && oc.problems) || []).filter(p => p.kind === "not_added").length + ((oc && oc.proof && oc.proof.short) || []).length;   // the refill tries these again
+    if (!fixes.length && !retry) return endJob(true, "Nothing to add: every dinner has what it needs.");
+    const added = [];
+    for (const f of fixes) {
+      const m = pl.meals.find(x => x.day === f.day && !x.away);
+      if (!m) continue;
+      m.ingredients = m.ingredients || [];
+      if (m.ingredients.some(i => String(i.search_term).toLowerCase() === f.fix.search_term)) continue;
+      m.ingredients.push({ search_term: f.fix.search_term, quantity: Math.max(1, Math.min(3, Math.ceil(headcount(c, m.day).eaters / (f.fix.per || 4)))), est_cost_gbp: f.fix.est || 1, added_by: "check" });
+      added.push(`${f.fix.search_term} (${DAY_NAMES[f.day]})`);
+    }
+    writeJSON(DATA + "plan-latest.json", pl);
+    const fl = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
+    if (fl.code !== 0) {
+      const login = LOGIN.test((fl.out || "") + (fl.err || ""));
+      return endJob(false, login ? needSignin() : "Basket update failed: " + reason(fl).split("\n").at(-1));
+    }
+    await run("node", ["saveplan.mjs"]);
+    try { fs.rmSync(DATA + "ordercheck-live.json", { force: true }); } catch { /* fine */ }
+    const left = checkLines();
+    endJob(true, (added.length ? `Added ${added.join(", ")}. ` : "Tried the basket again. ") + (left.length ? `Still to sort by hand: ${left.join("; ")}` : "Every dinner now has what it needs."));
+  } catch (e) { endJob(false, String(e).slice(0, 200)); }
 }
 
 // ---------- order check (shared by swaps and essentials) ----------
@@ -1089,7 +1166,12 @@ async function checkoutReminder() {
   if (now.mins < at || now.mins > at + 10) return;
   const done = readJSON(DATA + "nudges.json", {}), day = done[now.date] || {};
   if (day.checkout) return;
-  const ok = await kitchenHook({ action: "notify", title: `${SN()} basket not checked out`, message: `This week's shop (£${Number(r.totals.total).toFixed(2)}) is still in the basket. Check out tonight for tomorrow's delivery.` });
+  day.checkout = "checking"; done[now.date] = day; writeJSON(DATA + "nudges.json", done);
+  let extra = "";
+  if (!running) {                                                // one last look at the real basket before you check out
+    try { const res = await liveProof(); const n = checkLines().length; if (!res.error) extra = n ? ` Order check: ${n} thing${n > 1 ? "s" : ""} missing, see the kitchen page.` : " Order check: everything's in."; } catch { /* the reminder still goes */ }
+  }
+  const ok = await kitchenHook({ action: "notify", title: `${SN()} basket not checked out`, message: `This week's shop (£${Number(r.totals.total).toFixed(2)}) is still in the basket. Check out tonight for tomorrow's delivery.${extra}` });
   day.checkout = ok ? "sent" : "failed"; done[now.date] = day; writeJSON(DATA + "nudges.json", done);
 }
 setInterval(() => { checkoutReminder().catch(e => console.error("checkout reminder:", e.message)); }, 60 * 1000);
@@ -1479,7 +1561,7 @@ function settingsUpdate(body) {
     if (body.monthly_budget_gbp === null || body.monthly_budget_gbp === "") out.monthly_budget_gbp = null;
     else { const n = Math.round(Number(body.monthly_budget_gbp)); if (!(n >= 100 && n <= 2000)) return [400, { error: "monthly budget must be £100-£2,000 (or blank to work it out from the weekly budget)" }]; out.monthly_budget_gbp = n; }
   }
-  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare"]) if (body[k] !== undefined) out[k] = !!body[k];
+  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare", "order_check_ai"]) if (body[k] !== undefined) out[k] = !!body[k];
   if (body.leftovers_use !== undefined) { if (!["dinner", "lunch"].includes(body.leftovers_use)) return [400, { error: "the extra portions go to a dinner or a lunch" }]; out.leftovers_use = body.leftovers_use; }
   if (body.kids_day !== undefined) { if (!DAYS.includes(body.kids_day)) return [400, { error: "kids' night: Mon to Sun" }]; out.kids_day = body.kids_day; }
   if (body.backup_time !== undefined) { const t = time(body.backup_time, 0, 23 * 60 + 59); if (!t) return [400, { error: "backup time: 00:00 to 23:59" }]; out.backup_time = t; }
@@ -1689,6 +1771,22 @@ http.createServer(async (req, res) => {
     return e ? send(200, { entry: e, name: e.name, recipe: asCookRecipe(e) }) : send(404, { error: "not in the cookbook" });
   }
   if (req.method === "GET" && p === "/api/kids") return send(200, kidsView());
+  if (req.method === "GET" && p === "/api/ordercheck") {
+    const r = (() => { try { return buildReceipt(); } catch { return null; } })();
+    if (!r) return send(404, { error: "no week planned yet" });
+    return send(200, { busy: running && /basket check|order fix/.test(job.task || ""), status: r.status, week_start: r.week_start, ...r.order_check, lines: checkLines(r.order_check) });
+  }
+  if (req.method === "POST" && ["/api/ordercheck/run", "/api/ordercheck/fix"].includes(p)) {
+    if (!lan) return send(403, { error: "home network only" });
+    if (running) return send(409, { error: "busy", task: job.task });
+    const r = readJSON(DATA + "receipt-latest.json");
+    if (!r) return send(404, { error: "no week planned yet" });
+    if (p === "/api/ordercheck/fix") {
+      if (!["basket", "list"].includes(r.status)) return send(409, { error: `already ordered - add it in ${shop().site} instead` });
+      orderFix(); return send(202, { started: true });
+    }
+    basketCheck(); return send(202, { started: true });
+  }
   if (req.method === "GET" && p === "/api/compare") return send(200, { busy: compareBusy, on: settings().price_compare !== false, ...(compareView() || {}) });
   if (req.method === "GET" && p === "/api/christmas") return send(200, { busy: xmasBusy, ...christmasView() });
   if (req.method === "POST" && ["/api/compare/run", "/api/christmas"].includes(p)) {

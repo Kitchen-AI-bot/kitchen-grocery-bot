@@ -35,7 +35,9 @@ actions:
           }}{% if trigger.json.over_budget_by | default(0) | float(0) > 0 %} (£{{
           ''%.2f'' | format(trigger.json.over_budget_by | default(0) | float(0))
           }} over the food budget){% endif %}. {{ menu | join('', '') }}.{% if trigger.json.notFound
-          %} Not found: {{ trigger.json.notFound | join('', '') }}.{% endif %}'
+          %} Not found: {{ trigger.json.notFound | join('', '') }}.{% endif %}{% if
+          trigger.json.orderCheck %} Order check: {{ trigger.json.orderCheck[:3] | join(''; '')
+          }}.{% endif %}'
         data:
           url: https://www.tesco.com/groceries/en-GB/trolley
           actions:
@@ -112,7 +114,8 @@ actions:
         title: 'Dinner swapped: {{ nice_date }}'
         message: '{{ trigger.json.from }} → {{ new_meal }}. Basket now £{{ ''%.2f''
           | format(trigger.json.total | default(0) | float(0)) }}. Delete the old
-          "Tea: {{ trigger.json.from }}" entry from the Meals calendar.'
+          "Tea: {{ trigger.json.from }}" entry from the Meals calendar.{% if trigger.json.orderCheck
+          %} Order check: {{ trigger.json.orderCheck[:3] | join(''; '') }}.{% endif %}'
     - action: input_text.set_value
       target:
         entity_id: input_text.grocery_total

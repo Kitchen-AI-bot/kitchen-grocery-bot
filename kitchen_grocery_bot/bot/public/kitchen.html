@@ -1293,6 +1293,22 @@
   .week-swapall { display: flex; justify-content: center; padding: .35rem 0 .1rem; flex: none; }
   .week-swapall .btn { min-height: 2.2rem; font-size: .85rem; padding: 0 .9rem; }
   .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); font-weight: 700; text-decoration: underline; cursor: pointer; }
+  /* 2.0.1: the order check */
+  .oc-card { border-radius: 18px; padding: .2rem 1rem .7rem; margin: .4rem 0 1rem; }
+  .oc-card h3 { background: transparent !important; position: static !important; }
+  .oc-card.bad { background: var(--red-soft); }
+  .oc-card.bad h3 span { color: var(--red); }
+  .oc-card.bad .row { border-top-color: rgba(180,40,40,.14); }
+  .oc-card.bad .thumb { background: var(--card); color: var(--red); }
+  .oc-card .why { color: var(--ink-2); }
+  .oc-card.good { background: var(--accent-soft); padding: .7rem 1rem; }
+  .oc-ok { display: flex; align-items: center; gap: .75rem; }
+  .oc-ok > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .oc-ok small { color: var(--ink-2); font-size: .82rem; }
+  .oc-i { width: 2rem; height: 2rem; border-radius: 50%; background: var(--card); color: var(--accent); display: grid; place-items: center; flex: none; }
+  .oc-i svg { width: 1.1rem; height: 1.1rem; }
+  .oc-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .6rem; }
+  .oc-card .hint { margin: .5rem 0 0; }
 </style>
 </head>
 <body>
@@ -1450,6 +1466,7 @@
       <section class="set-group">
         <h3>Shopping checks</h3>
         <div class="set-row"><span><b>Brands</b><small id="brandNote">Branded: well-known brands first. Mixed: brands only where you said so. Super saver: always the cheapest, usually the shop’s own brand</small></span><select id="sBrands" class="set-select" aria-label="Brands"><option value="branded">Branded</option><option value="mixed">Mixed</option><option value="saver">Super saver</option></select></div>
+        <div class="set-row"><span><b>AI double-check of the shopping</b><small>After each menu is planned, the AI reads every recipe against its shopping list and adds anything missing (taco seasoning, rice for the curry…). The basket check runs either way</small></span><label class="sw"><input id="sOrderAI" type="checkbox" aria-label="AI double-check of the shopping"><i></i></label></div>
         <div class="set-row"><span><b id="cmpLabel">Compare with Sainsbury's</b><small>After Sunday's shop is planned, the same basket is priced at the other shop and you're told which is cheaper (History). Nothing is switched</small></span><label class="sw"><input id="sCompare" type="checkbox" aria-label="Compare prices with the other shop"><i></i></label></div>
         <div class="set-row"><span><b>Use-by nudges</b><small>After the delivery: fresh things that won't last until their dinner (with a swap), and a phone alert the evening before something runs out. Plans fish and mince early in the week</small></span><label class="sw"><input id="sUseby" type="checkbox" aria-label="Use-by nudges"><i></i></label></div>
         <div class="set-row"><span><b>Waste check</b><small>Before the basket is filled: takes out doubles, things already in, and long-lasting things bought lately</small></span><label class="sw"><input id="sWaste" type="checkbox" aria-label="Waste check"><i></i></label></div>
@@ -1690,6 +1707,8 @@
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
     auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>'
   };
+  ICONS.check = '<path d="M4.5 12.5l4.8 4.8L19.5 7"/>';
+  ICONS.alert = '<path d="M12 3.2 2.4 20h19.2z"/><path d="M12 10v4.2"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/>';
   function icon(name) { return SVG_OPEN + (ICONS[name] || ICONS.plate) + '</svg>'; }
   // which picture and colour a dinner gets (first match wins, so "chicken pie" is a pie)
   var KINDS = [
@@ -2121,7 +2140,7 @@
       { title: 'Carried over from last week · outside the budget', items: items.filter(function (i) { return i.group === 'carried'; }) },
       { title: 'Christmas dinner · outside the budget', items: items.filter(function (i) { return i.group === 'christmas'; }) }
     ];
-    var html = '', waste = d.waste || [];
+    var html = orderCheckCard(d), waste = d.waste || [];
     if (waste.length && !state.filter) {
       var wSaved = (d.totals || {}).waste_saved || waste.reduce(function (t, w) { return t + (w.saved || 0); }, 0);
       html += '<section class="group waste-card"><h3><span>Waste check took off ' + waste.length + ' thing' + (waste.length > 1 ? 's' : '') + '</span><span class="num">saved ' + money(wSaved) + '</span></h3>' + waste.map(function (w) {
@@ -2143,6 +2162,45 @@
     else $('filter').hidden = true;
   }
 
+  // ---------- the order check card (Basket) ----------
+  function ocShow(d) { return d && d.order_check && ['basket', 'list', 'ordered'].indexOf(d.status) !== -1; }
+  function ocItems(d) {
+    var oc = d.order_check || {}, out = (oc.problems || []).map(function (p) { return { day: p.day, title: p.item.charAt(0).toUpperCase() + p.item.slice(1), meal: p.meal, why: p.why, fix: !!p.fix, kind: p.kind }; });
+    var GROUPS = { staple: 'Weekly staples', extras: 'Snacks & drinks', essentials: 'Essentials', carried: 'Carried over', christmas: 'Christmas dinner', breakfast: 'Breakfast', lunch: 'Lunch', 'breakfast and lunch': 'Breakfast & lunch' };
+    ((oc.proof && oc.proof.short) || []).forEach(function (x) {
+      var days = String(x['for'] || '').split(/,\s*/).filter(function (v) { return /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(v); });
+      var meals = days.map(function (dd) { var m = (d.meals || []).filter(function (mm) { return mm.dow === dd && !mm.away; })[0]; return m ? m.name : ''; }).filter(Boolean);
+      var t = (x.titles || []).join(', ') || 'Product ' + x.sku;
+      out.push({ day: days.length ? days.join(', ') : null, title: t.charAt(0).toUpperCase() + t.slice(1), meal: days.length ? meals.join(', ') : GROUPS[x['for']] || x['for'] || '', kind: 'basket',
+        why: x.unavailable ? SHOPN() + ' says it\'s not available for your slot' : x.have ? 'only ' + x.have + ' of ' + x.want + ' in the ' + SHOPN() + ' basket' : 'not in the ' + SHOPN() + ' basket any more' });
+    });
+    return out;
+  }
+  function orderCheckCard(d) {
+    if (!ocShow(d)) return '';
+    var oc = d.order_check, items = ocItems(d), pf = oc.proof, live = d.mode !== 'list' && d.status === 'basket';
+    if (state.filter) items = items.filter(function (x) { var m = mealFor(d, state.filter); return m && x.day && m.dow === x.day; });
+    var when = pf && pf.at ? fmtTime(pf.at) : '', nFix = items.filter(function (x) { return x.fix; }).length;
+    var nRetry = d.mode === 'list' ? 0 : items.filter(function (x) { return x.kind === 'not_added' || x.kind === 'basket'; }).length, canFix = canChange(d) && (nFix || nRetry);
+    if (!items.length) {
+      if (state.filter) return '';
+      return '<section class="group oc-card good"><div class="oc-ok"><span class="oc-i">' + icon('check') + '</span><span><b>Order check</b><small>Every dinner has what it needs' +
+        (pf && d.mode !== 'list' ? ' · all ' + pf.checked + ' products ' + (pf.live ? 'still in' : 'went into') + ' your ' + esc(SHOPN()) + ' basket' + (when ? ' (' + esc(when) + ')' : '') : '') + '</small></span>' +
+        (live ? '<button type="button" class="btn ghost xs" data-ocrun>Check again</button>' : '') + '</div></section>';
+    }
+    return '<section class="group oc-card bad"><h3><span>Order check: ' + items.length + ' thing' + (items.length > 1 ? 's' : '') + ' missing</span></h3>' + items.map(function (x) {
+      return '<div class="row"><span class="thumb noimg">' + icon('alert') + '</span><div class="name"><span>' + esc(x.title) + '</span><div class="meta">' + (x.day ? '<span class="tag">' + esc(x.day) + '</span>' : '') +
+        '<span class="why">' + (x.meal ? esc(x.meal) + ': ' : '') + esc(x.why) + (x.kind === 'not_found' ? ' · add it by hand' : x.kind === 'protein' ? ' · add it by hand, or swap the dinner' : '') + '</span></div></div><span></span></div>';
+    }).join('') +
+      '<div class="oc-actions">' + (canFix ? '<button type="button" class="btn solid xs" data-ocfix>' + (nFix && nRetry ? 'Fix them' : nFix ? 'Add ' + (nFix > 1 ? 'them' : 'it') + ' to the ' + (d.mode === 'list' ? 'list' : 'basket') : 'Try adding ' + (nRetry > 1 ? 'them' : 'it') + ' again') + '</button>' : '') +
+      (live ? '<button type="button" class="btn ghost xs" data-ocrun>Check the basket again</button>' : '') + '</div>' +
+      (d.status === 'ordered' ? '<p class="hint">The order\'s placed, so add these in ' + esc(SHOPN()) + ' before the cut-off.</p>' : pf && pf.live && when ? '<p class="hint">Last checked against your ' + esc(SHOPN()) + ' basket at ' + esc(when) + '.</p>' : '') + '</section>';
+  }
+  $('receipt').addEventListener('click', function (e) {
+    var fx = e.target.closest('[data-ocfix]'), rn = e.target.closest('[data-ocrun]');
+    if (fx && !fx.disabled) { fx.disabled = true; post('api/ordercheck/fix', {}).then(function () { busy('Adding what\'s missing…', 'Order check'); }).catch(function (er) { fx.disabled = false; toast('Couldn\'t fix it: ' + er.message); }); }
+    if (rn && !rn.disabled) { rn.disabled = true; post('api/ordercheck/run', {}).then(function () { busy('Checking the ' + SHOPN() + ' basket…', 'Basket check'); }).catch(function (er) { rn.disabled = false; toast('Couldn\'t check: ' + er.message); }); }
+  });
   $('receipt').addEventListener('click', function (e) {
     var sk = e.target.closest('[data-skip]');
     if (sk && !sk.disabled) {
@@ -2388,6 +2446,8 @@
     tiles.push(['basket', 'Add an essential', 'Nappies, toothpaste…', function () { goView('essentials'); }, false]);
     tiles.push(['list', 'Shopping list', ((t.item_count || 0) + ' items'), function () { goView('receipt'); }, false]);
     tiles.splice(Math.min(tiles.length, tiles.findIndex(function (x) { return x[0] === 'vote'; }) + 1), 0, themeTile);
+    var ocN = ocShow(d) ? ocItems(d).length : 0;
+    if (ocN) tiles.unshift(['alert', 'Order check', ocN + ' thing' + (ocN > 1 ? 's' : '') + ' missing', function () { goView('receipt'); }, true]);
     tiles = tiles.slice(0, 4);
     $('hActions').innerHTML = tiles.map(function (x, i) { return '<button type="button" class="qa' + (x[4] ? ' warm' : '') + '" data-qa="' + i + '"><span class="qi">' + icon(x[0]) + '</span><span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></button>'; }).join('');
     $('hActions').onclick = function (e) { var q = e.target.closest('[data-qa]'); if (q) tiles[Number(q.getAttribute('data-qa'))][3](); };
@@ -3862,6 +3922,7 @@
     $('leftNote').textContent = s.leftovers === true ? (s.leftovers_use === 'lunch' ? (s.lunch === true ? 'One dinner a week is a double batch for the next day’s lunches. From the next plan' : 'Lunches are off (Breakfast and lunch), so the extra is a second tea instead') : 'One dinner a week is a double batch, eaten again a night or two later: nothing to buy that night. From the next plan') : 'One dinner a week is a double batch, and the extra is another night’s tea or the next day’s lunch';
     $('sUseby').checked = s.useby_nudges !== false;
     $('sCompare').checked = s.price_compare !== false;
+    $('sOrderAI').checked = s.order_check_ai !== false;
     $('cmpLabel').textContent = 'Compare with ' + ((s.shop && s.shop.id) === 'sainsburys' ? 'Tesco' : 'Sainsbury’s');
     $('hhKidsDay').value = s.kids_day || 'Fri';
     var hasKids = (s.kids_names || []).length || (s.household && DAY_KEYS.some(function (d) { var h = s.household.headcount[d] || {}; return (h.kids || 0) + (h.toddlers || 0) > 0; }));
@@ -3968,6 +4029,7 @@
   $('hhKidName').addEventListener('keydown', function (e) { if (e.key === 'Enter') hhAddKid(); });
   $('sLeft').addEventListener('change', function () { saveSetting({ leftovers: this.checked }, this.checked ? 'Cook once, eat twice: from the next plan' : 'No double batches from the next plan'); });
   $('sLeftUse').addEventListener('change', function () { saveSetting({ leftovers_use: this.value }, this.value === 'lunch' ? 'The double batch is for the next day’s lunch' : 'The double batch is a second tea'); });
+  $('sOrderAI').addEventListener('change', function () { saveSetting({ order_check_ai: this.checked }, this.checked ? 'AI double-check on' : 'AI double-check off (the basket check still runs)'); });
   $('sCompare').addEventListener('change', function () { saveSetting({ price_compare: this.checked }, this.checked ? 'Price check on: after Sunday’s shop' : 'Price check off'); });
   $('sUseby').addEventListener('change', function () { saveSetting({ useby_nudges: this.checked }, this.checked ? 'Use-by nudges on' : 'Use-by nudges off'); });
   $('hhKidsDay').addEventListener('change', function () { saveSetting({ kids_day: this.value }, 'Kids’ night: ' + DAY_FULL[this.value]); });

@@ -46,6 +46,12 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.0.1: please try
+
+- [ ] **Order check:** after Sunday's run, open the Basket tab. Is the order check card green? If it's red, was it right about what was missing?
+- [ ] **Must-haves:** look at a taco, fajita, curry or burger night. Did it have everything you'd need to cook it (shells, wraps, seasoning, rice, buns)? Did anything get bought that you already had in the cupboard?
+- [ ] **Check the basket again:** remove something from your Tesco basket by hand, then tap **Check the basket again**. Did it spot it? Did **Try adding it again** put it back?
+
 ## New in 2.0: please try
 
 - [ ] **Swap the whole menu:** try it on a week you don't fancy. Was the new menu completely different, with nothing you'd swapped out coming back? Did the basket update?

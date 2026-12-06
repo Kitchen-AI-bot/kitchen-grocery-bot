@@ -41,7 +41,7 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   diets: [], spice: null, step_pictures: true, carbs: false, brands: "mixed",
   breakfast: false, lunch: false, bf_quick: true, bf_fryup: true, fryup_days: ["Sat", "Sun"], lunch_quick: true, lunch_healthy: true, lunch_days: "every",
   breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
-  monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true,
+  monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true, order_check_ai: true,
   leftovers_use: "dinner", kids_day: "Fri" };
 // what the kitchen cooks with (Settings → Cooking): an oven, an air fryer (no oven), or both
 export const APPLIANCES = ["oven", "airfryer", "both"];
