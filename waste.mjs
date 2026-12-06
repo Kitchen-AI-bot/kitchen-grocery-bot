@@ -85,6 +85,7 @@ export function wasteCheck({ lines, staples, essentialLines, weekStart, cupItems
       first.qty = Math.max(first.qty, l.qty);
       first.days = [...new Set([...(first.days || []), ...(l.days || [])])];
       first.byDay = { ...(l.byDay || {}), ...(first.byDay || {}) };
+      if (l.kidsByDay || first.kidsByDay) first.kidsByDay = { ...(l.kidsByDay || {}), ...(first.kidsByDay || {}) };
       first.for = first.days.join(", ");
       drop(l, `one pack covers ${first.days.length} dinners`, "merged", before - cost(first).total);
     }

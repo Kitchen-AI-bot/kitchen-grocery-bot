@@ -2,6 +2,10 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.1.0 (December 2026)
+
+- **Kids' tea** (Settings → Household): on the nights you choose, the children have their own easy tea (nuggets, fish fingers, pizza…), a different one each night and changed every week, and the dinner is just for the adults. It's bought with that night's shopping, inside the food budget.
+
 ## 2.0.1 (December 2026)
 
 - **The order check:** every dinner gets its must-haves (taco shells and seasoning, rice for the curry, buns for the burgers…), the recipe steps are checked against the shopping, and the AI double-checks the rest.

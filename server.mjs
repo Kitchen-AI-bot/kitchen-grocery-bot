@@ -23,6 +23,7 @@ import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs"
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
 import { basketProof, problemText } from "./mealcheck.mjs";
+import { KIDS_TEAS, KIDS_TEA_NAMES } from "./kidstea.mjs";
 import { buildCosts } from "./costs.mjs";
 import { HA, haPublish, haNotify, haNotifyReady, haResult, haCalendar, haSchedule, kitchenUrl, haKitchen, haEchoReady, haOrderChanges } from "./ha.mjs";
 import { scanCupboard, tidyName } from "./cupboardscan.mjs";
@@ -1437,7 +1438,8 @@ function householdView(c = cfg()) {
 function settingsView() {
   const c = cfg(), sh = shop();
   return { ...settings(), ha: HA, ha_notify: haNotifyReady(), household: householdView(c), auto_monthly_budget: autoMonthlyBudget(), backup: backupView(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
-    diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name) };
+    diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name),
+    kids_tea_list: KIDS_TEAS.map(([name, items]) => ({ name, items: items.map(i => i[0]) })) };
 }
 function settingsUpdate(body) {
   const s = settings(), out = {};
@@ -1561,7 +1563,27 @@ function settingsUpdate(body) {
     if (body.monthly_budget_gbp === null || body.monthly_budget_gbp === "") out.monthly_budget_gbp = null;
     else { const n = Math.round(Number(body.monthly_budget_gbp)); if (!(n >= 100 && n <= 2000)) return [400, { error: "monthly budget must be £100-£2,000 (or blank to work it out from the weekly budget)" }]; out.monthly_budget_gbp = n; }
   }
-  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare", "order_check_ai"]) if (body[k] !== undefined) out[k] = !!body[k];
+  for (const k of ["backup_nightly", "leftovers", "useby_nudges", "price_compare", "order_check_ai", "kids_tea"]) if (body[k] !== undefined) out[k] = !!body[k];
+  // Settings → Household → Kids' tea: the nights, which favourites, and the family's own
+  if (body.kids_tea_days !== undefined) {
+    if (!Array.isArray(body.kids_tea_days) || body.kids_tea_days.some(d => !DAYS.includes(d))) return [400, { error: "kids' tea nights: Mon to Sun" }];
+    out.kids_tea_days = DAYS.filter(d => body.kids_tea_days.includes(d));
+  }
+  if (body.kids_tea_off !== undefined) {
+    if (!Array.isArray(body.kids_tea_off)) return [400, { error: "kids' tea: a list of favourites to leave out" }];
+    out.kids_tea_off = KIDS_TEA_NAMES.filter(n => body.kids_tea_off.includes(n));
+  }
+  if (body.kids_tea_own !== undefined) {
+    if (!Array.isArray(body.kids_tea_own) || body.kids_tea_own.length > 8) return [400, { error: "kids' tea: up to 8 of your own" }];
+    const own = [];
+    for (const o of body.kids_tea_own) {
+      const name = clean(String((o && o.name) || "").replace(/<[^>]*>/g, " "), 60);
+      const items = (Array.isArray(o && o.items) ? o.items : []).map(t => clean(String(t || "").replace(/<[^>]*>/g, " "), 50)).filter(t => t.length > 1).slice(0, 6);
+      if (name.length < 2 || !items.length) return [400, { error: "each kids' tea needs a name and at least one thing to buy" }];
+      if (!own.some(x => x.name.toLowerCase() === name.toLowerCase())) own.push({ name, items });
+    }
+    out.kids_tea_own = own;
+  }
   if (body.leftovers_use !== undefined) { if (!["dinner", "lunch"].includes(body.leftovers_use)) return [400, { error: "the extra portions go to a dinner or a lunch" }]; out.leftovers_use = body.leftovers_use; }
   if (body.kids_day !== undefined) { if (!DAYS.includes(body.kids_day)) return [400, { error: "kids' night: Mon to Sun" }]; out.kids_day = body.kids_day; }
   if (body.backup_time !== undefined) { const t = time(body.backup_time, 0, 23 * 60 + 59); if (!t) return [400, { error: "backup time: 00:00 to 23:59" }]; out.backup_time = t; }

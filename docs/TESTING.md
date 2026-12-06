@@ -46,6 +46,11 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.1: please try
+
+- [ ] **Kids' tea:** turn it on in Settings → Household. On the kids' tea nights, did the basket have the children's food in sensible amounts? Was the adults' dinner the right size for just the adults?
+- [ ] **Favourites:** untick one and add your own. Did the next plan follow it? Did the children get something different each night and each week?
+
 ## New in 2.0.1: please try
 
 - [ ] **Order check:** after Sunday's run, open the Basket tab. Is the order check card green? If it's red, was it right about what was missing?

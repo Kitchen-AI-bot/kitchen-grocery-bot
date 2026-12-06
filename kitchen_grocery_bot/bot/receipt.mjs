@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
-  r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES,
+  r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES, dinnerHeadcount,
   allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel, carbInfo,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
@@ -82,12 +82,15 @@ export function buildReceipt() {
     return { total_minutes: mins, start_at: minsToHHMM(start), tea_at: minsToHHMM(teaAt), delivery_day: date === delDate };
   };
   const cupByDay = {};
-  for (const u of preview.cupboardUsed || []) (cupByDay[u.day] = cupByDay[u.day] || []).push(u.item);
+  const kidsCupByDay = {};
+  for (const u of preview.cupboardUsed || []) { const t = u.kids ? kidsCupByDay : cupByDay; (t[u.day] = t[u.day] || []).push(u.item); }
   const meals = plan.meals.map((m, i) => {
     const day = m.day || DAYS[i % 7];
     const date = dateOf(day);
-    const mine = preview.dinnerLines.filter(l => (l.days || []).includes(day));
-    const h = headcount(planConfig(c, plan), day);
+    const kq = l => (l.kidsByDay && l.kidsByDay[day]) || 0, aq = l => ((l.byDay && l.byDay[day]) || l.qty) - kq(l);
+    const all = preview.dinnerLines.filter(l => (l.days || []).includes(day));
+    const mine = all.filter(l => aq(l) > 0), kidsLines = all.filter(l => kq(l) > 0);   // the adults' dinner and the kids' tea
+    const h = dinnerHeadcount(planConfig(c, plan), day, m);
     const g = (plan.guests && plan.guests[day]) || null;
     const rec = recipes[date] && recipes[date].name === m.name ? recipes[date] : null;
     return {
@@ -118,6 +121,9 @@ export function buildReceipt() {
         return hit.size ? [...hit] : null;
       })() : null,
       label_checks: rec && rec.recipe && (rec.recipe.label_checks || []).length ? rec.recipe.label_checks : null,
+      kids_tea: m.kids_tea && !m.away ? { name: m.kids_tea.name, kids: h.kids_tea || m.kids_tea.kids || null,
+        items: [...kidsLines.map(l => l.short || shortName(l.title)), ...(kidsCupByDay[day] || []).map(x => `${x} (cupboard)`)], item_ids: kidsLines.map(l => String(l.sku)),
+        cost: preview.kidsTeaCosts && preview.kidsTeaCosts[day] != null ? preview.kidsTeaCosts[day] : null } : null,
     };
   });
 

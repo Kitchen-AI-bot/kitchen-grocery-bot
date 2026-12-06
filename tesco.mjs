@@ -34,19 +34,28 @@ const MAX_MERGE = /onion|carrot|potato|pepper|garlic|stock|sauce|seasoning|powde
 const merged = new Map();
 const cupboardUsed = [];
 for (const meal of plan.meals) {
-  for (const ing of meal.ingredients) {
+  // the dinner's ingredients, then that night's kids' tea (Settings → Household → Kids' tea): both are that night's shopping
+  const uses = [...(meal.ingredients || []).map(i => [i, false]), ...((meal.kids_tea && meal.kids_tea.items) || []).map(i => [i, true])];
+  for (const [ing, kids] of uses) {
+    if (!ing || !ing.search_term) continue;
     const key = ing.search_term.toLowerCase().trim();
     const cup = inCupboard(ing.search_term, cupItems);
     if (!ing.quantity || ing.quantity < 1 || cup) {
-      if (cup || ing.quantity === 0) cupboardUsed.push({ term: ing.search_term, day: meal.day, item: cup ? cup.name : ing.search_term });
+      if (cup || ing.quantity === 0) cupboardUsed.push({ term: ing.search_term, day: meal.day, item: cup ? cup.name : ing.search_term, ...(kids ? { kids: true } : {}) });
       continue;
     }
-    const cur = merged.get(key) || { term: ing.search_term, qty: 0, byDay: {}, meals: [] };
-    cur.qty = MAX_MERGE.test(key) ? Math.max(cur.qty, ing.quantity) : cur.qty + ing.quantity;
+    const cur = merged.get(key) || { term: ing.search_term, qty: 0, byDay: {}, kidsByDay: {}, meals: [], kidsN: 0, kidsPer: 0 };
+    if (kids && ing.per) { cur.kidsN += ing.n || 1; cur.kidsPer = ing.per; }         // kids' tea: whole packs for the week's portions
+    else cur.qty = MAX_MERGE.test(key) ? Math.max(cur.qty, ing.quantity) : cur.qty + ing.quantity;
     cur.byDay[meal.day] = (cur.byDay[meal.day] || 0) + ing.quantity;
+    if (kids) cur.kidsByDay[meal.day] = (cur.kidsByDay[meal.day] || 0) + ing.quantity;
     cur.meals.push(meal.day);
     merged.set(key, cur);
   }
+}
+for (const [key, cur] of merged) if (cur.kidsN) {
+  const kq = Math.min(6, Math.ceil(cur.kidsN / cur.kidsPer));
+  cur.qty = MAX_MERGE.test(key) ? Math.max(cur.qty, kq) : cur.qty + kq;
 }
 
 // ---------- 1b. extras (fixed + rotating, kept stable for the whole week so a meal swap doesn't reshuffle them) ----------
@@ -218,6 +227,7 @@ for (const m of merged.values()) {
   lines.push({
     fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null, link: p.link || null,
     days: extra || daymeal ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : daymeal ? dmFor : [...new Set(m.meals)].join(", "),
+    kidsByDay: m.kidsByDay && Object.keys(m.kidsByDay).length ? m.kidsByDay : undefined,
     term: m.term, extra, daymeal: daymeal || undefined, dm_for: daymeal ? m.dmFor : undefined, rotating: rotTerms.has(m.term), cands,
     alt: cands.cheapest && String(cands.cheapest.sku) !== String(p.sku) ? cands.cheapest : undefined,   // a cheaper match (cost breakdown)
   });
@@ -365,6 +375,12 @@ for (const l of dinnerLines) {
   const req = Object.values(l.byDay).reduce((a, b) => a + b, 0) || 1;
   for (const [d, q] of Object.entries(l.byDay)) mealCosts[d] = r2(mealCosts[d] + total * (q / req));
 }
+// what each night's kids' tea costs (its share of the lines it uses)
+const kidsTeaCosts = {};
+for (const l of dinnerLines.filter(x => x.kidsByDay)) {
+  const req = Object.values(l.byDay || {}).reduce((a, b) => a + b, 0) || 1;
+  for (const [d, q] of Object.entries(l.kidsByDay)) kidsTeaCosts[d] = r2((kidsTeaCosts[d] || 0) + l.line_total * (q / req));
+}
 const dinners = tot(dinnerLines), extrasTotal = tot(extraLines), stp = tot(staples), essTotal = tot(essentialLines), dmTotal = tot(dayMealLines);
 const foodBudget = c.weekly_budget_gbp - c.extras_allowance_gbp;
 // breakfast and lunch have their own budget on top; essentials sit outside the budget
@@ -391,6 +407,7 @@ console.log("Per dinner: " + DAYS.map(d => `${d} £${mealCosts[d].toFixed(2)}`).
 const preview = {
   version: 2, shop: SHOP.id, week_start: plan.week_start || null, weekKey, generated_at: new Date().toISOString(),
   dinnerLines, dayMealLines, extraLines, staples, essentialLines, missing, cupboardUsed, dropped, mealCosts, waste,
+  kidsTeaCosts: Object.keys(kidsTeaCosts).length ? kidsTeaCosts : undefined,
   totals: { dinners, staples: stp, food, extras: extrasTotal, daymeals: dmTotal, budgeted, essentials: essTotal, total, shelf, savings: r2(shelf - total), waste_saved: r2(waste.reduce((t, w) => t + w.saved, 0)) },
   budget: { food: foodBudget, extras: allowance, ...(DM ? { daymeals: DM_BUDGET.total, breakfast: DM_BUDGET.breakfast, lunch: DM_BUDGET.lunch } : {}) },
   daymeal_costs: DM ? dmCosts : undefined, daymeal_cheaper_picks: dmSwitched || undefined, overBy: r2(food - foodBudget),

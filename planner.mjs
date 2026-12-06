@@ -14,6 +14,7 @@ import {
 import { chatJSON, aiReady } from "./ai.mjs";
 import { LUNCH_DAYS } from "./daymeals.mjs";
 import { addNeeds, proteinGaps, aiDoubleCheck } from "./mealcheck.mjs";
+import { kidsTeaDays, pickKidsTeas, kidsTeaCost, kidsShare } from "./kidstea.mjs";
 
 const c = cfg();
 const S = shop();                            // the shop the dinners are bought from (Tesco or Sainsbury's)
@@ -67,6 +68,23 @@ const awayMap = SWAP ? Object.fromEntries(DAYS.map(d => [d, { mode: d !== SWAP &
   : FULL ? Object.fromEntries(DAYS.map(d => { const m = existing.meals.find(x => x.day === d) || {}; return [d, { mode: KEEP.has(d) ? "keep" : m.away || "cook", adults: 0, kids: 0, theme: !m.away && THEMES[m.theme] ? m.theme : null }]; }))
     : awayFor(weekStart);
 if (SWAP || FULL) { if (existing.headcount) c.headcount = existing.headcount; } else c.headcount = withGuests(c, awayMap).headcount;
+// Settings → Household → Kids' tea: on those nights the children have their own easy tea (kidstea.mjs, bought with that
+// night's shopping) and the planned dinner is for the adults only. A swap or a full swap keeps each night's kids' tea.
+const HC_FULL = Object.fromEntries(DAYS.map(d => { const h = headcount(c, d); return [d, { adults: h.adults, kids: h.kids, toddlers: h.toddlers }]; }));
+const LAST_PLAN = !SWAP && !FULL ? readJSON(DATA + "plan-latest.json") : null;
+const KT = SWAP ? Object.fromEntries(existing.meals.filter(m => m.day === SWAP && m.kids_tea).map(m => [m.day, m.kids_tea]))
+  : FULL ? Object.fromEntries(existing.meals.filter(m => !KEEP.has(m.day) && !m.away && m.kids_tea).map(m => [m.day, m.kids_tea]))
+    : newKidsTeas();
+// a new week: fresh kids' teas, not last week's; a re-plan of the same week (real prices) keeps the ones already picked
+function newKidsTeas() {
+  const days = kidsTeaDays({ cookDays: DAYS.filter(d => awayMap[d].mode === "cook"), c, weekStart });
+  const same = LAST_PLAN && LAST_PLAN.week_start === weekStart ? Object.fromEntries((LAST_PLAN.meals || []).filter(m => m.kids_tea && days.includes(m.day)).map(m => [m.day, m.kids_tea])) : {};
+  const prev = LAST_PLAN && LAST_PLAN.week_start !== weekStart ? (LAST_PLAN.meals || []).filter(m => m.kids_tea).map(m => m.kids_tea.name) : [];
+  const fresh = pickKidsTeas(days.filter(d => !same[d]), d => headcount(c, d), [...prev, ...Object.values(same).map(x => x.name)]);
+  return Object.fromEntries(days.filter(d => same[d] || fresh[d]).map(d => [d, same[d] || fresh[d]]));
+}
+const KT_DAYS = Object.keys(KT);
+if (KT_DAYS.length) c.headcount = { ...HC_FULL, ...Object.fromEntries(KT_DAYS.map(d => [d, { adults: HC_FULL[d].adults, kids: 0, toddlers: 0 }])) };   // the dinner: adults only
 // Settings → Cooking → Cook once, eat twice: one dinner is a double batch, and the extra is a later dinner (nothing is
 // bought for that night) or the next day's lunch. The bot picks the nights; cooked leftovers are eaten within 2 days.
 const LEFT = SWAP ? null : leftoverNights();
@@ -74,7 +92,7 @@ function leftoverNights() {
   const st = settings();
   if (st.leftovers !== true) return null;
   const cook0 = DAYS.filter(d => awayMap[d].mode === "cook"), quick = c.quick_meal_days || ["Mon"];
-  const plain = d => cook0.includes(d) && !awayMap[d].theme;
+  const plain = d => cook0.includes(d) && !awayMap[d].theme && !KT_DAYS.includes(d);
   const after = (d, n) => DAYS[DAYS.indexOf(d) + n];
   if (st.leftovers_use === "lunch" && st.lunch === true) {
     const lunchDays = LUNCH_DAYS[st.lunch_days] || DAYS;
@@ -93,7 +111,10 @@ const LEFT_NIGHT = LEFT && LEFT.mode === "dinner" ? LEFT.b : null;
 const cookDays = DAYS.filter(d => awayMap[d].mode === "cook" && d !== LEFT_NIGHT);
 const awayDays = DAYS.filter(d => !["cook", "keep"].includes(awayMap[d].mode));
 const guestsText = d => { const a = awayMap[d] || {}; const n = (a.adults | 0) + (a.kids | 0); return n ? ` (including ${n} guest${n > 1 ? "s" : ""})` : ""; };
-const weekMealsBudget = r2(mealsBudget * (cookDays.length + (LEFT_NIGHT ? 1 : 0)) / 7);   // no shopping for nights nobody cooks (the leftovers night is in the double batch)
+const weekMealsBudget0 = mealsBudget * (cookDays.length + (LEFT_NIGHT ? 1 : 0)) / 7;   // no shopping for nights nobody cooks (the leftovers night is in the double batch)
+// the kids' teas come out of the same food budget: what they cost, less the children's share of those nights' family dinners
+const KT_RESERVE = SWAP ? 0 : Math.max(0, kidsTeaCost(KT) - KT_DAYS.reduce((s, d) => s + (mealsBudget / 7) * kidsShare(HC_FULL[d]), 0));
+const weekMealsBudget = r2(Math.max(weekMealsBudget0 * 0.5, weekMealsBudget0 - KT_RESERVE));
 // Settings → Household → "Just me": one person eats every night that's cooked
 const ONE = cookDays.length > 0 && cookDays.every(d => headcount(c, d).eaters === 1);
 // theme nights (Indian, Mexican...): a new week takes them from the kitchen page; a swap keeps the old dinner's theme
@@ -184,7 +205,8 @@ function kindClashes(meals) {
 const whoLine = d => {
   const h = headcount(c, d);
   const dbl = LEFT && LEFT.a === d ? headcount(c, LEFT.b) : null;
-  return `- ${DAY_NAMES[d]}: cooking for ${h.text}${guestsText(d)} (${h.eaters} eating${h.toddlers ? "; the toddler eats a small portion" : ""})${dbl ? `, PLUS a second batch for ${dbl.text} (${LEFT.mode === "dinner" ? `${DAY_NAMES[LEFT.b]}'s dinner` : `${DAY_NAMES[LEFT.b]}'s lunch`}), so buy enough for both` : ""}.`;
+  const kt = KT[d] ? `; the children have their own kids' tea that night (${KT[d].name}, already bought), so this dinner is for the adults only: make it a proper grown-up dinner, not children's food` : "";
+  return `- ${DAY_NAMES[d]}: cooking for ${h.text}${guestsText(d)} (${h.eaters} eating${h.toddlers ? "; the toddler eats a small portion" : ""}${kt})${dbl ? `, PLUS a second batch for ${dbl.text} (${LEFT.mode === "dinner" ? `${DAY_NAMES[LEFT.b]}'s dinner` : `${DAY_NAMES[LEFT.b]}'s lunch`}), so buy enough for both` : ""}.`;
 };
 
 function spiceText() {
@@ -485,6 +507,7 @@ if (!SWAP) {
   if (big && LEFT.mode === "dinner") { big.double_for = LEFT.b; plan.meals.push(leftoverMeal(LEFT.b, big)); }
   else if (big) big.double_lunch = LEFT.b;
   plan.meals.sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
+  for (const m of plan.meals) if (KT[m.day] && !m.away && !m.leftovers_of && !KEEP.has(m.day)) m.kids_tea = KT[m.day];
   const guests = FULL ? existing.guests || {} : Object.fromEntries(DAYS.filter(d => (awayMap[d].adults | 0) + (awayMap[d].kids | 0)).map(d => [d, { adults: awayMap[d].adults | 0, kids: awayMap[d].kids | 0 }]));
   if (FULL) {
     const fresh = plan.meals.filter(m => !m.away && !KEEP.has(m.day) && !m.leftovers_of).map(m => m.name);
@@ -492,7 +515,7 @@ if (!SWAP) {
       swapped_out: [...new Set([...(existing.swapped_out || []), ...OLD_MENU])], swaps: [...(existing.swaps || []), { full: true, from: OLD_MENU, to: fresh, at: new Date().toISOString() }] };
   } else
   plan = { version: 2, week_start: weekStart, generated_at: new Date().toISOString(), meals_budget: weekMealsBudget, meals: plan.meals,
-    away: Object.fromEntries(awayDays.map(d => [d, awayMap[d].mode])), guests, headcount: c.headcount, leftovers: big ? LEFT : null };
+    away: Object.fromEntries(awayDays.map(d => [d, awayMap[d].mode])), guests, headcount: HC_FULL, leftovers: big ? LEFT : null };
 } else {
   const old = existing.meals.find(m => m.day === SWAP);
   if (!old) { console.error(`No ${SWAP} dinner in the current plan.`); process.exit(1); }
@@ -518,6 +541,7 @@ if (!SWAP) {
   const away = { ...(existing.away || {}) }; delete away[SWAP];
   if (old.double_for) one.double_for = old.double_for;
   if (old.double_lunch) one.double_lunch = old.double_lunch;
+  if (old.kids_tea) one.kids_tea = old.kids_tea;
   const pairFix = m => {
     if (old.double_for && m.day === old.double_for && m.leftovers_of === SWAP) return { ...m, name: "Leftover " + one.name };          // the leftovers night follows the new dinner
     if (old.leftovers_of && m.day === old.leftovers_of) { const { double_for, ...rest } = m; return rest; }                     // a fresh dinner instead of the leftovers
@@ -539,7 +563,7 @@ if (!SWAP) {
 console.log(`\nWeek starting ${plan.week_start}. Meals budget: £${mealsBudget}  (staples £${stapleCost.toFixed(2)} + extras £${c.extras_allowance_gbp} reserved)`);
 for (const m of plan.meals) {
   if (m.away) { console.log(`\n${m.day}: ${m.name}  (nobody cooking)`); continue; }
-  console.log(`\n${m.day}: ${m.name}  (${headcount(c, m.day).text}, ${m.cook_minutes} min)`);
+  console.log(`\n${m.day}: ${m.name}  (${headcount(c, m.day).text}, ${m.cook_minutes} min)${m.kids_tea ? `  + kids' tea: ${m.kids_tea.name}` : ""}`);
   m.ingredients.forEach(x => console.log(`   - ${x.quantity} x ${x.search_term}  (~£${Number(x.est_cost_gbp).toFixed(2)})`));
 }
 console.log(`\nEstimated dinner total: £${estTotal(plan.meals).toFixed(2)}`);

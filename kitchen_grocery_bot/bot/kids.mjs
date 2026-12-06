@@ -33,6 +33,9 @@ export function kidsView() {
   return {
     names, week_for: wk, day: st.kids_day || "Fri", day_name: DAY_NAMES[st.kids_day || "Fri"], turn: names.length ? names[((n % names.length) + names.length) % names.length] : null,
     pick, cards: cards(),
+    // this week's kids' teas (Settings → Household → Kids' tea)
+    teas: st.kids_tea === true ? ((planNow() || {}).meals || []).filter(m => m.kids_tea && !m.away).map(m => ({ day: m.day, day_name: DAY_NAMES[m.day], name: m.kids_tea.name, date: (planNow() || {}).week_start ? addDays(planNow().week_start, DAYS.indexOf(m.day)) : null })) : [],
+    kids_tea: st.kids_tea === true, kids_tea_days: st.kids_tea_days || ["Fri", "Sat", "Sun"],
     charts: names.map(k => { const list = (d.stickers[k] || []); return { name: k, total: list.length, week: list.filter(x => x.at.slice(0, 10) >= since).length, recent: list.slice(-24).reverse() }; }),
   };
 }

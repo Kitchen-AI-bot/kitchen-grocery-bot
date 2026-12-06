@@ -1309,6 +1309,22 @@
   .oc-i svg { width: 1.1rem; height: 1.1rem; }
   .oc-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .6rem; }
   .oc-card .hint { margin: .5rem 0 0; }
+  /* 2.1.0: kids' tea */
+  .kt-more { padding: 0 0 .4rem; }
+  .kt-h { margin: .4rem 0 .5rem; }
+  .kt-list { display: grid; gap: .4rem; }
+  .kt-item { display: flex; align-items: center; gap: .7rem; padding: .55rem .75rem; border-radius: 14px; background: var(--card-2, rgba(0,0,0,.03)); cursor: pointer; }
+  .kt-item input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); flex: none; }
+  .kt-item > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .kt-item small { color: var(--ink-2); font-size: .8rem; }
+  .kt-item.own { cursor: default; }
+  .kt-item .x { border: 0; background: none; font-size: 1.2rem; color: var(--ink-2); cursor: pointer; padding: 0 .3rem; }
+  .kt-add { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: .4rem; padding-top: .6rem; }
+  .kt-add .set-input { width: 100%; max-width: none; min-width: 0; box-sizing: border-box; }
+  .kt-item { background: rgba(127,127,127,.07); }
+  @media (max-width: 600px) { .kt-add { grid-template-columns: 1fr; } }
+  .kt-head { list-style: none; font-weight: 800; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: .7rem 0 .2rem; }
+  .ing.kt { border-style: dashed; }
 </style>
 </head>
 <body>
@@ -1420,6 +1436,13 @@
         <p class="hint">First names for kids' night and the sticker chart. They stay on the bot and are never sent to the AI.</p>
         <div id="hhKids" class="chips hh-chips"></div>
         <div class="hh-add"><input id="hhKidName" class="set-input" maxlength="20" placeholder="First name" autocomplete="off" aria-label="Child's first name"><button id="hhKidAdd" class="btn" type="button">Add</button></div>
+        <div class="set-row"><span><b>Kids' tea</b><small id="ktNote">On these nights the children have their own easy tea (nuggets, fish fingers…) and the planned dinner is just for the adults. From the next plan</small></span><label class="sw"><input id="hhKt" type="checkbox" aria-label="Kids' tea"><i></i></label></div>
+        <div id="ktMore" class="kt-more" hidden>
+          <div class="set-row hh-quick"><span><b>Kids' tea nights</b><small>Nights nobody cooks are skipped</small></span><span class="day-tog" id="hhKtDays"><button type="button" data-ktd="Mon">Mon</button><button type="button" data-ktd="Tue">Tue</button><button type="button" data-ktd="Wed">Wed</button><button type="button" data-ktd="Thu">Thu</button><button type="button" data-ktd="Fri">Fri</button><button type="button" data-ktd="Sat">Sat</button><button type="button" data-ktd="Sun">Sun</button></span></div>
+          <p class="hint kt-h">Favourites (a different one each night, changed every week). Untick any they don't like:</p>
+          <div id="ktList" class="kt-list"></div>
+          <div class="kt-add"><input id="ktOwnName" class="set-input" maxlength="60" placeholder="Your own, e.g. Chicken wraps" autocomplete="off" aria-label="Kids' tea name"><input id="ktOwnItems" class="set-input" maxlength="200" placeholder="What to buy, with commas: chicken mini fillets, tortilla wraps" autocomplete="off" aria-label="What to buy"><button id="ktOwnAdd" class="btn" type="button">Add</button></div>
+        </div>
         <div class="set-row"><span><b>Kids' night</b><small>The night the children's pick goes on (Kids tab)</small></span><select id="hhKidsDay" class="set-select" aria-label="Kids' night"><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option></select></div>
       </section>
       <section class="set-group">
@@ -1858,6 +1881,7 @@
     if (m && m.theme_name) meta.unshift('<b class="th">' + icon('globe') + esc(m.theme_name) + ' night</b>');
     if (m && m.leftovers_of) meta.unshift('<b class="th">' + icon('box') + 'Leftovers from ' + esc(m.leftovers_of.day) + '</b>');
     if (m && m.double_for) meta.push('<b class="kc">Double batch: ' + (m.double_for.meal === 'lunch' ? 'lunch ' : '') + esc(shortDay(m.double_for.date)) + ' too</b>');
+    if (m && m.kids_tea) meta.push('<b class="kc kt">Kids’ tea: ' + esc(m.kids_tea.name) + '</b>');
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
     if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
     if (m && !m.away && (m.air_fryer === 'only' || (m.air_fryer === 'option' && cookMethod() === 'airfryer'))) meta.push('<b class="kc">Air fryer</b>');
@@ -1892,6 +1916,20 @@
         b.addEventListener('click', function () { checked[key] = checked[key] || {}; checked[key][ing] = !checked[key][ing]; store('kitchen.checked', checked); b.classList.toggle('done', !!checked[key][ing]); b.setAttribute('aria-pressed', String(!!checked[key][ing])); });
         li.appendChild(b); ul.appendChild(li);
       });
+      if (m.kids_tea && (m.kids_tea.items || []).length) {
+        var hd = document.createElement('li'); hd.className = 'kt-head'; hd.textContent = 'Kids’ tea: ' + m.kids_tea.name; ul.appendChild(hd);
+        var kIds = m.kids_tea.item_ids || [];
+        m.kids_tea.items.forEach(function (ing, idx) {
+          var li = document.createElement('li'), b = document.createElement('button'), ck = 'kt:' + ing;
+          var cup = /\(cupboard\)$/.test(ing), label = ing.replace(/\s*\(cupboard\)$/, '');
+          var it = !cup && kIds[idx] ? byId[String(kIds[idx])] : null;
+          b.type = 'button'; b.className = 'ing kt' + (done[ck] ? ' done' : '') + (cup ? ' cupb' : '');
+          b.setAttribute('aria-pressed', String(!!done[ck]));
+          b.innerHTML = (cup ? '<span class="pic cup">' + icon('jar') + '</span>' : it && it.image ? '<span class="pic"><img src="' + esc(it.image) + '" alt="" loading="lazy" onerror="this.parentNode.className=\'pic none\';this.remove()"></span>' : '<span class="pic none"></span>') + '<span>' + esc(label) + (cup ? ' <small>cupboard</small>' : '') + '</span>';
+          b.addEventListener('click', function () { checked[key] = checked[key] || {}; checked[key][ck] = !checked[key][ck]; store('kitchen.checked', checked); b.classList.toggle('done', !!checked[key][ck]); b.setAttribute('aria-pressed', String(!!checked[key][ck])); });
+          li.appendChild(b); ul.appendChild(li);
+        });
+      }
     }
     $('tCook').hidden = !m || (!!m.away && !m.christmas);
     $('tPhotoBtn').hidden = !!(m && m.away);
@@ -2043,6 +2081,7 @@
       if (m.theme_name) sub.push(m.theme_name + ' night');
       if (m.away) sub.push('No cooking');
       if (m.leftovers_of) sub.push('Leftovers');
+      if (m.kids_tea) sub.push('Kids’ tea');
       if (m.double_for) sub.push('Double batch');
       else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); if (m.day_totals && (m.day_totals.parts.breakfast != null || m.day_totals.parts.lunch != null)) sub.push('day ' + m.day_totals.kcal_adult.toLocaleString('en-GB') + ' kcal'); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
@@ -3345,7 +3384,8 @@
   function renderKids() {
     var k = kidsv.data; if (!k) return;
     var by = kidsv.by && k.names.indexOf(kidsv.by) >= 0 ? kidsv.by : k.turn;
-    var html = '<section class="group kids-pick"><h3><span>Kids’ night · next ' + esc(k.day_name) + '</span></h3>';
+    var html = (k.teas || []).length ? '<section class="group kt-week"><h3><span>Kids’ tea this week</span></h3>' + k.teas.map(function (t) { var kind = mealKind(t.name); return '<div class="row"><span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span><div class="name"><span>' + esc(t.name) + '</span><div class="meta"><span class="tag">' + esc(t.day_name) + '</span></div></div><span></span></div>'; }).join('') + '</section>' : '';
+    html += '<section class="group kids-pick"><h3><span>Kids’ night · next ' + esc(k.day_name) + '</span></h3>';
     html += k.names.length > 1 ? '<div class="kp-who" role="radiogroup" aria-label="Who’s picking">' + k.names.map(function (n) { return '<button type="button" role="radio" data-kby="' + esc(n) + '" aria-checked="' + String(n === by) + '">' + esc(n) + (n === k.turn ? ' <small>’s turn</small>' : '') + '</button>'; }).join('') + '</div>' : '';
     html += '<p class="hint">' + (by ? esc(by) + ', pick' : 'Pick') + ' a dinner for next ' + esc(k.day_name) + '. It goes to the planner for Sunday.</p>';
     if (k.pick) html += '<div class="kp-picked">' + icon('thumb') + '<span><b>' + esc(k.pick.name) + '</b> is next ' + esc(k.day_name) + '’s tea' + (k.pick.by ? ' · ' + esc(k.pick.by) + '’s pick' : '') + '</span></div>';
@@ -3516,7 +3556,8 @@
   function cookMissing(m, msg) {
     var canMake = inThisWeek(state.data, m) && !m.leftovers_of;
     var steps = m.steps || [];
-    $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-body"><section class="card cook-side">' + (m.leftovers_of ? '<h3>Leftovers</h3><p style="margin:0">From ' + esc(m.leftovers_of.day) + '’s ' + esc(m.leftovers_of.name || 'dinner') + '. Cooked leftovers keep 2 days in the fridge, covered. Reheat once, until steaming hot all the way through.</p>' : '<h3>Ingredients</h3><ul class="plain">' + (m.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>') + '</section>' +
+    $('cook').innerHTML = cookHeader(m, null) + '<div class="cook-body"><section class="card cook-side">' + (m.leftovers_of ? '<h3>Leftovers</h3><p style="margin:0">From ' + esc(m.leftovers_of.day) + '’s ' + esc(m.leftovers_of.name || 'dinner') + '. Cooked leftovers keep 2 days in the fridge, covered. Reheat once, until steaming hot all the way through.</p>' : '<h3>Ingredients</h3><ul class="plain">' + (m.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>') +
+      (m.kids_tea ? '<h3 style="margin-top:1rem">Kids’ tea</h3><p style="margin:0 0 .4rem"><b>' + esc(m.kids_tea.name) + '</b>. Cook from the packs; most go in the oven together at 200°C (180°C fan) for about 20 minutes.</p><ul class="plain">' + (m.kids_tea.items || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '') + '</section>' +
       '<section class="card cook-main"><h3>Quick method</h3><ol style="margin:0;padding-left:1.4rem;font-size:1.15rem">' + steps.map(function (x) { return '<li style="margin:.35rem 0">' + esc(x) + '</li>'; }).join('') + '</ol>' +
       (msg ? '<p class="hint" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
       (canMake ? '<div class="cook-nav" style="margin-top:auto"><span class="pos" style="text-align:left">The full recipe, with amounts, oven temperatures and timers, hasn\'t been written yet.</span><button id="cookMake" class="btn solid" type="button">Write the full recipe</button></div>' : '') +
@@ -3925,6 +3966,7 @@
     $('sOrderAI').checked = s.order_check_ai !== false;
     $('cmpLabel').textContent = 'Compare with ' + ((s.shop && s.shop.id) === 'sainsburys' ? 'Tesco' : 'Sainsbury’s');
     $('hhKidsDay').value = s.kids_day || 'Fri';
+    renderKidsTea(s);
     var hasKids = (s.kids_names || []).length || (s.household && DAY_KEYS.some(function (d) { var h = s.household.headcount[d] || {}; return (h.kids || 0) + (h.toddlers || 0) > 0; }));
     $('kidsTab').hidden = !hasKids; state.hasKids = !!hasKids;
   }
@@ -4032,6 +4074,48 @@
   $('sOrderAI').addEventListener('change', function () { saveSetting({ order_check_ai: this.checked }, this.checked ? 'AI double-check on' : 'AI double-check off (the basket check still runs)'); });
   $('sCompare').addEventListener('change', function () { saveSetting({ price_compare: this.checked }, this.checked ? 'Price check on: after Sunday’s shop' : 'Price check off'); });
   $('sUseby').addEventListener('change', function () { saveSetting({ useby_nudges: this.checked }, this.checked ? 'Use-by nudges on' : 'Use-by nudges off'); });
+  function ktDaysOf(s) { return s.kids_tea_days || ['Fri', 'Sat', 'Sun']; }
+  function renderKidsTea(s) {
+    var on = s.kids_tea === true, days = ktDaysOf(s), off = s.kids_tea_off || [], own = s.kids_tea_own || [];
+    $('hhKt').checked = on; $('ktMore').hidden = !on;
+    $('ktNote').textContent = on ? 'Kids’ tea on ' + (days.length ? days.map(function (x) { return DAY_FULL[x]; }).join(', ') : 'no nights yet') + '. The dinner those nights is just for the adults, and both come out of the food budget. From the next plan' : 'On these nights the children have their own easy tea (nuggets, fish fingers…) and the planned dinner is just for the adults. From the next plan';
+    var b = $('hhKtDays').querySelectorAll('[data-ktd]'); for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', String(days.indexOf(b[i].getAttribute('data-ktd')) >= 0));
+    $('ktList').innerHTML = (s.kids_tea_list || []).map(function (t) {
+      var yes = off.indexOf(t.name) < 0;
+      return '<label class="kt-item"><input type="checkbox" data-ktoff="' + esc(t.name) + '"' + (yes ? ' checked' : '') + '><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span></label>';
+    }).join('') + own.map(function (t, k) {
+      return '<div class="kt-item own"><span><b>' + esc(t.name) + '</b><small>' + esc(t.items.join(', ')) + '</small></span><button type="button" class="x" data-ktx="' + k + '" aria-label="Remove ' + esc(t.name) + '">×</button></div>';
+    }).join('');
+  }
+  $('hhKt').addEventListener('change', function () { saveSetting({ kids_tea: this.checked }, this.checked ? 'Kids’ tea on: from the next plan' : 'Kids’ tea off from the next plan'); });
+  $('hhKtDays').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-ktd]'); if (!t) return;
+    var s = state.settings || {}, days = ktDaysOf(s).slice(), d0 = t.getAttribute('data-ktd'), i = days.indexOf(d0);
+    if (i >= 0) days.splice(i, 1); else days.push(d0);
+    saveSetting({ kids_tea_days: days }, days.length ? 'Kids’ tea nights: ' + DAY_KEYS.filter(function (x) { return days.indexOf(x) >= 0; }).join(', ') : 'No kids’ tea nights picked');
+  });
+  $('ktList').addEventListener('change', function (e) {
+    var c = e.target.closest('[data-ktoff]'); if (!c) return;
+    var s = state.settings || {}, off = (s.kids_tea_off || []).filter(function (x) { return x !== c.getAttribute('data-ktoff'); });
+    if (!c.checked) off.push(c.getAttribute('data-ktoff'));
+    var left = (s.kids_tea_list || []).filter(function (t) { return off.indexOf(t.name) < 0; }).length + (s.kids_tea_own || []).length;
+    if (!left) { c.checked = true; return toast('Keep at least one kids’ tea'); }
+    saveSetting({ kids_tea_off: off }, c.checked ? 'Back on the list' : 'Left out from now on');
+  });
+  $('ktList').addEventListener('click', function (e) {
+    var x = e.target.closest('[data-ktx]'); if (!x) return;
+    var own = (state.settings.kids_tea_own || []).slice(); own.splice(Number(x.getAttribute('data-ktx')), 1);
+    saveSetting({ kids_tea_own: own }, 'Removed');
+  });
+  $('ktOwnAdd').addEventListener('click', function () {
+    var name = $('ktOwnName').value.trim(), items = $('ktOwnItems').value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+    if (name.length < 2) return toast('Give it a name');
+    if (!items.length) return toast('Add what to buy, with commas between');
+    var own = (state.settings.kids_tea_own || []).concat([{ name: name, items: items }]);
+    if (own.length > 8) return toast('Up to 8 of your own');
+    saveSetting({ kids_tea_own: own }, name + ' added');
+    $('ktOwnName').value = ''; $('ktOwnItems').value = '';
+  });
   $('hhKidsDay').addEventListener('change', function () { saveSetting({ kids_day: this.value }, 'Kids’ night: ' + DAY_FULL[this.value]); });
   $('sMonthly').addEventListener('change', function () {
     var v = this.value.trim(); this.blur();

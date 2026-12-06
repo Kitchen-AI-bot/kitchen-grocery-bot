@@ -173,7 +173,7 @@ export function orderCheck(plan, preview, { stapleText = "", breadOK = true } = 
   for (const m of meals) {
     const d = m.day, have = [dayText(d), staples, stapleText].join(" | ");
     // 1. each planned item: found, and taken by the shop
-    for (const ing of m.ingredients || []) {
+    for (const ing of [...(m.ingredients || []), ...((m.kids_tea && m.kids_tea.items) || [])]) {
       const t = lower(ing.search_term).trim();
       if (!t || !(Number(ing.quantity) >= 1)) continue;
       if (missing.some(x => lower(x.term).trim() === t && (!x.days || !x.days.length || x.days.includes(d))))

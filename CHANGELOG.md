@@ -1,5 +1,17 @@
 # Changes
 
+## 2.1.0 (December 2026)
+
+### Kids' tea
+
+- **On the nights you choose (Friday to Sunday to start with), the children have their own easy tea** (chicken nuggets, fish fingers, chicken dippers, pizza and so on) and the planned dinner is just for the adults. Turn it on in **Settings → Household → Kids' tea**.
+- **A different kids' tea each night, changed every week,** from a list of favourites: nuggets with smiley faces and beans, fish fingers with chips and peas, chicken dippers with potato waffles, cheese and tomato pizza with garlic bread, chicken burgers, turkey dinosaurs, chicken sausages with mash, cheesy tomato pasta, and chicken goujons with wedges. None of them are pork. Untick any the children don't like, or add your own (a name and what to buy).
+- **Bought with that night's shopping, inside the food budget.** The planner leaves room for it, and packs are shared across nights (one bag of smiley faces or a 4-pack of beans can do two teas). "Never use" foods, allergies and diets still apply.
+- **The adults' dinner on those nights** is planned, costed and written up for the adults only, and the AI is told to make it a proper grown-up dinner.
+- **On the page:** tonight's card shows "Kids' tea: …" with its own shopping list, the week marks those nights, cook mode lists it, and the Kids tab shows this week's kids' teas. Swaps, a full menu swap and a re-plan for real prices all keep each night's kids' tea.
+- **Kids' night still wins:** if the children picked a dinner for kids' night on one of those nights, everyone eats their pick that night instead.
+- The order check covers the kids' tea shopping too.
+
 ## 2.0.1 (December 2026)
 
 ### The order check: everything each dinner needs, really in the basket

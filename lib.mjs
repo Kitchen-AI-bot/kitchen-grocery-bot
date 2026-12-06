@@ -42,7 +42,7 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   breakfast: false, lunch: false, bf_quick: true, bf_fryup: true, fryup_days: ["Sat", "Sun"], lunch_quick: true, lunch_healthy: true, lunch_days: "every",
   breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
   monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true, order_check_ai: true,
-  leftovers_use: "dinner", kids_day: "Fri" };
+  leftovers_use: "dinner", kids_day: "Fri", kids_tea: false, kids_tea_days: ["Fri", "Sat", "Sun"], kids_tea_off: [], kids_tea_own: [] };
 // what the kitchen cooks with (Settings → Cooking): an oven, an air fryer (no oven), or both
 export const APPLIANCES = ["oven", "airfryer", "both"];
 export const appliance = (st = settings()) => (APPLIANCES.includes(st.appliance) ? st.appliance : "oven");
@@ -165,6 +165,13 @@ export function withGuests(c, away) {
     hc[d] = { adults: (h.adults || 0) + (a.adults | 0), kids: (h.kids || 0) + (a.kids | 0), toddlers: h.toddlers || 0 };
   }
   return { ...c, headcount: hc };
+}
+// who eats the planned dinner: on a kids' tea night (the meal has kids_tea) the children have their own tea, so the
+// dinner is for the adults only
+export function dinnerHeadcount(c, day, meal) {
+  const h = headcount(c, day);
+  if (!meal || !meal.kids_tea || !h.adults) return h;
+  return { adults: h.adults, kids: 0, toddlers: 0, eaters: h.adults, portions: h.adults, text: `${h.adults} adult${h.adults > 1 ? "s" : ""}`, kids_tea: h.kids + h.toddlers };
 }
 // a plan's own headcount (with that week's guests) when it has one
 export const planConfig = (c, plan) => (plan && plan.headcount ? { ...c, headcount: plan.headcount } : c);

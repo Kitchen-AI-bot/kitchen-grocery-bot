@@ -6,7 +6,7 @@
 //        node recipes.mjs --force         rewrite the whole week
 //        node recipes.mjs --appliance     rewrite today's and later dinners written for a different oven / air fryer setting
 // Writes data/recipes.json. Uses the AI chosen in Settings (ai.mjs).
-import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition, shop as shopNow,
+import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dinnerHeadcount, dateForDay, addDays, londonToday, planConfig, THEMES, settings, allergyList, allergyHits, ALLERGENS, tidyNutrition, shop as shopNow,
   dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, dietLimitProblems, SPICE, spiceLevel, appliance } from "./lib.mjs";
 const SHOPN = shopNow().name;                 // "Tesco" or "Sainsbury's"
 import { chatJSON, aiReady } from "./ai.mjs";
@@ -90,12 +90,13 @@ const schema = {
 
 const noDot = t => String(t || "").trim().replace(/\.+$/, "");
 function prompt(meal, day, date) {
-  const h = headcount(hc, day);
-  const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day));
+  const h = dinnerHeadcount(hc, day, meal);                   // a kids' tea night: the dinner is for the adults only
+  const adultQty = l => ((l.byDay && l.byDay[day]) || l.qty) - ((l.kidsByDay && l.kidsByDay[day]) || 0);
+  const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day) && adultQty(l) > 0).map(l => (l.kidsByDay && l.kidsByDay[day] ? { ...l, byDay: { ...l.byDay, [day]: adultQty(l) } } : l));
   const shared = l => (l.days || []).length > 1;
   const swappedIn = mine.filter(l => subs.has(String(l.sku))).map(l => `${l.title} -> ${subs.get(String(l.sku))}`);
   const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => DAY_NAMES[d]).join(" and ")}'s dinner, so use only what this meal needs)` : ""}`);
-  const cup = (preview.cupboardUsed || []).filter(u => u.day === day).map(u => `- ${u.item}`);
+  const cup = (preview.cupboardUsed || []).filter(u => u.day === day && !u.kids).map(u => `- ${u.item}`);
   const quick = (c.quick_meal_days || ["Mon"]).includes(day);
   return [
     `Write a complete, reliable recipe for "${meal.name}", tonight's family dinner (${DAY_NAMES[day]} ${date}) in the UK.`,
