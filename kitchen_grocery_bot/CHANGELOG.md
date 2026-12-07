@@ -2,6 +2,10 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.4.2 (December 2026)
+
+- Fix: tonight's buttons (Cook now, How to make it…) always show on the kitchen screen, even with the delivery bar and Use it up showing.
+
 ## 2.4.1 (December 2026)
 
 - Fix: the unpack bar and tile clear once everything is put away or marked missing, and breakfast, lunch and kids' lunch items are on the unpack screen.

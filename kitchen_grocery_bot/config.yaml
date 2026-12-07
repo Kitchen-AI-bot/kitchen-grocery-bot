@@ -1,5 +1,5 @@
 name: Kitchen grocery bot
-version: "2.4.1"
+version: "2.4.2"
 slug: kitchen_grocery_bot
 description: Plans the week's dinners, fills your Tesco or Sainsbury's basket and gives you a kitchen page, all inside Home Assistant.
 url: https://github.com/Kitchen-AI-bot/kitchen-grocery-bot

@@ -1369,6 +1369,23 @@
   .wk-spare { margin-top: .9rem; } .wk-spare h4 { margin: 0 0 .2rem; } .wk-spare .hint { margin: 0 0 .5rem; }
   .wk-sp { display: flex; width: 100%; gap: .7rem; align-items: center; text-align: left; padding: .55rem .4rem; border: 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); background: none; color: inherit; font: inherit; cursor: pointer; }
   .wk-sp .m { flex: 1; display: flex; flex-direction: column; } .wk-sp small { opacity: .75; } .wk-sp .go { opacity: .5; }
+  /* 2.4.2: tonight's buttons always visible on the kitchen screen */
+  @media (min-width: 761px) {
+    .col-left { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 .6rem .7rem; margin: 0 -.6rem -.7rem; }
+    .col-left::-webkit-scrollbar { display: none; }
+    .col-left > .card { flex-shrink: 0; }
+    .col-left > .tonight { overflow: clip; flex: 0 1 auto; flex-shrink: 1; }
+    .tonight-body { display: flex; flex-direction: column; overflow: hidden; min-height: 0; flex: 1 1 auto; }
+    .tonight-body > .checklist { flex: 0 1 auto; min-height: 2.8rem; overflow: auto; }
+    .tonight-body > .actions, .tonight-body > .today-meals, .tonight-body > .method-tog { flex: none; }
+    .col-left > .week { flex: 1 1 0; flex-shrink: 1; min-height: 5.5rem; }
+  }
+  @supports not (overflow: clip) { @media (min-width: 761px) { .col-left > .tonight { overflow: visible; } } }
+  @media (min-width: 761px) and (max-height: 860px) {
+    html[data-look] .hero { min-height: 0; padding-top: .8rem; padding-bottom: .8rem; }
+    .hero h2 { font-size: 1.85rem; line-height: 1.1; }
+    .dstrip { padding-top: .55rem; padding-bottom: .55rem; }
+  }
 </style>
 </head>
 <body>
@@ -2018,6 +2035,7 @@
     $('tSwap').onclick = function () { confirmSwap(m); };
     $('tMove').hidden = !(thisWeek && m.date >= today && m.away !== 'cupboard' && (d.meals || []).some(function (x) { return x.date >= today && x.date !== m.date && x.away !== 'cupboard'; }));
     $('tMove').onclick = function () { pickMoveDay(m); };
+    fitTonightSoon();
     $('tBack').hidden = !state.selected || state.selected === today;
     var rateable = m && !m.away && (m.date < today || (m.date === today && nowHM() >= (m.tea_at || '17:30')));
     $('tRateRow').hidden = !rateable;
@@ -2242,6 +2260,21 @@
     if (!sp.has_recipe) { cook.meal = m; cook.data = null; $('cook').hidden = false; document.body.classList.add('cooking'); cookMissing(m); return; }
     essGet('api/recipe?spare=' + encodeURIComponent(sp.key)).then(function (j) { openCookWith(m, j); }).catch(function () { cook.meal = m; $('cook').hidden = false; document.body.classList.add('cooking'); cookMissing(m); });
   }
+
+  // 2.4.2: the kitchen screen keeps tonight's buttons in view (the ingredients scroll instead)
+  function fitTonight() {
+    var t = document.querySelector('.col-left > .tonight'); if (!t) return;
+    if (PHONE || window.innerWidth <= 760) { t.style.minHeight = ''; return; }
+    var body = t.querySelector('.tonight-body'), list = $('tIngredients'), a = body.querySelector('.actions'); if (!list || !a) return;
+    var tb = t.getBoundingClientRect(), lb = list.getBoundingClientRect(), ab = a.getBoundingClientRect();
+    // above the ingredients (heading, today's meals) + one row of them + below them (air fryer switch, buttons) + padding
+    var h = (lb.top - tb.top) + Math.min(lb.height || 46, 46) + (ab.bottom - lb.bottom) + (parseFloat(getComputedStyle(body).paddingBottom) || 0) + 2;
+    t.style.minHeight = Math.ceil(h) + 'px';
+  }
+  function fitTonightSoon() { if (window.requestAnimationFrame) requestAnimationFrame(fitTonight); else setTimeout(fitTonight, 30); }
+  window.addEventListener('resize', fitTonightSoon);
+  window.addEventListener('load', fitTonightSoon);
+  if (window.ResizeObserver) try { new ResizeObserver(fitTonightSoon).observe($('tHero')); } catch (e) { /* old browser */ }
 
   function thumb(it) {
     var name = '', ds = (it.meals || []).slice().sort();

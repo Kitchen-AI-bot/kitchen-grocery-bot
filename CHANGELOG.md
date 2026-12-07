@@ -1,5 +1,11 @@
 # Changes
 
+## 2.4.2 (December 2026)
+
+### Fixes
+
+- **Tonight's buttons always show on the kitchen screen (Echo Show).** When the delivery bar and Use it up were both showing, tonight's card got squeezed and **Cook now**, **How to make it** and the other buttons were cut off. A bigger screen, like a computer, still showed them. Now the ingredients scroll inside the card and the buttons stay in view, the week card gives up its space first, and the left-hand side scrolls if it still doesn't all fit.
+
 ## 2.4.1 (December 2026)
 
 ### Fixes
