@@ -8,7 +8,10 @@ import {
   settings, saveSettings, londonClock, hhmmToMins, minsToHHMM, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
   shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey, APPLIANCES,
+  weekDelivery, deliveryMoved, dinnerHeadcount, planConfig, mealMinutes,
 } from "./lib.mjs";
+import { fillSlot } from "./slot.mjs";
+import { relayout, remapPreview, remapRecipes } from "./reshuffle.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName, priceHistory } from "./pricewatch.mjs";
 import { dayMealsOn } from "./daymeals.mjs";
@@ -395,6 +398,11 @@ function settingsChecks() {
     const n = (r.order_check.problems || []).length + ((r.order_check.proof && r.order_check.proof.short) || []).length;
     add("order", "Order check", n ? "warn" : "ok", n ? `${n} thing${n > 1 ? "s" : ""} missing from the order` : "Every dinner has what it needs", { goto: "receipt", label: n ? "Fix" : "See" });
   }
+  // this week's delivery: moved in the shop's app?
+  if (r && r.delivery && r.delivery.moved && ["ordered", "basket"].includes(r.status)) {
+    const mv = deliveryMoved(r.week_start);
+    if (mv) add("delivery", "Delivery", "ok", `Moved to ${slotText(mv)} this week (usually ${slotText({ date: dateForDay(r.week_start, (mv.usual || {}).weekday || "Mon"), ...(mv.usual || {}) }, true)})`, { goto: "week", label: "See the week" });
+  } else if (st.delivery_watch === false && c.fill_mode !== "list") add("delivery", "Delivery", "off", `Not following slot changes made in the ${sh.name} app`, { section: "household", label: "Turn on" });
   // backups
   if (HA) add("backup", "Backups", "off", "Home Assistant's own backups cover the app", null);
   else if (st.backup_nightly === false) add("backup", "Backups", "off", "The nightly backup is off", { section: "backup", label: "Turn on" });
@@ -550,6 +558,7 @@ async function orderPlaced() {
   let r = r0;
   try { r = buildReceipt(); } catch { /* keep the old receipt */ }
   subsFollowUp().catch(e => console.error("substitutions:", e.message));
+  if (["ordered", "delivered"].includes(r.status)) await followDelivery().catch(e => console.error("delivery slot:", e.message));
   return { placed: ["ordered", "delivered"].includes(r.status) };
 }
 
@@ -1137,6 +1146,8 @@ async function moveMeal(fromDate, toDate) {
   if (fromDate < londonToday() || toDate < londonToday()) return [400, { error: "can't move a dinner to or from a day that's gone" }];
   const ma = pl.meals.find(m => m.day === A), mb = pl.meals.find(m => m.day === B);
   if (!ma || !mb) return [400, { error: "no dinner on one of those days" }];
+  const cup = [ma, mb].find(m => m.away === "cupboard");
+  if (cup) { const W = weekDelivery(cfg(), r.week_start); return [400, { error: `${DAY_NAMES[cup.day]} is a cupboard tea: the shopping doesn't come till ${DAY_NAMES[dayForDate(r.week_start, W.date)] || "later"}` }]; }
   const sw = d => (d === A ? B : d === B ? A : d);
   // cook once, eat twice: the leftovers stay a night or two after their double batch, and a lunch double batch stays put
   if (ma.double_lunch || mb.double_lunch) return [400, { error: `${(ma.double_lunch ? ma : mb).name} is a double batch for the next day's lunch, so it stays on its day` }];
@@ -1146,16 +1157,19 @@ async function moveMeal(fromDate, toDate) {
   }
   for (const m of pl.meals) { if (m.leftovers_of) m.leftovers_of = sw(m.leftovers_of); if (m.double_for) m.double_for = sw(m.double_for); }
   ma.day = B; mb.day = A;
+  if (ma.pref_day || mb.pref_day) { const pa = ma.pref_day || A, pb = mb.pref_day || B; ma.pref_day = pb; mb.pref_day = pa; }   // after a delivery reshuffle: keep this order
   pl.meals.sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day));
   if (pl.away) pl.away = Object.fromEntries(pl.meals.filter(m => m.away).map(m => [m.day, m.away]));   // a takeaway night moves with its day
   writeJSON(DATA + "plan-latest.json", pl);
   for (const l of pv.dinnerLines || []) {
     l.days = (l.days || []).map(sw);
     l.byDay = Object.fromEntries(Object.entries(l.byDay || {}).map(([d, q]) => [sw(d), q]));
+    if (l.kidsByDay) l.kidsByDay = Object.fromEntries(Object.entries(l.kidsByDay).map(([d, q]) => [sw(d), q]));   // a kids' tea moves with its dinner
     l.for = l.days.join(", ");
   }
   for (const u of pv.cupboardUsed || []) u.day = sw(u.day);
   if (pv.mealCosts) { const t = pv.mealCosts[A]; pv.mealCosts[A] = pv.mealCosts[B]; pv.mealCosts[B] = t; }
+  if (pv.kidsTeaCosts) pv.kidsTeaCosts = Object.fromEntries(Object.entries(pv.kidsTeaCosts).map(([d, v]) => [sw(d), v]));
   writeJSON(DATA + "basket-preview.json", pv);
   // the written recipes follow their dinner, then get rewritten for the new day's headcount
   const rp = DATA + "recipes.json", rec = readJSON(rp, { version: 1, recipes: {} });
@@ -1285,14 +1299,150 @@ async function orderRefresh() {
   try { buildReceipt(); } catch {}
   if (o.code === 0) {
     subsFollowUp().catch(e => console.error("substitutions:", e.message));
+    try { const mv = await followDelivery(); if (mv) info.delivery_moved = { was: mv.was, now: mv.now, moves: mv.moves.length, spare: mv.spare }; } catch (e) { console.error("delivery slot:", e.message); }
     if (HA) haOrderChanges(readJSON(DATA + "receipt-latest.json"), SN()).catch(e => console.error("order changes:", e.message));
   }
   return [o.code === 0 ? 200 : 502, info];
 }
+
+// ---------- the delivery slot was changed in the shop's app: follow it, this week only (2.4.0) ----------
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function slotText(s, short = false) {
+  const d = new Date(s.date + "T12:00:00Z"), day = DAY_NAMES[DAYS[(d.getUTCDay() + 6) % 7]];
+  return `${short ? day.slice(0, 3) : day} ${short ? "" : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, `}${spoken(s.start)}–${spoken(s.end)}`.replace(/  +/g, " ");
+}
+const daysApart = (a, b) => Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(b + "T12:00:00Z")) / 864e5);
+// dinners before the shopping arrives move on to the nights after it (reshuffle.mjs); recipes, basket lines and costs follow
+function reshuffleWeek(newDate, W) {
+  const pl = plan(), pv = preview();
+  if (!pl || !pv) return null;
+  const c = cfg(), ws = pl.week_start;
+  const recs = readJSON(DATA + "recipes.json", { version: 1, recipes: {} }) || { recipes: {} };
+  recs.recipes ||= {};
+  const recOf = m => (DAYS.includes(m.day) ? recs.recipes[dateForDay(ws, m.day)] : (recs.spare || {})[m.day]);
+  const minutesOf = m => mealMinutes(m, recOf(m) && recOf(m).name === m.name ? recOf(m) : null);
+  const newDay = dayForDate(ws, newDate);
+  const quickDays = [...new Set([...(c.quick_meal_days || [W.usual.weekday || "Mon"]), ...(newDay ? [newDay] : [])])];
+  const lay = relayout({ plan: pl, preview: pv, today: londonToday(), newDate, usualDate: dateForDay(ws, W.usual.weekday || "Mon"), quickDays, quickMax: c.quick_meal_max_minutes || 30, minutesOf });
+  if (!lay.changed) return lay;
+  const head = (p, day, m) => { try { return dinnerHeadcount(planConfig(c, p), day, m).text; } catch { return ""; } };
+  const oldPl = JSON.parse(JSON.stringify(pl));
+  pl.meals = lay.meals;
+  if (lay.spare.length) pl.spare = lay.spare; else delete pl.spare;
+  if (pl.away) pl.away = Object.fromEntries(pl.meals.filter(m => m.away && m.away !== "cupboard").map(m => [m.day, m.away]));
+  pl.reshuffled = { at: new Date().toISOString(), delivery: newDate, moves: lay.moves, kids: lay.kidsMoves };
+  writeJSON(DATA + "plan-latest.json", pl);
+  writeJSON(DATA + "basket-preview.json", remapPreview(pv, lay.map, lay.kmap));
+  writeJSON(DATA + "recipes.json", remapRecipes(recs, lay.map, ws));
+  if (lay.lunchDropped.length) {             // a leftovers lunch can't come from a dinner that moved: it becomes a lunch from the cupboard
+    const dm = readJSON(DATA + "daymeals-latest.json");
+    if (dm && dm.week_start === ws) {
+      for (const l of dm.lunches || []) if (l.leftover_of && lay.lunchDropped.includes(l.day)) {
+        delete l.leftover_of; l.name = "Lunch from the cupboard"; l.kcal = 0; l.fruit_veg = 0;
+        l.steps = ["The dinner this was going to be the leftovers of moved with the delivery, so make something from the cupboard."];
+      }
+      writeJSON(DATA + "daymeals-latest.json", dm);
+    }
+  }
+  // portions: rewrite the recipes whose night now has different eaters (in the background; not fatal)
+  const redo = lay.moves.filter(x => DAYS.includes(x.to)).map(x => x.to).concat((lay.kidsMoves || []).filter(x => DAYS.includes(x.to)).map(x => x.to))
+    .filter((d, i, a) => a.indexOf(d) === i)
+    .filter(d => { const nm = pl.meals.find(m => m.day === d), mv = lay.moves.find(x => x.to === d), from = mv ? mv.from : d;
+      const om = DAYS.includes(from) ? oldPl.meals.find(m => m.day === from) : (oldPl.spare || []).find(m => m.day === from);
+      return nm && om && head(oldPl, DAYS.includes(from) ? from : (om.spare_from || d), om) !== head(pl, d, nm); });
+  return { ...lay, redo };
+}
+async function followDelivery() {
+  const o = readJSON(DATA + "order-latest.json"), pl = plan(), r = readJSON(DATA + "receipt-latest.json");
+  // only a slot read with its time (a date on its own could be some other date on the order)
+  if (!o || !o.slot || !o.slot.date || !o.slot.start || !pl || !r || o.week_start !== pl.week_start || r.mode === "list") return null;
+  if (settings().delivery_watch === false) return null;
+  const c = cfg(), W = weekDelivery(c, pl.week_start);
+  const nu = fillSlot(o.slot, W);
+  if (!nu || hhmmToMins(nu.start) == null || hhmmToMins(nu.end) == null) return null;
+  if (nu.date === W.date && nu.start === W.start && nu.end === W.end) return null;
+  if (Math.abs(daysApart(nu.date, W.date)) > 7) return null;            // not this week's order after all
+  const was = { date: W.date, start: W.start, end: W.end };
+  const usualDate = dateForDay(pl.week_start, W.usual.weekday || "Mon");
+  const back = nu.date === usualDate && nu.start === W.usual.start && nu.end === W.usual.end;
+  if (back) fs.rmSync(DATA + "delivery-week.json", { force: true });
+  else writeJSON(DATA + "delivery-week.json", { week_start: pl.week_start, date: nu.date, weekday: dayForDate(pl.week_start, nu.date), start: nu.start, end: nu.end,
+    was, usual: W.usual, changed_at: new Date().toISOString(), order: o.number || null, from: o.slot.from || null });
+  let lay = null;
+  if (nu.date !== was.date || (pl.meals || []).some(m => m.away === "cupboard") || (pl.spare || []).length) lay = reshuffleWeek(nu.date, W);
+  try { buildReceipt(); } catch { /* keep */ }
+  const moved = lay ? lay.moves.filter(x => DAYS.includes(x.to)) : [], spare = lay ? lay.spare : [], cup = lay ? lay.cupboard : [];
+  const log = readJSON(DATA + "delivery-changes.json", { changes: [] }) || { changes: [] };
+  log.changes = [...(log.changes || []), { at: new Date().toISOString(), week_start: pl.week_start, was, now: nu, back, moves: lay ? lay.moves : [], kids: lay ? lay.kidsMoves : [], cupboard: cup, spare: spare.map(m => m.name) }].slice(-20);
+  writeJSON(DATA + "delivery-changes.json", log);
+  const bits = [back ? `Back to your usual slot: ${slotText(nu)}.` : `Now ${slotText(nu)} (was ${slotText(was, nu.date === was.date)}).`];
+  const and = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a.at(-1) : a.join(""));
+  if (cup.length) bits.push(`${cup.length > 2 ? `${DAY_NAMES[cup[0]]} to ${DAY_NAMES[cup.at(-1)]}` : and(cup.map(d => DAY_NAMES[d]))}: cupboard tea, the shopping's not in yet.`);
+  if (moved.length) bits.push(back ? "Dinners are back on their planned nights." : `${moved.length} dinner${moved.length > 1 ? "s" : ""} moved to after the delivery.`);
+  if (spare.length) bits.push(`Spare: ${and(spare.slice(0, 2).map(m => m.name).concat(spare.length > 2 ? [`${spare.length - 2} more`] : []))} (cook on another night or freeze).`);
+  if (!lay && nu.date === was.date) bits.push("Tea and delivery reminders follow it.");
+  console.log(`delivery slot moved: ${was.date} ${was.start}-${was.end} -> ${nu.date} ${nu.start}-${nu.end}` + (moved.length ? `, ${moved.length} dinners moved` : "") + (spare.length ? `, spare: ${spare.map(m => m.name).join(", ")}` : ""));
+  await phoneNotify({ title: `${SN()} delivery moved`, body: bits.join(" ").slice(0, 290), url: "/kitchen?app=1&view=week", tag: "delmove-" + pl.week_start }).catch(() => false);
+  if (lay && lay.redo && lay.redo.length) (async () => {       // portions for the new nights' eaters (not fatal)
+    for (const d of lay.redo) { const rc = await run("node", ["recipes.mjs", "--day", d]); if (rc.code !== 0) console.error("recipe:", reason(rc)); }
+    try { buildReceipt(); } catch { /* keep */ }
+    afterRecipes().catch(() => {});
+  })();
+  return { was, now: nu, back, moves: lay ? lay.moves : [], cupboard: cup, spare: spare.map(m => m.name) };
+}
+// keep an eye on the order's slot: every 3 hours, 7am to 10pm, from the weekend before the delivery until it's been
+let slotWatchAt = 0;
+async function slotWatch() {
+  if (running || settings().delivery_watch === false || Date.now() - slotWatchAt < 3 * 3600e3) return;
+  const r = readJSON(DATA + "receipt-latest.json");
+  if (!r || !r.week_start || r.mode === "list" || !["basket", "ordered"].includes(r.status) || !r.delivery) return;
+  const now = londonClock();
+  if (now.mins < 7 * 60 || now.mins > 22 * 60 || now.date < addDays(r.week_start, -2) || Date.now() > Date.parse(r.delivery.end) + 3600e3) return;
+  const si = readJSON(DATA + "signin.json", {}) || {};
+  if (si.state === "expired" && (si.shop || "tesco") === shop().id) return;          // signed out: the Saturday check says so
+  slotWatchAt = Date.now();
+  const [code, info] = await orderRefresh();
+  if (code !== 200) console.error("slot watch:", info.reason || info.detail || "order check failed");
+}
+setTimeout(() => { slotWatchAt = Date.now() - 2.5 * 3600e3; }, 1000);              // the first look half an hour after a restart
+setInterval(() => { slotWatch().catch(e => console.error("slot watch:", e.message)); }, 5 * 60 * 1000);
+
+// ---------- Cook now: start tonight's tea now (2.4.0) ----------
+// The start-tea reminder stops, tea time moves to now + how long it takes, and the kitchen Echo says when it'll be ready.
+async function teaStart(body) {
+  const now = londonClock(), today = now.date;
+  const f = readJSON(DATA + "tea-started.json", {}) || {};
+  const done = readJSON(DATA + "nudges.json", {}) || {}, day = done[today] || {};
+  if (body.cancel === true) {
+    delete f[today]; writeJSON(DATA + "tea-started.json", f);
+    for (const k of ["start", "push_start"]) if (day[k] === "cooking") delete day[k];
+    done[today] = day; writeJSON(DATA + "nudges.json", done);
+    try { buildReceipt(); } catch { /* keep */ }
+    return [200, { ok: true, cancelled: true }];
+  }
+  const r = readJSON(DATA + "receipt-latest.json");
+  const m = r && [...(r.previous_meals || []), ...(r.meals || [])].filter(x => x.date === today).pop();
+  if (!m) return [404, { error: "no dinner planned for tonight" }];
+  if (m.away === "cupboard") return [400, { error: "tonight's a cupboard tea: the shopping isn't in yet. Try What can I make?" }];
+  if (m.away) return [400, { error: "no cooking tonight" }];
+  if (m.christmas) return [400, { error: "Christmas dinner has its own timeline" }];
+  const mins = Math.max(5, Math.min(300, Math.round(Number(m.total_minutes || m.cook_minutes)) || 30));
+  const ready = minsToHHMM(Math.min(now.mins + mins, 23 * 60 + 59));
+  f[today] = { name: m.name, started_at: new Date().toISOString(), start: minsToHHMM(now.mins), ready_at: ready, minutes: mins };
+  for (const k of Object.keys(f)) if (k < addDays(today, -7)) delete f[k];
+  writeJSON(DATA + "tea-started.json", f);
+  if (!day.start) day.start = "cooking";                 // no "time to start tea" from the Echo or the phone now
+  if (!day.push_start) day.push_start = "cooking";
+  done[today] = day; writeJSON(DATA + "nudges.json", done);
+  let said = false;
+  if (settings().cook_now_say !== false && body.say !== false && (KHOOK || haEchoReady())) said = await kitchenHook({ action: "say", message: `Tea's on. ${m.name} will be ready at about ${spoken(ready)}.` });
+  try { buildReceipt(); } catch { /* keep */ }
+  return [200, { ok: true, name: m.name, start: f[today].start, ready_at: ready, minutes: mins, said }];
+}
 async function haTick() {
   if (!HA) return;
   haSchedule({ running: () => running, weekly: () => weekly().catch(e => console.error("weekly:", e.message)), receipt: () => readJSON(DATA + "receipt-latest.json"),
-    orderCheck: () => orderRefresh().catch(e => console.error("order check:", e.message)), delivery: cfg().delivery });
+    orderCheck: () => orderRefresh().catch(e => console.error("order check:", e.message)), delivery: (() => { const r = readJSON(DATA + "receipt-latest.json"); return r && r.week_start ? weekDelivery(cfg(), r.week_start) : cfg().delivery; })() });
   let costs = null; try { costs = buildCosts(); } catch { /* no week yet */ }
   await haPublish({ costs, job: running ? job : { ...job, task: null }, version: VERSION, signin: readJSON(DATA + "signin.json", null) });
 }
@@ -1546,7 +1696,7 @@ function settingsUpdate(body) {
   if (body.checkout_time !== undefined) { const t = time(body.checkout_time, 12 * 60, 23 * 60 + 30); if (!t) return [400, { error: "reminder time must be between 12:00 and 23:30" }]; out.checkout_time = t; }
   if (body.vote_time !== undefined) { const t = time(body.vote_time, 7 * 60, 21 * 60); if (!t) return [400, { error: "the Saturday reminder must be between 07:00 and 21:00" }]; out.vote_time = t; }
   if (body.freezer_time !== undefined) { const t = time(body.freezer_time, 12 * 60, 23 * 60); if (!t) return [400, { error: "reminder time must be between 12:00 and 23:00" }]; out.freezer_time = t; }
-  for (const k of ["start_nudge", "freezer_reminder", "alexa_timers", "checkout_reminder", "push_start", "push_delivery", "push_vote", "waste_check", "signin_check", "price_watch"]) if (body[k] !== undefined) out[k] = !!body[k];
+  for (const k of ["start_nudge", "freezer_reminder", "alexa_timers", "checkout_reminder", "push_start", "push_delivery", "push_vote", "waste_check", "signin_check", "price_watch", "cook_now_say", "delivery_watch"]) if (body[k] !== undefined) out[k] = !!body[k];
   if (body.signin_time !== undefined) { const t = time(body.signin_time, 6 * 60, 22 * 60); if (!t) return [400, { error: "the sign-in check must be between 06:00 and 22:00" }]; out.signin_time = t; }
   // AI (beta): which company, which model (remembered per company), and the local AI's address
   if (body.ai_provider !== undefined) { if (!AI_PROVIDERS[body.ai_provider]) return [400, { error: "unknown AI provider" }]; out.ai_provider = body.ai_provider; }
@@ -2001,6 +2151,14 @@ http.createServer(async (req, res) => {
     return res.end(voiceYaml(host));
   }
   if (req.method === "GET" && p === "/api/recipe") {
+    const sp = url.searchParams.get("spare");
+    if (sp) {                                    // a spare dinner (the delivery moved later): its recipe, if it was written before it became spare
+      const r = readJSON(DATA + "receipt-latest.json"), m = r && (r.spare || []).find(x => x.key === sp);
+      const rec = ((readJSON(DATA + "recipes.json", {}) || {}).spare || {})[sp];
+      if (!m) return send(404, { error: "no spare dinner " + sp });
+      if (!rec || rec.name !== m.name) return send(404, { error: "no recipe yet", missing: true, name: m.name, can_make: false });
+      return send(200, { spare: sp, name: m.name, written_at: rec.written_at, recipe: rec.recipe, step_pics: stepPics(m.name, rec.recipe) });
+    }
     const date = resolveDate(url.searchParams.get("date") || url.searchParams.get("day"));
     if (!date) return send(400, { error: "need date or day" });
     const [code, body] = recipeFor(date);
@@ -2025,7 +2183,7 @@ http.createServer(async (req, res) => {
     const [code, out] = p.endsWith("/add") ? essAdd(body) : p.endsWith("/pick") ? essPick(body) : essButton(body);
     return send(code, out);
   }
-  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry", "/api/skip", "/api/daymeals/plan", "/api/freezer/ideas"].includes(p)) {
+  if (req.method === "POST" && ["/api/settings", "/api/cook/remote", "/api/alexa/timer", "/api/alexa/timer/cancel", "/api/wishlist", "/api/move", "/api/unpack", "/api/carry", "/api/skip", "/api/daymeals/plan", "/api/freezer/ideas", "/api/tea/start"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     const body = await readBody(req);
     if (p === "/api/daymeals/plan") {
@@ -2046,6 +2204,7 @@ http.createServer(async (req, res) => {
       return send(r.ok ? 200 : r.msg === "busy" ? 409 : 502, r.ok ? r : { error: r.msg === "busy" ? "the bot is busy, try again in a minute" : `couldn't empty the ${SN()} basket`, ...r });
     }
     if (p === "/api/unpack") { const [code, out] = unpackUpdate(body); return send(code, out); }
+    if (p === "/api/tea/start") { const [code, out] = await teaStart(body); return send(code, out); }
     if (p === "/api/carry") { const [code, out] = carryUpdate(body); return send(code, out); }
     if (p === "/api/wishlist") { const [code, out] = wishUpdate(body); return send(code, out); }
     if (p === "/api/move") {

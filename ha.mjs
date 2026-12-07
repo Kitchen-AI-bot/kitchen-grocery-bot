@@ -103,7 +103,8 @@ export async function haPublish({ costs = null, job = null, version = "", signin
       ...(n ? { dinners: n.dinners, adult: n.adult, child: n.child, adult_avg: n.adult_avg, adult_pct: n.adult_pct, high: n.high } : {}) }, force);
     const today = londonClock().date;
     const m = [...prev, ...meals].filter(x => x.date === today).pop();
-    await setState("sensor.tea_tonight", m ? (m.away ? "No cooking tonight" : m.name) : "Nothing planned", { friendly_name: "Tea tonight", icon: "mdi:food",
+    await setState("sensor.tea_tonight", m ? (m.away === "cupboard" ? "Cupboard tea" : m.away ? "No cooking tonight" : m.name) : "Nothing planned", { friendly_name: "Tea tonight", icon: "mdi:food",
+      start_at: m && m.start_at ? m.start_at : null, ready_at: m && m.tea_at ? m.tea_at : null, started: !!(m && m.started_at),
       entity_picture: m && m.picture ? m.picture : null, picture_url: m && m.picture ? m.picture : "", ingredients: m ? m.ingredients || [] : [], people: m ? m.people || "" : "",
       cook_minutes: m ? m.cook_minutes || 0 : 0, steps: m ? m.steps || [] : [], kcal: m && m.nutrition ? m.nutrition.kcal : 0, nutrition: m && m.nutrition ? m.nutrition : {},
       lights: m && m.lights ? m.lights : {}, contains: m && m.contains ? m.contains : [], allergy_warning: m && m.allergy_warning ? m.allergy_warning : [],

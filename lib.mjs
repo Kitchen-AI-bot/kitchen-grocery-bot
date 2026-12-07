@@ -43,7 +43,8 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
   monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true, order_check_ai: true,
   leftovers_use: "dinner", kids_day: "Fri", kids_tea: false, kids_tea_days: ["Fri", "Sat", "Sun"], kids_tea_off: [], kids_tea_own: [],
-  kids_lunch: false, kids_lunch_days: ["Sat", "Sun"], kids_lunch_off: [], kids_lunch_own: [] };
+  kids_lunch: false, kids_lunch_days: ["Sat", "Sun"], kids_lunch_off: [], kids_lunch_own: [],
+  cook_now_say: true, delivery_watch: true };
 // what the kitchen cooks with (Settings → Cooking): an oven, an air fryer (no oven), or both
 export const APPLIANCES = ["oven", "airfryer", "both"];
 export const appliance = (st = settings()) => (APPLIANCES.includes(st.appliance) ? st.appliance : "oven");
@@ -127,9 +128,22 @@ export function nextWeekStart(today = londonToday()) {
 }
 export function dateForDay(weekStart, day) { return addDays(weekStart, DAYS.indexOf(day)); }
 
+// ---------- this week's delivery: the usual slot (Settings), unless the order's slot was changed in the shop's app ----------
+// data/delivery-week.json { week_start, date, weekday, start, end, was: { date, start, end }, changed_at }, only for that week
+export const USUAL_DELIVERY = c => ({ weekday: "Mon", start: "18:00", end: "19:00", ...((c && c.delivery) || {}) });
+export function deliveryMoved(weekStart) {
+  const o = readJSON(DATA + "delivery-week.json");
+  return o && weekStart && o.week_start === weekStart && /^\d{4}-\d{2}-\d{2}$/.test(o.date || "") && hhmmToMins(o.start) != null && hhmmToMins(o.end) != null ? o : null;
+}
+export function weekDelivery(c, weekStart) {
+  const u = USUAL_DELIVERY(c), o = deliveryMoved(weekStart);
+  if (o) return { weekday: o.weekday || dayForDate(weekStart, o.date) || u.weekday, start: o.start, end: o.end, date: o.date, moved: true, was: o.was || null, usual: u };
+  return { ...u, date: weekStart ? dateForDay(weekStart, u.weekday || "Mon") : null, moved: false, usual: u };
+}
+
 // ---------- away nights and guests (set on the kitchen page for the next shop, plus regular ones in Settings) ----------
 export const AWAY_MODES = ["cook", "takeaway", "out"];
-export const AWAY_NAMES = { takeaway: "Takeaway night", out: "Eating out" };
+export const AWAY_NAMES = { takeaway: "Takeaway night", out: "Eating out", cupboard: "Cupboard tea" };   // cupboard: a night before a delivery that moved later (never picked by hand)
 // theme nights: picked for a night on the kitchen page; "re" checks the planner's dinner fits the theme
 export const THEMES = {
   indian: { name: "Indian", examples: "tikka masala, butter chicken, biryani", sides: "naan breads, poppadoms, mango chutney", re: "curry|tikka|masala|korma|balti|biryani|jalfrezi|bhuna|madras|dhansak|butter chicken|tandoori|saag|keema|dopiaza|rogan|pasanda|vindaloo|dh?al|indian" },

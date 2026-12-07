@@ -1360,6 +1360,15 @@
   .when-badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; background: var(--accent-soft, rgba(0,0,0,.06)); color: var(--accent); font-weight: 700; font-size: .8rem; }
   .set-search .btn { white-space: nowrap; }
   @media (max-width: 600px) { .sg-head .sg-t { flex: 1; } .sg-sum { display: none; } .set-group.open .sg-sum, .sg-head .sg-sum:not(:empty) { display: block; font-size: .78rem; } .sg-head { flex-wrap: wrap; } .sg-head .sg-sum { order: 3; flex-basis: 100%; text-align: left; white-space: normal; } }
+  /* 2.4.0: Cook now, and a delivery that moved */
+  .kc.started { background: color-mix(in srgb, var(--accent, #1f6f5c) 14%, transparent); }
+  .wk-moved { display: flex; gap: .7rem; align-items: flex-start; margin: 0 0 .8rem; padding: .75rem .9rem; border-radius: 14px; background: color-mix(in srgb, #2f7fb5 12%, transparent); }
+  .wk-moved .wm-ic { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: #2f7fb5; color: #fff; }
+  .wk-moved .wm-ic svg { width: 1.1rem; height: 1.1rem; }
+  .wk-moved b { display: block; } .wk-moved small { display: block; opacity: .8; margin-top: .15rem; line-height: 1.35; }
+  .wk-spare { margin-top: .9rem; } .wk-spare h4 { margin: 0 0 .2rem; } .wk-spare .hint { margin: 0 0 .5rem; }
+  .wk-sp { display: flex; width: 100%; gap: .7rem; align-items: center; text-align: left; padding: .55rem .4rem; border: 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); background: none; color: inherit; font: inherit; cursor: pointer; }
+  .wk-sp .m { flex: 1; display: flex; flex-direction: column; } .wk-sp small { opacity: .75; } .wk-sp .go { opacity: .5; }
 </style>
 </head>
 <body>
@@ -1394,6 +1403,7 @@
         <ul id="tIngredients" class="checklist" aria-label="Ingredients"></ul>
         <div id="tMethod" class="method-tog" role="radiogroup" aria-label="Cook it in" hidden><span>Cook it in</span><button type="button" role="radio" data-method="oven">Oven</button><button type="button" role="radio" data-method="airfryer">Air fryer</button></div>
         <div class="actions">
+          <button id="tCookNow" class="btn solid" type="button" hidden>Cook now</button>
           <button id="tCook" class="btn solid" type="button" hidden>How to make it</button>
           <button id="tShow" class="btn" type="button" hidden>Receipt</button>
           <button id="tSwap" class="btn warn" type="button" hidden>Swap</button>
@@ -1417,7 +1427,7 @@
       <div id="hActions" class="qa-grid"></div>
       <article id="hNext" class="card hcard hnext"></article>
     </div>
-    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><ol id="weekList" class="weeklist"></ol><div id="weekSwapAll" class="week-swapall" hidden><button type="button" class="btn ghost" id="swapAllBtn">Don’t fancy any of it? Swap the whole menu</button></div><div id="weekNutri" class="week-nutri" hidden></div></article>
+    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><div id="weekMoved" class="wk-moved" hidden></div><ol id="weekList" class="weeklist"></ol><div id="weekSpare" class="wk-spare" hidden></div><div id="weekSwapAll" class="week-swapall" hidden><button type="button" class="btn ghost" id="swapAllBtn">Don’t fancy any of it? Swap the whole menu</button></div><div id="weekNutri" class="week-nutri" hidden></div></article>
   </section>
 
   <section class="col-right card">
@@ -1464,6 +1474,7 @@
         <div id="hhDays" class="hh-days"></div>
         <p class="hint hh-note" id="hhNote"></p>
         <div class="set-row"><span><b>Delivery</b><small>The usual slot, so that night gets a quick tea</small></span><select id="hhDelDay" class="set-select hh-day" aria-label="Delivery day"><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option></select><input id="hhDelStart" type="time" step="900" aria-label="Delivery from"><input id="hhDelEnd" type="time" step="900" aria-label="Delivery until"></div>
+        <div class="set-row"><span><b>Follow slot changes</b><small>Changed the slot in the shop’s app? The bot notices and moves this week’s reminders and dinners to match</small></span><label class="sw"><input id="sDelWatch" type="checkbox" aria-label="Follow slot changes"><i></i></label></div>
         <div class="set-row hh-quick"><span><b>Quick nights</b><small>Dinner ready in 30 minutes or less</small></span><span class="day-tog" id="hhQuick"><button type="button" data-qd="Mon">Mon</button><button type="button" data-qd="Tue">Tue</button><button type="button" data-qd="Wed">Wed</button><button type="button" data-qd="Thu">Thu</button><button type="button" data-qd="Fri">Fri</button><button type="button" data-qd="Sat">Sat</button><button type="button" data-qd="Sun">Sun</button></span></div>
         <h4 class="set-sub">Weekly staples</h4>
         <p class="hint">Bought every week before the dinners are planned. The rough price keeps the plan inside the budget.</p>
@@ -1500,6 +1511,7 @@
         <div class="set-row"><span><b>Cook with</b><small id="applNote">Recipes are written for what you have</small></span><select id="sAppliance" class="set-select" aria-label="Cook with"><option value="oven">Oven</option><option value="airfryer">Air fryer (no oven)</option><option value="both">Oven and air fryer</option></select></div>
         <div class="set-row"><span><b>Cook once, eat twice</b><small id="leftNote">One dinner a week is a double batch, and the extra is another night's tea or the next day's lunch. From the next plan</small></span><select id="sLeftUse" class="set-select" aria-label="The extra portions are for"><option value="dinner">A second tea</option><option value="lunch">Next day's lunch</option></select><label class="sw"><input id="sLeft" type="checkbox" aria-label="Cook once, eat twice"><i></i></label></div>
         <div class="set-row"><span><b>Tell me when to start cooking</b><small>The kitchen Echo says when it's time to start tea</small></span><label class="sw"><input id="sStart" type="checkbox" aria-label="Tell me when to start cooking"><i></i></label></div>
+        <div class="set-row"><span><b>Cook now: say when it’ll be ready</b><small>Tap Cook now and the kitchen Echo says when tea will be ready</small></span><label class="sw"><input id="sCookSay" type="checkbox" aria-label="Cook now: say when it'll be ready"><i></i></label></div>
         <div class="set-row"><span><b>Defrost reminder</b><small>The night before a meat or fish dinner, from Thursday on</small></span><input id="sFreezeTime" type="time" step="300" aria-label="Defrost reminder time"><label class="sw"><input id="sFreeze" type="checkbox" aria-label="Defrost reminder"><i></i></label></div>
         <div class="set-row"><span><b>Checkout reminder</b><small>A phone alert at 8:30pm the night before delivery if the basket isn't checked out</small></span><label class="sw"><input id="sCheckout" type="checkbox" aria-label="Checkout reminder"><i></i></label></div>
         <div class="set-row"><span><b>Alexa timers from cook mode</b><small>Starting a timer here sets one on the kitchen Echo too</small></span><label class="sw"><input id="sTimers" type="checkbox" aria-label="Alexa timers"><i></i></label></div>
@@ -1924,7 +1936,8 @@
     if (heroPic) document.documentElement.style.setProperty('--tonight-pic', 'url("' + heroPic + '")'); else document.documentElement.style.removeProperty('--tonight-pic');
     var meta = [];
     var gN = m && m.guests ? (m.guests.adults || 0) + (m.guests.kids || 0) : 0;
-    if (m && m.away) meta.push(icon(m.away === 'takeaway' ? 'takeaway' : 'out') + 'No cooking tonight');
+    if (m && m.away === 'cupboard') meta.push(icon('jar') + esc(capFirst(delDayText(d))));
+    else if (m && m.away) meta.push(icon(m.away === 'takeaway' ? 'takeaway' : 'out') + 'No cooking tonight');
     else if (m && m.people) meta.push(icon('people') + esc(m.people) + (gN ? ' (with ' + gN + ' guest' + (gN > 1 ? 's' : '') + ')' : ''));
     if (m && (m.total_minutes || m.cook_minutes)) meta.push(icon('clock') + (m.total_minutes || m.cook_minutes) + ' min');
     if (m && m.theme_name) meta.unshift('<b class="th">' + icon('globe') + esc(m.theme_name) + ' night</b>');
@@ -1932,7 +1945,8 @@
     if (m && m.double_for) meta.push('<b class="kc">Double batch: ' + (m.double_for.meal === 'lunch' ? 'lunch ' : '') + esc(shortDay(m.double_for.date)) + ' too</b>');
     if (m && m.kids_tea) meta.push('<b class="kc kt">Kids’ tea: ' + esc(m.kids_tea.name) + '</b>');
     if (m && !m.away && m.cost != null && inThisWeek(d, m)) meta.push(icon('tag') + money(m.cost));
-    if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
+    if (m && m.date === today && m.started_at) meta.push('<b class="kc started">' + icon('clock') + 'Started ' + fmtHM(m.start_at) + ', ready about ' + fmtHM(m.tea_at) + '</b><button type="button" class="kc kc-btn" data-teaundo="1">Undo</button>');
+    else if (m && m.date === today && m.start_at) meta.push(icon('bell') + 'Start ' + (m.delivery_day ? 'after the delivery, ' : 'by ') + fmtHM(m.start_at));
     if (m && !m.away && (m.air_fryer === 'only' || (m.air_fryer === 'option' && cookMethod() === 'airfryer'))) meta.push('<b class="kc">Air fryer</b>');
     if (m && !m.away && m.nutrition) meta.push('<b class="kc">' + Math.round(m.nutrition.kcal) + ' kcal</b>');
     var dt = m && !m.away ? m.day_totals : null;
@@ -1989,13 +2003,20 @@
     $('tCook').textContent = m && m.has_recipe === false && !inThisWeek(d, m) ? 'Method' : 'How to make it';
     $('tCook').onclick = function () { if (m && m.christmas) openXmas(); else openCook(m); };
     if (m && m.christmas) $('tCook').textContent = 'Christmas timeline';
+    // Cook now: tonight only, a cooked dinner, not started yet
+    var cnOk = !!(m && m.date === today && !m.away && !m.christmas && !m.started_at && nowHM() < '22:00' && cookNowSoon(m));
+    $('tCookNow').hidden = !cnOk;
+    $('tCookNow').onclick = function () { cookNowStart(m); };
+    $('tCook').className = cnOk ? 'btn' : 'btn solid';
+    if (m && m.date === today && m.started_at && !m.christmas) $('tCook').textContent = 'Back to cooking';
+    $('tFridge').className = m && m.away === 'cupboard' ? 'btn solid' : 'btn ghost';
     var thisWeek = m && inThisWeek(d, m);
     $('tShow').hidden = !thisWeek || !!m.away;
     $('tShow').onclick = function () { state.filter = m.date; state.tab = 'receipt'; if (PHONE) { state.view = 'receipt'; window.scrollTo(0, 0); } render(); };
     $('tSwap').hidden = !(thisWeek && canChange(d) && m.date >= today);
     $('tSwap').textContent = m && m.away ? 'Cook instead' : 'Swap';
     $('tSwap').onclick = function () { confirmSwap(m); };
-    $('tMove').hidden = !(thisWeek && m.date >= today && (d.meals || []).some(function (x) { return x.date >= today && x.date !== m.date; }));
+    $('tMove').hidden = !(thisWeek && m.date >= today && m.away !== 'cupboard' && (d.meals || []).some(function (x) { return x.date >= today && x.date !== m.date && x.away !== 'cupboard'; }));
     $('tMove').onclick = function () { pickMoveDay(m); };
     $('tBack').hidden = !state.selected || state.selected === today;
     var rateable = m && !m.away && (m.date < today || (m.date === today && nowHM() >= (m.tea_at || '17:30')));
@@ -2127,6 +2148,7 @@
   $('swapAllBtn').addEventListener('click', confirmSwapAll);
   function renderWeek(d, today) {
     renderWeekExtras(d);
+    renderWeekMoved(d, today);
     $('weekSwapAll').hidden = !(canChange(d) && swapAllLeft(d).length >= 2);
     var ol = $('weekList'); ol.innerHTML = '';
     var shown = currentMeal(d).meal;
@@ -2140,18 +2162,19 @@
       if (kf) badge = '<span class="bwrap">' + badge + '<span class="kidf" title="Kids">' + kf + '</span></span>';
       var sub = [];
       if (m.theme_name) sub.push(m.theme_name + ' night');
-      if (m.away) sub.push('No cooking');
+      if (m.away === 'cupboard') sub.push('Shopping not in yet');
+      else if (m.away) sub.push('No cooking');
       if (m.leftovers_of) sub.push('Leftovers');
       if (m.kids_tea) sub.push('Kids’ tea');
       if (m.double_for) sub.push('Double batch');
-      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); if (m.day_totals && (m.day_totals.parts.breakfast != null || m.day_totals.parts.lunch != null)) sub.push('day ' + m.day_totals.kcal_adult.toLocaleString('en-GB') + ' kcal'); }
+      else { if (m.total_minutes || m.cook_minutes) sub.push((m.total_minutes || m.cook_minutes) + ' min'); if (m.cost != null && !m.away) sub.push(money(m.cost)); if (state.data && state.data.carbs_on && m.carbs) sub.push(m.carbs.adult_g + 'g carbs'); if (m.day_totals && (m.day_totals.parts.breakfast != null || m.day_totals.parts.lunch != null)) sub.push('day ' + m.day_totals.kcal_adult.toLocaleString('en-GB') + ' kcal'); }
       if (m.guests) sub.push('+' + ((m.guests.adults || 0) + (m.guests.kids || 0)) + ' guests');
       b.innerHTML = (mealPic(m) ? '<span class="wk-icon pic"><img src="' + esc(mealPic(m)) + '" alt="" loading="lazy"></span>' : '<span class="wk-icon" style="' + kindVars(kind.c) + '">' + icon(kind.k) + '</span>') + '<span class="d"><b>' + esc(shortDay(m.date)) + '</b><small>' + esc(fmtDay(m.date, { day: 'numeric', month: 'short' })) + '</small></span>' +
         '<span class="m"><span>' + esc(m.name) + (m.allergy_warning ? '<i class="warn-dot" title="Contains ' + esc(andList(lowerList(m.allergy_warning))) + '"></i>' : '') + '</span>' + (sub.length ? '<small class="num">' + sub.join(' · ') + '</small>' : '') + dmLine(d, m.date) + '</span>' + badge;
       b.addEventListener('click', function () { state.selected = m.date; state.filter = null; if (PHONE) { state.view = 'tonight'; window.scrollTo(0, 0); } render(); });
       li.setAttribute('data-date', m.date);
       li.appendChild(b);
-      if (m.date >= today && (d.meals || []).length > 1) {
+      if (m.date >= today && (d.meals || []).length > 1 && m.away !== 'cupboard') {
         li.className = 'movable'; li.setAttribute('data-movable', '1');
         var g = document.createElement('span'); g.className = 'grip'; g.title = 'Drag to another day'; g.innerHTML = icon('grip');
         g.addEventListener('pointerdown', function (e) { startDrag(e, m.date, li); });
@@ -2159,6 +2182,65 @@
       }
       ol.appendChild(li);
     });
+  }
+
+  // ---------- 2.4.0: Cook now ----------
+  // Cook now shows from 2 hours before the start-tea time (so a morning look at the recipe doesn't start tea)
+  function cookNowSoon(m) { return !m.start_at || toMins(nowHM()) >= toMins(m.start_at) - 120; }
+  function readyIfNow(m) { var n = toMins(nowHM()) + (Number(m.total_minutes || m.cook_minutes) || 30); n = Math.min(n, 23 * 60 + 59); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }
+  function cookNowStart(m, force) {
+    if (!m) return;
+    var d = state.data || {}, del = d.delivery || {};
+    var shopDue = del.start && del.start.slice(0, 10) === todayISO() && Date.now() < Date.parse(del.end || del.start);
+    if (shopDue && !force) {
+      modal('<div class="eyebrow">Cook now</div><h4>The shopping isn’t in yet</h4><p>' + esc(SHOPN()) + ' is due ' + esc(fmtTime(del.start)) + (del.end ? '–' + esc(fmtTime(del.end)) : '') + '. Start ' + esc(m.name) + ' anyway?</p>' +
+        '<div class="actions"><button class="btn solid" id="cnGo" type="button">Start anyway</button><button class="btn ghost" id="cnNo" type="button">Not yet</button></div>');
+      $('cnGo').onclick = function () { closeModal(); cookNowStart(m, true); };
+      $('cnNo').onclick = closeModal;
+      return;
+    }
+    var btn = $('tCookNow'); if (btn) btn.disabled = true;
+    post('api/tea/start', {}).then(function (j) {
+      if (btn) btn.disabled = false;
+      toast('Tea’s on: ' + j.name + ', ready about ' + fmtHM(j.ready_at) + (j.said ? '. The Echo’s been told.' : '.'));
+      openCook(m); load();
+    }).catch(function (er) { if (btn) btn.disabled = false; toast('Couldn’t start: ' + er.message); });
+  }
+  document.addEventListener('click', function (e) {
+    var u = e.target.closest('[data-teaundo]'); if (!u) return;
+    u.disabled = true;
+    post('api/tea/start', { cancel: true }).then(function () { toast('OK: not cooking yet. The start-tea reminder is back.'); load(); }).catch(function (er) { u.disabled = false; toast('Couldn’t undo: ' + er.message); });
+  });
+
+  // ---------- 2.4.0: the delivery moved in the shop's app ----------
+  function capFirst(t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function delDayText(d) {
+    var del = (d && d.delivery) || {};
+    return del.start ? 'the shop comes ' + fmtDay(del.start.slice(0, 10), { weekday: 'long' }) + ' ' + fmtTime(del.start) : 'the shopping’s not in yet';
+  }
+  function renderWeekMoved(d, today) {
+    var del = d.delivery || {}, mv = del.moved, el = $('weekMoved'), sp = $('weekSpare');
+    var cup = (d.meals || []).filter(function (m) { return m.away === 'cupboard' && m.date >= today; });
+    el.hidden = !mv || !del.start || Date.now() > Date.parse(del.end || del.start) + 864e5;
+    if (!el.hidden) {
+      var u = mv.usual || {}, usualTxt = u.weekday ? ({ Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' })[u.weekday] + ' ' + fmtHM(u.start) + '–' + fmtHM(u.end) : '';
+      el.innerHTML = '<span class="wm-ic">' + icon('truck') + '</span><div><b>Delivery moved to ' + esc(fmtDay(del.start.slice(0, 10), { weekday: 'long', day: 'numeric', month: 'short' })) + ', ' + esc(fmtTime(del.start)) + '–' + esc(fmtTime(del.end)) + '</b>' +
+        '<small>Changed in the ' + esc(SHOPN()) + ' app' + (usualTxt ? ' (usually ' + esc(usualTxt) + ')' : '') + '. This week only.' +
+        (cup.length ? ' ' + cup.map(function (m) { return shortDay(m.date); }).join(' and ') + ': cupboard tea, so the dinners moved on a night.' : '') + '</small></div>';
+    }
+    var spare = d.spare || [];
+    sp.hidden = !spare.length;
+    sp.innerHTML = spare.length ? '<h4>Spare dinner' + (spare.length > 1 ? 's' : '') + '</h4><p class="hint">The delivery moved, so there are more dinners than nights left. The shopping still comes: cook ' + (spare.length > 1 ? 'them' : 'it') + ' on a night you fancy, or freeze the meat or fish before its use-by.</p>' +
+      spare.map(function (m, i) {
+        return '<button type="button" class="wk-sp" data-spare="' + i + '"><span class="wk-icon" style="' + kindVars(mealKind(m.name).c) + '">' + icon(mealKind(m.name).k) + '</span><span class="m"><b>' + esc(m.name) + '</b><small>' +
+          esc([m.from ? 'Was ' + m.from.day + '’s' : '', m.leftovers ? 'leftovers: freeze them' : '', m.kids_tea ? 'with the kids’ ' + m.kids_tea.name : '', m.cost != null ? money(m.cost) : ''].filter(Boolean).join(' · ')) + '</small></span><span class="go">' + icon('chevron') + '</span></button>';
+      }).join('') : '';
+    sp.onclick = function (e) { var b = e.target.closest('[data-spare]'); if (b) openSpare(spare[Number(b.getAttribute('data-spare'))]); };
+  }
+  function openSpare(sp) {
+    var m = { name: sp.name, date: null, ckey: 'spare-' + sp.key, ingredients: sp.ingredients, steps: sp.steps, cook_minutes: sp.cook_minutes, kids_tea: sp.kids_tea, picture: sp.picture };
+    if (!sp.has_recipe) { cook.meal = m; cook.data = null; $('cook').hidden = false; document.body.classList.add('cooking'); cookMissing(m); return; }
+    essGet('api/recipe?spare=' + encodeURIComponent(sp.key)).then(function (j) { openCookWith(m, j); }).catch(function () { cook.meal = m; $('cook').hidden = false; document.body.classList.add('cooking'); cookMissing(m); });
   }
 
   function thumb(it) {
@@ -2530,17 +2612,21 @@
     var w = wish.data, wn = w ? w.requests.length + w.shortlist.filter(function (x) { return x.votes > 0; }).length : 0;
     var tiles = [];
     if (unpacking) tiles.push(['box', 'Unpack the shop', 'Tick it off as it goes away', openUnpack, true]);
-    if (tonight && !after) tiles.push(['chef', 'How to make it', tonight.name, function () { openCook(tonight); }, false]);
+    if (tonight && !after) tiles.push(tonight.christmas ? ['chef', 'How to make it', tonight.name, function () { openCook(tonight); }, false]
+      : tonight.started_at ? ['chef', 'Back to cooking', 'Ready about ' + fmtHM(tonight.tea_at), function () { openCook(tonight); }, true]
+      : cookNowSoon(tonight) ? ['chef', 'Cook now', tonight.name + ', ready about ' + fmtHM(readyIfNow(tonight)), function () { cookNowStart(tonight); }, false]
+      : ['chef', 'How to make it', tonight.name, function () { openCook(tonight); }, false]);
+    if (awayT && awayT.away === 'cupboard') tiles.push(['chef', 'Cupboard tea', capFirst(delDayText(d)) + '. What can I make?', openCookNow, true]);
     if (tonight && after) tiles.push(['thumb', 'Rate tonight', 'Thumbs and kids\' faces', function () { var r = $('tRateRow'); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, false]);
     if (tonight && after) tiles.push(['camera', 'Photo of tea', 'For the family cookbook', function () { $('tPhoto').click(); }, false]);
     var picked = away.data ? away.data.days.filter(function (x) { return x.theme && x.mode === 'cook'; }) : [];
     var themeTile = ['globe', 'Theme nights', picked.length ? picked.slice(0, 2).map(function (x) { return themeName(x.theme) + ' ' + shortDay(x.date); }).join(', ') : 'Pick for next week', function () { goView('week', '#nextweek'); }, false];
-    if (tonight && tonight.theme_name && !after) tiles.splice(tiles.length - 1, 1, ['chef', 'How to make it', tonight.theme_name + ' night: ' + tonight.name, function () { openCook(tonight); }, false]);
+    if (tonight && tonight.theme_name && !after && !tonight.started_at) tiles[tiles.length - 1][2] = tonight.theme_name + ' night: ' + tiles[tiles.length - 1][2];
     var ubN = state.useby && state.useby.delivered ? state.useby.problems + state.useby.soon : 0;
     if (ubN) tiles.splice(unpacking ? 1 : 0, 0, ['box', 'Use it up', ubN + ' thing' + (ubN > 1 ? 's' : '') + ' to use soon', function () { var c = $('useBy'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, true]);
     if (xm.data && xm.data.plan && xm.data.plan.for.date >= today && xm.data.plan.for.date <= addDaysISO(today, 1)) tiles.unshift(['chef', 'Christmas dinner', xm.data.plan.for.date === today ? 'Today’s timeline' : 'Tomorrow: tonight’s jobs', openXmas, true]);
     else if (xmSeason()) tiles.push(['chef', 'Christmas dinner', xm.data && xm.data.plan ? 'Menu, timeline and shopping' : 'Plan it', openXmas, false]);
-    tiles.push(['chef', 'What can I make?', 'From the fridge, nothing to buy', openCookNow, false]);
+    if (!(awayT && awayT.away === 'cupboard')) tiles.push(['chef', 'What can I make?', 'From the fridge, nothing to buy', openCookNow, false]);
     if (state.hasKids) tiles.push(['vote', 'Kids’ night', 'Pick next week’s', function () { goView('week', '#kids'); }, false]);
     tiles.push(['vote', 'Vote for next week', wn ? wn + ' asked for so far' : 'Ask for a dinner', function () { goView('week', '#nextweek'); }, false]);
     tiles.push(['basket', 'Add an essential', 'Nappies, toothpaste…', function () { goView('essentials'); }, false]);
@@ -2554,7 +2640,7 @@
     // coming up: today's reminders, then the next three dinners
     var ev = [];
     if (delDay === today) ev.push([londonHM(del.start), SHOPN() + ' delivery, ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '')]);
-    if (tonight && tonight.start_at && st.start_nudge !== false) ev.push([tonight.start_at, (tonight.delivery_day ? 'Start tea once the shop\'s in: ' : 'Start cooking ') + tonight.name]);
+    if (tonight && tonight.start_at && (st.start_nudge !== false || tonight.started_at)) ev.push([tonight.start_at, (tonight.started_at ? 'Started cooking ' : tonight.delivery_day ? 'Start tea once the shop\'s in: ' : 'Start cooking ') + tonight.name]);
     if (tonight && tonight.tea_at) ev.push([tonight.tea_at, 'Tea: ' + tonight.name + (tonight.theme_name ? ' (' + tonight.theme_name + ' night)' : '')]);
     var dow = function (iso) { return (isoToDate(iso).getUTCDay() + 6) % 7; };
     if (tmr && st.freezer_reminder !== false && delDay && (dow(tmr.date) - dow(delDay) + 7) % 7 >= 3) {
@@ -3606,7 +3692,7 @@
     else if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
     var kind = mealKind(m.name);
     var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for the ' + esc(SHOPN()) + ' swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
-    return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
+    return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + (m.date ? esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) : 'Spare dinner') + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
       (af && !af.main && af.steps && af.steps.length ? '<div class="method-tog cook-method" role="radiogroup" aria-label="Cook it in"><button type="button" role="radio" data-cmethod="oven" aria-checked="' + String(!afNow) + '">Oven</button><button type="button" role="radio" data-cmethod="airfryer" aria-checked="' + String(!!afNow) + '">Air fryer</button></div>' : '') +
       '<button id="cookClose" class="btn ghost" type="button">Close</button></header>';
   }
@@ -4011,6 +4097,7 @@
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
     $('sCheckout').checked = s.checkout_reminder !== false;
     $('sStart').checked = !!s.start_nudge; $('sFreeze').checked = !!s.freezer_reminder; $('sTimers').checked = !!s.alexa_timers;
+    $('sCookSay').checked = s.cook_now_say !== false; $('sDelWatch').checked = s.delivery_watch !== false;
     $('sFreezeTime').disabled = !s.freezer_reminder;
     if (s.budget_food != null && document.activeElement !== $('sFood')) $('sFood').value = s.budget_food;
     if (s.budget_extras != null && document.activeElement !== $('sSnack')) $('sSnack').value = s.budget_extras;
@@ -4158,6 +4245,8 @@
   var SET_ORDER = ['household', 'kids', 'budget', 'cooking', 'dm', 'checks', 'push', 'allergies', 'diet', 'spice', 'regular', 'freezer', 'signin', 'ai', 'pics', 'voice', 'look', 'backup'];
   // what each setting does: [text, when it takes effect: now | next (the next plan) | fill (the next basket fill)]
   var SET_HELP = {
+    sDelWatch: ['Every few hours, from the weekend before the delivery, the bot reads your order from the shop. If you’ve changed the slot in the shop’s app, this week’s delivery time, reminders and use-by dates follow it. If it moved to a later day, dinners before it move on a night (nights before it become cupboard teas) and any extra dinner is listed as spare. Only this week: next week uses your usual slot. Read-only: it never changes the order.', 'now'],
+    sCookSay: ['When someone taps Cook now, the kitchen Echo says when tea will be ready, for example “Tea’s on. Chicken fajitas will be ready at about 6:05pm.”', 'now'],
     hhDelDay: ['The delivery slot you usually book. That night gets a quick tea because the shopping arrives late, and fresh fish and mince go early in the week. It doesn’t book the slot for you.', 'next'],
     hhQuick: ['Nights when dinner must be ready in 30 minutes or less, such as club nights. The planner picks things like stir fries, fajitas or pasta for them.', 'next'],
     hhKt: ['On these nights the children get their own easy tea (nuggets, fish fingers, pizza…), a different one each night, and the planned dinner is cooked for the adults only. It’s bought with that night’s shopping, inside the food budget. Example: Friday to Sunday means pizza, nuggets and fish fingers for the kids, and a curry, steak and roast for the adults.', 'next'],
@@ -4657,6 +4746,8 @@
   $('sTea').addEventListener('change', function () { if (this.value) saveSetting({ tea_time: this.value }, 'Tea time set to ' + fmtHM(this.value)); });
   $('sFreezeTime').addEventListener('change', function () { if (this.value) saveSetting({ freezer_time: this.value }, 'Defrost reminder at ' + fmtHM(this.value)); });
   $('sStart').addEventListener('change', function () { saveSetting({ start_nudge: this.checked }, this.checked ? 'The Echo will say when to start tea' : 'No more start-cooking reminders'); });
+  $('sCookSay').addEventListener('change', function () { saveSetting({ cook_now_say: this.checked }, this.checked ? 'Cook now: the Echo will say when tea’s ready' : 'Cook now: the Echo stays quiet'); });
+  $('sDelWatch').addEventListener('change', function () { saveSetting({ delivery_watch: this.checked }, this.checked ? 'The bot will follow slot changes' : 'Slot changes in the shop’s app won’t be followed'); });
   $('sFreeze').addEventListener('change', function () { saveSetting({ freezer_reminder: this.checked }, this.checked ? 'Defrost reminders on' : 'Defrost reminders off'); });
   $('sFood').addEventListener('input', function () { $('sFoodV').textContent = '£' + this.value; });
   $('sSnack').addEventListener('input', function () { $('sSnackV').textContent = '£' + this.value; });

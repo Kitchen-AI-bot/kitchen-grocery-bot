@@ -1,5 +1,34 @@
 # Changes
 
+## 2.4.0 (December 2026)
+
+### Cook now
+
+- **A Cook now button** on tonight's card, and on the phone's home screen. Tap it when you start cooking: cook mode opens, tea time moves to now plus however long the dinner takes, and the "time to start tea" reminder is skipped.
+- **The kitchen Echo says when it'll be ready,** for example "Tea's on. Chicken fajitas will be ready at about 6:05pm." Turn this off in **Settings → Cooking → Cook now: say when it'll be ready**.
+- Tonight's card then shows "Started 5:20pm, ready about 6:05pm", with **Undo** if you tapped it by mistake. The button becomes **Back to cooking**.
+- On delivery day, before the shopping's due, it asks first.
+
+### When you change the delivery slot in the Tesco app
+
+- **The bot notices.** Once you've checked out, it reads your order from Tesco every 3 hours (7am to 10pm, until the delivery has been), as well as at the usual order checks. It only reads the order and never changes it.
+- **This week follows the new slot:** the delivery time, the "delivery in 30 minutes" and "has it arrived?" reminders, the start-tea time on delivery night, the order checks and the use-by dates. Next week goes back to your usual slot.
+- **Moved to a later day?** The dinners that would come before the shopping move on, in the order they were planned:
+  - takeaway and eating-out nights stay where they are
+  - quick nights (and the new delivery night) get a quick dinner if there is one
+  - a leftovers night stays a night or two after its double batch
+  - kids' teas stay on their nights
+  - nights before the delivery become **Cupboard tea**, with **What can I make?**
+  - if there are more dinners than nights left, the ones that keep best become **spare dinners**. The shopping still comes, so cook them on another night or freeze them.
+  - recipes are rewritten where a dinner now has different eaters
+- **Moved back?** Everything goes back to where it was.
+- You get a notification ("Tesco delivery moved: now Tuesday 8 Dec, 7pm–8pm…"), the week shows a note, and the status checks at the top of Settings show it. Turn it off in **Settings → Household → Follow slot changes**.
+- The bot can only see the slot once you've checked out. A slot changed before checkout is picked up when the order is placed.
+
+### Fixes
+
+- Moving a dinner that has a kids' tea to another night now moves the kids' tea's shopping with it too.
+
 ## 2.3.0 (December 2026)
 
 ### Settings made easier

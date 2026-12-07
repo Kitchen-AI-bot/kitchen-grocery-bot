@@ -63,6 +63,7 @@ The nutrition figures are estimates from the recipes, for everyday interest. The
 - Tesco's terms may not allow automated use of your account. You use it at your own risk, and Tesco could block or change things at any time.
 - **You sign in by hand,** in a browser window on your own screen (setup guide, step 6). The bot never asks for, stores or types your password. Don't try to automate the sign-in.
 - **It never checks out or pays.** It only fills the basket. Always look over the basket before you check out.
+- **After you check out, it reads your order** (at the order checks, and every 3 hours until the delivery) to spot swaps, missing items and a changed delivery slot. It only reads. It never changes, amends or cancels an order. Turn off the slot part in Settings → Household → Follow slot changes.
 - If you stop testing, follow "Remove everything" in the setup guide, step 11. Changing your Tesco password then signs the bot out for good.
 
 ## Sainsbury's (beta)

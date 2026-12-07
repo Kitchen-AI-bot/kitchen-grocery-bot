@@ -95,12 +95,13 @@ function prompt(meal, day, date) {
   const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day) && adultQty(l) > 0).map(l => (l.kidsByDay && l.kidsByDay[day] ? { ...l, byDay: { ...l.byDay, [day]: adultQty(l) } } : l));
   const shared = l => (l.days || []).length > 1;
   const swappedIn = mine.filter(l => subs.has(String(l.sku))).map(l => `${l.title} -> ${subs.get(String(l.sku))}`);
-  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => DAY_NAMES[d]).join(" and ")}'s dinner, so use only what this meal needs)` : ""}`);
+  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => (DAY_NAMES[d] ? `${DAY_NAMES[d]}'s dinner` : "a spare dinner")).join(" and ")}, so use only what this meal needs)` : ""}`);
   const cup = (preview.cupboardUsed || []).filter(u => u.day === day && !u.kids).map(u => `- ${u.item}`);
   const quick = (c.quick_meal_days || ["Mon"]).includes(day);
   return [
     `Write a complete, reliable recipe for "${meal.name}", tonight's family dinner (${DAY_NAMES[day]} ${date}) in the UK.`,
-    `Cooking for ${h.text}. Portions: adults a full portion, a child about three quarters, a toddler about half. Scale every amount for exactly these people${meal.double_for || meal.double_lunch ? ", plus the second batch below" : ""}.`,
+    `Cooking for ${h.text}. Portions: adults a full portion, a child about three quarters, a toddler about half. Scale every amount for exactly these people${meal.double_for || meal.double_lunch || meal.double_spare ? ", plus the second batch below" : ""}.`,
+    meal.double_spare && !meal.double_for && !meal.double_lunch ? `DOUBLE BATCH FOR THE FREEZER: the shopping was bought for a double batch, so also cook enough for ${h.text} again, to cool within 2 hours and freeze. Give amounts for the whole double batch, say in "serves" that it includes the batch for the freezer, and finish with a step on cooling and freezing it.` : "",
     meal.double_for || meal.double_lunch ? `DOUBLE BATCH (cook once, eat twice): also cook enough for ${headcount(hc, meal.double_for || meal.double_lunch).text} for ${meal.double_for ? `${DAY_NAMES[meal.double_for]}'s dinner` : `lunch on ${DAY_NAMES[meal.double_lunch]}`}, eaten as leftovers. Give amounts for the whole double batch, say in "serves" that it includes the second batch, and finish with a step on cooling the extra within 2 hours and keeping it covered in the fridge (eat within 2 days, reheat once until piping hot) or freezing it.` : "",
     `Use these ingredients bought from ${SHOPN} for this meal:`,
     ...(shop.length ? shop : ["- (none listed; use sensible supermarket ingredients for this dish)"]),

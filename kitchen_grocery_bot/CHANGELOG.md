@@ -2,6 +2,12 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.4.0 (December 2026)
+
+- **Cook now:** a button on tonight's card. Cook mode opens, the ready time moves to now plus the cooking time, the start-tea reminder is skipped, and the kitchen Echo says when tea will be ready.
+- **A delivery slot changed in the Tesco app is followed:** this week's reminders and order checks move with it. If it moved to a later day, the dinners before it move on a night, and nights before it become cupboard teas.
+- Fix: moving a dinner with a kids' tea moves the kids' tea's shopping too.
+
 ## 2.3.0 (December 2026)
 
 - **Settings made easier:** folding sections with a one-line summary, search, an **i** on each setting saying what it does and when it applies, status checks at the top (sign-in, AI, plan, order check, backups, notifications) with fix buttons, a setup checklist for new testers, and a Kids section.

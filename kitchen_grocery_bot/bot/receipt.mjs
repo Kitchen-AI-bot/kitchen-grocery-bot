@@ -5,6 +5,7 @@ import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dateForDay, londonISO, ratings, cupboard,
   r2, productLink, shortName, settings, hhmmToMins, minsToHHMM, mealMinutes, planConfig, THEMES, dinnerHeadcount,
   allergyList, allergyHits, ALLERGENS, trafficLights, RI, NUTRI_KEYS, mealPicKey, SHOPS, shopId, dietList, SPICE, spiceLevel, carbInfo,
+  weekDelivery,
 } from "./lib.mjs";
 import { VERSION } from "./version.mjs";
 import { priceStats } from "./pricewatch.mjs";
@@ -33,7 +34,8 @@ export function buildReceipt() {
   const CARBS_ON = settings().carbs === true;          // carb counting (Settings)
   const priceStore = (readJSON(DATA + "prices.json", { items: {} }) || {}).items || {};   // price history (pricewatch.mjs)
 
-  const dateOf = d => (weekStart ? dateForDay(weekStart, d) : d);
+  // a weekday in this week -> its date; "Spare1"... (a dinner left over when the delivery moved later) -> null
+  const dateOf = d => (!DAYS.includes(d) ? null : weekStart ? dateForDay(weekStart, d) : d);
   const subs = new Map(((thisOrder && thisOrder.substitutions) || []).map(s => [String(s.id), s]));
   const unav = new Set(((thisOrder && thisOrder.unavailable) || []).map(u => String(u.id)));
 
@@ -48,7 +50,8 @@ export function buildReceipt() {
     return {
       id: sku, name: l.title, short: l.short || shortName(l.title), qty: l.qty,
       price: l.price, clubcard_price: unitCC != null ? r2(unitCC) : null, clubcard_text: l.clubcard || null,
-      line_total: l.line_total, group, meals: (l.days || []).map(dateOf), status: st,
+      line_total: l.line_total, group, meals: (l.days || []).map(dateOf).filter(Boolean), status: st,
+      spare: (l.days || []).some(d => /^Spare/.test(d)) ? true : undefined,
       substitute: subs.has(sku) ? subs.get(sku).substitute_name || subs.get(sku).substitute : undefined,
       picked_instead_of: l.fill_status === "substituted" ? l.wanted : undefined,
       fav: !!l.fav, link: productLink(sku, l.title, l.link, SHOP.id), estimated: l.staple && !l.real_price ? true : undefined,
@@ -68,8 +71,9 @@ export function buildReceipt() {
     ...(preview.essentialLines || []).map(l => ({ ...toItem(l, l.carried ? "carried" : l.christmas ? "christmas" : "essential"), essential_id: l.essential_id })),
   ];
 
-  const del = c.delivery || { weekday: "Mon", start: "18:00", end: "19:00" };
-  const delDate = weekStart ? dateForDay(weekStart, del.weekday || "Mon") : null;
+  const del = weekDelivery(c, weekStart);                 // the usual slot, or the one the order was moved to in the shop's app
+  const delDate = weekStart ? del.date : null;
+  const started = readJSON(DATA + "tea-started.json", {}) || {};   // Cook now: when tea was started, and when it'll be ready
   const st = settings();
   const tea = hhmmToMins(st.tea_time) ?? 17 * 60 + 30;
   const delEnd = hhmmToMins(del.end) ?? 19 * 60;
@@ -77,6 +81,8 @@ export function buildReceipt() {
   const timing = (m, date) => {
     if (m.away) return { total_minutes: null, start_at: null, tea_at: null, delivery_day: date === delDate };
     const mins = mealMinutes(m, recipes[date]);
+    const go = started[date] && started[date].name === m.name ? started[date] : null;
+    if (go) return { total_minutes: go.minutes || mins, start_at: go.start, tea_at: go.ready_at, delivery_day: date === delDate, started_at: go.started_at };
     let start = tea - mins, teaAt = tea;
     if (date === delDate) { start = Math.max(start, delEnd); teaAt = Math.max(tea, start + mins); }
     return { total_minutes: mins, start_at: minsToHHMM(start), tea_at: minsToHHMM(teaAt), delivery_day: date === delDate };
@@ -132,6 +138,22 @@ export function buildReceipt() {
   });
 
   meals.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));   // always Monday to Sunday
+  // spare dinners: the delivery moved later, so the week had more dinners than nights after it. The shopping still comes.
+  const spareRecs = readJSON(DATA + "recipes.json", { spare: {} }).spare || {};
+  const spare = (plan.spare || []).map(m => {
+    const key = m.day, all = preview.dinnerLines.filter(l => (l.days || []).includes(key));
+    const kq = l => (l.kidsByDay && l.kidsByDay[key]) || 0, aq = l => ((l.byDay && l.byDay[key]) || l.qty) - kq(l);
+    const mine = all.filter(l => aq(l) > 0), kidsLines = all.filter(l => kq(l) > 0);
+    const rec = spareRecs[key] && spareRecs[key].name === m.name ? spareRecs[key] : null;
+    return {
+      key, name: m.name, from: m.spare_from ? { dow: m.spare_from, day: DAY_NAMES[m.spare_from], date: dateOf(m.spare_from) } : null,
+      people: m.spare_people || null, cook_minutes: m.cook_minutes || null, steps: m.steps || [],
+      ingredients: [...mine.map(l => l.short || shortName(l.title)), ...(cupByDay[key] || []).map(x => `${x} (cupboard)`)], item_ids: mine.map(l => String(l.sku)),
+      cost: preview.mealCosts ? preview.mealCosts[key] ?? null : null, has_recipe: !!rec, leftovers: !!m.leftovers_of || undefined,
+      picture: mealPics[mealPicKey(m.name)] ? `/meal-pics/${mealPics[mealPicKey(m.name)].file}?v=${Date.parse(mealPics[mealPicKey(m.name)].at) || 0}` : null,
+      kids_tea: m.kids_tea ? { name: m.kids_tea.name, items: kidsLines.map(l => l.short || shortName(l.title)), item_ids: kidsLines.map(l => String(l.sku)) } : null,
+    };
+  });
   // a leftovers night: the same dinner again, so its picture, nutrition and allergens come from the night it was cooked
   for (const m of meals) if (m.leftovers_of) {
     const a = meals.find(x => x.dow === m.leftovers_of.dow && !x.away);
@@ -192,7 +214,9 @@ export function buildReceipt() {
   const receipt = {
     version: 2, generated_at: new Date().toISOString(), week_start: weekStart, mode, status,
     shop: { id: SHOP.id, name: SHOP.name, card: SHOP.card },
-    delivery: delDate ? { start: londonISO(delDate, del.start), end: londonISO(delDate, del.end) } : null,
+    delivery: delDate ? { start: londonISO(delDate, del.start), end: londonISO(delDate, del.end),
+      moved: del.moved ? { was: del.was ? { start: londonISO(del.was.date, del.was.start), end: londonISO(del.was.date, del.was.end) } : null, usual: del.usual } : undefined } : null,
+    spare,
     budget: preview.budget,
     totals: {
       dinners: t.dinners, staples: t.staples, food: t.food, extras: t.extras, essentials: t.essentials || 0, daymeals: t.daymeals || 0,

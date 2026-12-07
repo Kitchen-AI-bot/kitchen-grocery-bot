@@ -46,6 +46,12 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.4: please try
+
+- [ ] **Cook now:** tap it on tonight's card when you start tea. Was the ready time about right? Did the kitchen Echo say it, and did the "time to start tea" reminder stay quiet?
+- [ ] **A moved delivery:** if you change your slot in the Tesco app after checking out, did the bot notice within a few hours? Did the delivery time and reminders change? If it moved to a later day, were the dinners moved sensibly?
+- [ ] **If it didn't notice:** reading the slot from Tesco's order is new, and Tesco doesn't document what its orders look like. Please send `data/orders-raw.json` (blank out anything personal) so it can be fixed.
+
 ## New in 2.3: please try
 
 - [ ] **Settings:** is it easier to find things now? Try the search, and tap a few **i** buttons. Is anything still unclear?

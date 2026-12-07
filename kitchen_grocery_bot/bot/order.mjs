@@ -1,15 +1,17 @@
 // order.mjs - checks the shop (Tesco or Sainsbury's) for this week's order (order number, total, substitutions, missing items).
 // Usage: node order.mjs      writes data/order-latest.json (and data/orders-raw.json for troubleshooting)
 // Uses `basketeer orders list` (upcoming orders). Read-only: never changes or cancels anything.
-import { cfg, readJSON, writeJSON, DATA, basketeer, dateForDay, londonISO } from "./lib.mjs";
+// From 2.4.0 it also reads the order's delivery slot (slot.mjs), so a slot changed in the shop's app is noticed (server.mjs follows it).
+import { cfg, readJSON, writeJSON, DATA, basketeer, dateForDay, londonISO, addDays, weekDelivery } from "./lib.mjs";
+import { readSlot, fillSlot } from "./slot.mjs";
 
 const c = cfg();
 const receipt = readJSON(DATA + "receipt-latest.json");
 const plan = readJSON(DATA + "plan-latest.json");
 const weekStart = (receipt && receipt.week_start) || (plan && plan.week_start);
 if (!weekStart) { console.log(JSON.stringify({ ok: false, reason: "no plan yet" })); process.exit(0); }
-const del = c.delivery || { weekday: "Mon", start: "18:00", end: "19:00" };
-const delDate = dateForDay(weekStart, del.weekday || "Mon");
+const del = weekDelivery(c, weekStart);              // this week's slot: the usual one, or where it was moved to
+const delDate = del.date, usualDate = dateForDay(weekStart, del.usual.weekday || "Mon");
 const slotEnd = Date.parse(londonISO(delDate, del.end));
 const prevOrder = readJSON(DATA + "order-latest.json");
 
@@ -32,7 +34,15 @@ const pick = (o, keys) => { for (const k of keys) if (o && o[k] != null) return 
 const orderNo = o => pick(o, ["orderNo", "orderNumber", "order_no", "number", "orderId", "id"]);
 const totalOf = o => { const t = pick(o, ["total", "totalPrice", "guidePrice", "orderTotal", "amount"]); return typeof t === "object" && t ? Number(t.actual ?? t.amount ?? t.value) : t != null ? Number(t) : null; };
 
-const mine = list.find(o => (firstDate(o) || "").slice(0, 10) === delDate) || null;
+// which order is this week's: the same order number as last time (its slot may have moved), else by its delivery date
+const dateOfOrder = o => { const sl = readSlot(o); return (sl && sl.date) || (firstDate(o) || "").slice(0, 10); };
+const prevNo = prevOrder && prevOrder.week_start === weekStart && prevOrder.number ? String(prevOrder.number) : null;
+let mine = (prevNo && list.find(o => orderNo(o) != null && String(orderNo(o)) === prevNo))
+  || list.find(o => dateOfOrder(o) === delDate) || list.find(o => dateOfOrder(o) === usualDate) || null;
+if (!mine) {                                        // moved to another day this week (or the Sunday before): only if it's the one order then
+  const near = list.filter(o => { const d = dateOfOrder(o); return d && d >= addDays(weekStart, -1) && d <= addDays(weekStart, 6); });
+  if (near.length === 1) mine = near[0];
+}
 const now = Date.now();
 let out;
 if (mine) {
@@ -53,8 +63,11 @@ if (mine) {
       if (/unavailable|not.?available|missing|out.?of.?stock|removed/i.test(st)) unavailable.push({ id: sku, name: title, full_name: title, qty: Number(pick(it, ["quantity", "qty"]) || 1), refund: null });
     }
   });
+  const sl = readSlot(mine), full = fillSlot(sl, del);
+  const end = full ? Date.parse(londonISO(full.date, full.end)) : slotEnd;
   out = {
-    week_start: weekStart, status: now > slotEnd ? "delivered" : "ordered", number: orderNo(mine) ? String(orderNo(mine)) : null,
+    week_start: weekStart, status: now > end ? "delivered" : "ordered", number: orderNo(mine) ? String(orderNo(mine)) : null,
+    slot: sl ? { date: sl.date, start: sl.start, end: sl.end, from: sl.from } : null,
     placed_at: pick(mine, ["placedAt", "createdAt", "orderDate"]) || (prevOrder && prevOrder.placed_at) || null,
     checked_at: new Date().toISOString(), total: totalOf(mine), substitutions, unavailable, source: "orders list",
   };
@@ -66,4 +79,5 @@ if (mine) {
   process.exit(0);
 }
 writeJSON(DATA + "order-latest.json", out);
-console.log(JSON.stringify({ ok: true, found: true, status: out.status, number: out.number, substitutions: out.substitutions.length, unavailable: out.unavailable.length }));
+console.log(JSON.stringify({ ok: true, found: true, status: out.status, number: out.number, substitutions: out.substitutions.length, unavailable: out.unavailable.length,
+  slot: out.slot ? `${out.slot.date} ${out.slot.start || "?"}-${out.slot.end || "?"}` : null }));
