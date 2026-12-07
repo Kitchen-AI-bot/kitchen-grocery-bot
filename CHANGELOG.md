@@ -1,5 +1,13 @@
 # Changes
 
+## 2.4.1 (December 2026)
+
+### Fixes
+
+- **Unpacking now clears when you're done.** Once everything is ticked off (or marked missing), the delivery bar on the kitchen screen and the "Unpack the shop" tile on the phone go away. Before, they stayed until midnight, or until noon the next day.
+- **Breakfast, lunch and kids' lunch shopping is on the unpack screen** (and Christmas dinner's too). Before, those items were counted but not shown, so it could never get to "all put away".
+- **Items marked missing count as done.** The screen says "All put away (1 missing)", for example.
+
 ## 2.4.0 (December 2026)
 
 ### Cook now

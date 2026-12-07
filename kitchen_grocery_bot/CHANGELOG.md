@@ -2,6 +2,10 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.4.1 (December 2026)
+
+- Fix: the unpack bar and tile clear once everything is put away or marked missing, and breakfast, lunch and kids' lunch items are on the unpack screen.
+
 ## 2.4.0 (December 2026)
 
 - **Cook now:** a button on tonight's card. Cook mode opens, the ready time moves to now plus the cooking time, the start-tea reminder is skipped, and the kitchen Echo says when tea will be ready.

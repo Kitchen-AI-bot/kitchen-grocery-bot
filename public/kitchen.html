@@ -2611,6 +2611,7 @@
     var unpacking = delDay && ((today === delDay && now >= londonHM(del.start)) || (today === addDaysISO(delDay, 1) && now < '12:00'));
     var w = wish.data, wn = w ? w.requests.length + w.shortlist.filter(function (x) { return x.votes > 0; }).length : 0;
     var tiles = [];
+    if (unpacking && up.data && up.data.week === d.week_start && unpackStats(d).complete) unpacking = false;
     if (unpacking) tiles.push(['box', 'Unpack the shop', 'Tick it off as it goes away', openUnpack, true]);
     if (tonight && !after) tiles.push(tonight.christmas ? ['chef', 'How to make it', tonight.name, function () { openCook(tonight); }, false]
       : tonight.started_at ? ['chef', 'Back to cooking', 'Ready about ' + fmtHM(tonight.tea_at), function () { openCook(tonight); }, true]
@@ -2668,12 +2669,13 @@
     if (!del || !del.start) { el.hidden = true; return; }
     var today = todayISO(), day = del.start.slice(0, 10), now = nowHM();
     var sHM = londonHM(del.start), eHM = londonHM(del.end || del.start), win = fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '');
-    var unp = up.data && up.data.week === d.week_start ? up.data.items || {} : {};
-    var total = (d.items || []).length, done = Object.keys(unp).filter(function (k) { return unp[k] === 'ok'; }).length;
+    var us = up.data && up.data.week === d.week_start ? unpackStats(d) : { total: (d.items || []).length, ok: 0, miss: 0, complete: false };
+    var total = us.total - us.miss, done = us.ok;
     var html = '', btn = '';
+    if (us.complete && (today === day || today === addDaysISO(day, 1)) && !(today === day && now < sHM)) { el.hidden = true; return; }
     if (today === day && now < sHM) {
       html = '<b>' + esc(SHOPN()) + ' delivery today, ' + esc(win) + '</b><small>Arrives in about ' + esc(fmtDur(toMins(sHM) - toMins(now))) + '</small>';
-    } else if ((today === day) || (today === addDaysISO(day, 1) && now < '12:00' && done < total)) {
+    } else if ((today === day) || (today === addDaysISO(day, 1) && now < '12:00')) {
       var pct = total ? Math.round(done / total * 100) : 0;
       html = '<b>' + (done ? 'Unpacking: ' + done + ' of ' + total + ' put away' : today === day && now < eHM ? esc(SHOPN()) + ' delivery due now, ' + esc(win) : 'The shopping\'s here') + '</b><small>' + (done >= total && total ? 'All put away' : 'Tick things off as you put them away') + '</small>' + (done ? '<div class="dbar"><i style="width:' + pct + '%"></i></div>' : '');
       btn = '<button class="btn solid" id="dUnpack" type="button">' + (done ? 'Carry on' : 'Unpack') + '</button>';
@@ -2684,10 +2686,19 @@
   }
   setInterval(function () { if (state.data) renderDelivery(state.data); }, 30 * 1000);
   function loadUnpack() {
-    return essGet('api/unpack').then(function (j) { up.data = j; if (!$('unpack').hidden) renderUnpack(); if (state.data) renderDelivery(state.data); }).catch(function () { /* no week yet */ });
+    return essGet('api/unpack').then(function (j) { up.data = j; if (!$('unpack').hidden) renderUnpack(); if (state.data) { renderDelivery(state.data); if (PHONE && $('unpack').hidden) renderHome(state.data, todayISO()); } }).catch(function () { /* no week yet */ });
   }
   function openUnpack() { $('unpack').hidden = false; document.body.classList.add('cooking'); renderUnpack(); loadUnpack(); }
-  function closeUnpack() { $('unpack').hidden = true; $('unpack').innerHTML = ''; document.body.classList.remove('cooking'); if (state.data) renderDelivery(state.data); }
+  function closeUnpack() {
+    $('unpack').hidden = true; $('unpack').innerHTML = ''; document.body.classList.remove('cooking');
+    if (state.data) { renderDelivery(state.data); if (unpackStats(state.data).complete) toast('All put away'); if (PHONE) renderHome(state.data, todayISO()); }
+  }
+  // everything on the receipt put away or marked missing
+  function unpackStats(d) {
+    var items = (d && d.items) || [], ok = 0, miss = 0;
+    items.forEach(function (i) { var s = upState(i); if (s === 'ok') ok++; else if (s === 'missing') miss++; });
+    return { total: items.length, ok: ok, miss: miss, complete: items.length > 0 && ok + miss >= items.length };
+  }
   function upState(it) { var s = up.data && up.data.items ? up.data.items[it.id] : null; return s || (it.status === 'unavailable' ? 'missing' : ''); }
   function upCarried(it) { return (up.data && up.data.carry || []).some(function (c) { return String(c.sku) === String(it.id); }); }
   function upItem(it) {
@@ -2701,15 +2712,17 @@
     var items = d.items || [], total = items.length;
     var done = items.filter(function (i) { return upState(i) === 'ok'; }).length;
     var miss = items.filter(function (i) { return upState(i) === 'missing'; }), toCarry = miss.filter(function (i) { return !upCarried(i); });
-    var groups = [['meal', 'Dinners'], ['staple', 'Weekly staples'], ['extra', 'Snacks & drinks'], ['essential', 'Essentials'], ['carried', 'Carried over']];
+    var groups = [['meal', 'Dinners'], ['daymeal', 'Breakfast & lunch'], ['staple', 'Weekly staples'], ['extra', 'Snacks & drinks'], ['essential', 'Essentials'], ['christmas', 'Christmas dinner'], ['carried', 'Carried over']];
+    var known = groups.map(function (g) { return g[0]; });
+    if (items.some(function (i) { return known.indexOf(i.group) < 0; })) groups.push(['__other', 'Everything else']);
     var body = groups.map(function (g) {
-      var its = items.filter(function (i) { return i.group === g[0]; }); if (!its.length) return '';
+      var its = items.filter(function (i) { return g[0] === '__other' ? known.indexOf(i.group) < 0 : i.group === g[0]; }); if (!its.length) return '';
       return '<section class="group"><h3><span>' + esc(g[1]) + '</span><span class="num">' + its.filter(function (i) { return upState(i) === 'ok'; }).length + ' / ' + its.length + '</span></h3><div class="up-grid">' + its.map(upItem).join('') + '</div></section>';
     }).join('');
     var when = d.delivery && d.delivery.start ? new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short' }) : '';
     var scroll = $('unpack').querySelector('.up-body'), top = scroll ? scroll.scrollTop : 0;
-    $('unpack').innerHTML = '<header class="cook-top"><div class="hero-icon" aria-hidden="true">' + icon('box') + '</div><div class="t"><div class="eyebrow">Unpack the shopping' + (when ? ' · ' + esc(when) : '') + '</div><h2>' + done + ' of ' + total + ' put away</h2>' +
-      '<div class="cook-progress" style="margin:.4rem 0 0;max-width:28rem"><i style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></i></div></div><button id="upClose" class="btn ghost" type="button">Done</button></header>' +
+    $('unpack').innerHTML = '<header class="cook-top"><div class="hero-icon" aria-hidden="true">' + icon('box') + '</div><div class="t"><div class="eyebrow">Unpack the shopping' + (when ? ' · ' + esc(when) : '') + '</div><h2>' + (total && done + miss.length >= total ? 'All put away' + (miss.length ? ' (' + miss.length + ' missing)' : '') : done + ' of ' + (total - miss.length) + ' put away' + (miss.length ? ' · ' + miss.length + ' missing' : '')) + '</h2>' +
+      '<div class="cook-progress" style="margin:.4rem 0 0;max-width:28rem"><i style="width:' + (total ? Math.round((done + miss.length) / total * 100) : 0) + '%"></i></div></div><button id="upClose" class="btn ' + (total && done + miss.length >= total ? 'solid' : 'ghost') + '" type="button">Done</button></header>' +
       '<div class="up-body">' + body + '</div>' +
       '<div class="up-foot"><p class="hint">Tap each item as it goes away. Anything that didn\'t come, mark as missing.</p>' +
       (toCarry.length ? '<button id="upCarry" class="btn solid" type="button">Add ' + toCarry.length + ' missing to next week</button>' : miss.length ? '<span class="hint" style="flex:none">Missing items are on next week\'s shop.</span>' : '') + '</div>';

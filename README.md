@@ -15,12 +15,14 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.4.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.4.1**. It's still a young hobby project, so expect the odd rough edge.
 
 ## What's new in 2.4
 
 - **Cook now:** tap it on tonight's card when you start cooking. Cook mode opens, the ready time moves to match, the start-tea reminder is skipped, and the kitchen Echo says when tea will be ready.
 - **Changed your delivery slot in the Tesco app?** The bot notices (it reads the order every few hours after checkout) and this week follows it. If the delivery is now on a later day, the dinners before it move on a night, and the nights before it become cupboard teas. Next week uses your usual slot again.
+
+- **2.4.1:** unpacking clears once everything is put away, and breakfast, lunch and kids' lunch items are on the unpack screen.
 
 **Updating:** `git pull`, then `docker compose up -d --build`. Nothing else to change.
 
