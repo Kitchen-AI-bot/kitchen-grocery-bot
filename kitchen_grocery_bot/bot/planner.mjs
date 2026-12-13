@@ -3,14 +3,16 @@
 //         node planner.mjs --feedback-file F      same, but starts with extra feedback (e.g. real Tesco prices)
 //         node planner.mjs --swap Thu             replace just Thursday's dinner in the current plan
 //         node planner.mjs --full                 a whole new menu for this week from today on (none of the old dinners come back)
+//         node planner.mjs --swap Thu --recipe ID  Thursday becomes a saved recipe (Recipes tab: "This week")
 //         node planner.mjs --save                 also record the week in data/history.json
 // Uses the AI chosen in Settings (ai.mjs; OpenAI by default, OPENAI_BASE_URL can point at a test server).
 import { readFileSync, existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, nextWeekStart, r2, londonToday, dateForDay,
   basketeer, ratingLists, cupboard, inCupboard, wishlistForPlanner, awayFor, withGuests, AWAY_NAMES, THEMES, allergyList, allergyHits, settings, shop,
-  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, SPICE, spiceLevel, appliance,
+  dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, SPICE, spiceLevel, appliance, wishlist,
 } from "./lib.mjs";
+import { findRecipe, servesNumber } from "./cookbook.mjs";
 import { chatJSON, aiReady } from "./ai.mjs";
 import { LUNCH_DAYS } from "./daymeals.mjs";
 import { addNeeds, proteinGaps, aiDoubleCheck } from "./mealcheck.mjs";
@@ -27,6 +29,7 @@ const argAfter = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i 
 const SWAP = argAfter("--swap");
 const FULL = !SWAP && argv.includes("--full");          // "Swap the whole menu": this week's dinners from today on, all new
 const FEEDBACK_FILE = argAfter("--feedback-file");
+const RECIPE_ID = argAfter("--recipe");                  // with --swap: that night becomes this saved recipe
 const aiProblem = aiReady();
 if (aiProblem) { console.error(aiProblem); process.exit(1); }
 if (SWAP && !DAYS.includes(SWAP)) { console.error(`--swap needs one of ${DAYS.join(", ")}`); process.exit(1); }
@@ -51,6 +54,9 @@ const QUICK_DAYS = c.quick_meal_days || ["Mon"];
 const recent = history.weeks.filter(w => !(w.week_start && w.week_start === (SWAP ? null : FULL ? PLAN0.week_start : nextWeekStart()))).slice(-c.avoid_repeat_weeks).flatMap(w => w.meals);
 const { loved, disliked, kidsLoved, kidsNo } = ratingLists();
 const wish = SWAP || FULL ? { requests: [], voted: [] } : wishlistForPlanner();   // asked for and voted on, on the kitchen page (for next week)
+// recipes the family picked from websites (Recipes tab): a new week plans every one; "This week" puts one on a night
+const PICKS0 = FULL ? [] : SWAP ? (RECIPE_ID ? [findRecipe(RECIPE_ID)] : []) : (wishlist().requests || []).filter(r => r.cookbook).map(r => findRecipe(r.cookbook));
+if (SWAP && RECIPE_ID && !PICKS0[0]) { console.error("That recipe isn't saved any more."); process.exit(1); }
 const cupItems = cupboard().items || [];
 const deals = c.clubcard_first === false ? [] : (readJSON(DATA + "deals-latest.json", { deals: [] }).deals || []);
 let favNames = [];
@@ -134,6 +140,27 @@ const themeDays = cookDays.filter(d => themeOf(d));
 const themeRe = t => new RegExp(THEMES[t].re, "i");
 const themeLine = d => { const t = THEMES[themeOf(d)]; return `- ${DAY_NAMES[d]} (${d}): ${t.name} night, e.g. ${t.examples}. Add one or two cheap sides that make it feel like a night in, such as ${t.sides}.`; };
 let attemptNo = 1;
+// a picked recipe whose name has an allergen in it can't be planned (its shopping would have to leave out the main thing)
+const PICKS = PICKS0.filter(Boolean).filter(e => { const a = allergyHits(e.name, ALLERGY); if (a.length) console.error(`Skipped "${e.name}": it contains ${a.join(", ").toLowerCase()} (allergy).`); return !a.length; }).slice(0, SWAP ? 1 : cookDays.length);
+const normName = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const pickOf = m => (m && m.cookbook ? PICKS.find(e => e.id === m.cookbook) : null) || null;
+// a meal the AI planned for a pick gets linked to it by name (it's told to use exactly the recipe's name)
+function markPicks(meals) {
+  for (const m of meals || []) {
+    if (m.cookbook) continue;
+    const n = normName(m.name), e = PICKS.find(x => normName(x.name) === n) || PICKS.find(x => n.length >= 8 && (normName(x.name).includes(n) || n.includes(normName(x.name))));
+    if (!e || meals.some(o => o !== m && o.cookbook === e.id)) continue;
+    m.cookbook = e.id; m.name = e.name;
+    if (e.minutes) m.cook_minutes = e.minutes;
+    if (e.source && e.source.url) m.site = { site: e.source.site || "", url: e.source.url };
+  }
+}
+function picksText() {
+  if (!PICKS.length) return "";
+  return `CHOSEN RECIPES: the family picked these from recipe websites. Every one MUST be one of the dinners, with exactly this name, on a night that suits it (a quick night only if it's ready in ${QUICK_MAX} minutes, and a theme night only if it's that kind of food).
+${PICKS.map((e, i) => `${i + 1}. "${e.name}" (serves ${servesNumber(e.serves)}${e.minutes ? `, about ${e.minutes} minutes` : ""}). Its ingredients: ${e.ingredients.join("; ")}.`).join("\n")}
+For a chosen recipe, "ingredients" is what to buy for that night's eaters (scale it from what the recipe serves), as ${S.name} search terms with pack sizes. Leave out oil, salt, pepper and anything in the cupboard. "steps" are 3 to 6 short steps that sum up its method, and "cook_minutes" is its total time. The other nights are planned as usual around them${cookDays.length > PICKS.length ? "" : " (there are no other nights)"}.`;
+}
 const awayMeal = (day, mode, xmas) => ({ day, name: xmas ? "Christmas dinner" : AWAY_NAMES[mode] || "No dinner", away: mode, ...(xmas ? { christmas: true } : {}), cook_minutes: 0, ingredients: [], steps: [] });
 const leftoverMeal = (day, from) => ({ day, name: "Leftover " + String(from.name).replace(/^leftovers?\s+/i, ""), leftovers_of: from.day, cook_minutes: 15, ingredients: [],
   steps: [`Take ${DAY_NAMES[from.day]}'s leftovers out of the fridge (covered, they keep 2 days).`, "Reheat until steaming hot all the way through (75°C in the middle), stirring halfway. Reheat it only once.", "Serve with any fresh sides you have."] });
@@ -289,6 +316,7 @@ function weekPrompt(feedback) {
     `Budget for ALL dinner ingredients combined: £${weekMealsBudget} (hard limit, estimate realistic ${S.name} prices). Vary cuisines and proteins across the week.`,
     FULL ? `FULL MENU SWAP: the family didn't fancy this week's menu, so plan a completely different one. None of these may come back, and don't plan the same kind of dish as any of them either if you can help it: ${[...new Set([...OLD_MENU, ...SWAPPED_OUT])].join("; ")}.` : "",
     FULL && KEPT_MENU.length ? `Already eaten earlier this week, so don't repeat them or the same kind of dish: ${KEPT_MENU.join("; ")}.` : "",
+    picksText(),
     wish.requests.length ? `FAMILY REQUESTS from the kitchen page: ${wish.requests.join("; ")}. Include these this week where they fit the rules and budget; a request that names a day goes on that day.` : "",
     wish.voted.length ? `FAMILY VOTES for this week's dinners: ${wish.voted.map(([n, v]) => `${n} (${v} vote${v > 1 ? "s" : ""})`).join("; ")}. Include the most-voted two or three where they fit the rules and budget.` : "",
     rules(),
@@ -297,6 +325,13 @@ function weekPrompt(feedback) {
 }
 
 function swapPrompt(old, others, target, feedback) {
+  if (PICKS.length) return [
+    `The family wants ${DAY_NAMES[SWAP]}'s dinner (day "${SWAP}") to be a recipe they picked from a website${old.away ? "" : `, instead of "${old.name}"`}. Return a list with exactly one meal, with exactly this name: "${PICKS[0].name}".`,
+    picksText(),
+    `The other dinners this week are: ${others.join("; ")}.`,
+    rules(),
+    feedback || "",
+  ].join("\n");
   return [
     `Suggest ONE ${old.away ? "" : "replacement "}family dinner for ${DAY_NAMES[SWAP]} (day "${SWAP}"), to be bought from ${S.name} UK. Return a list with exactly one meal.`,
     old.away ? `It was going to be a ${old.away === "takeaway" ? "takeaway night" : "night out"}, but now the family is cooking.` : `It replaces "${old.name}", which the family does not fancy this week, so it must be clearly different from it.`,
@@ -397,15 +432,16 @@ function checkMeal(pm) {
   const name = pm.name || "this meal";
   const ings = pm.ingredients || [];
   const blob = lower(JSON.stringify(pm));
-  if (/total|estimated|summary|cost/i.test(name)) p.push(`"${name}" is not a meal; remove it.`);
-  if (DIS && DIS.test(name)) p.push(`"${name}" contains a disliked food.`);
+  const picked = !!pickOf(pm);                       // the family chose this recipe: its own foods are fine, allergies and diets still count
+  if (/total|estimated|summary|cost/i.test(name) && !picked) p.push(`"${name}" is not a meal; remove it.`);
+  if (DIS && DIS.test(name) && !picked) p.push(`"${name}" contains a disliked food.`);
   for (const a of allergyHits(name, ALLERGY)) p.push(`"${name}" contains ${a.toLowerCase()}, which someone in the house is allergic to. Choose a different dinner.`);
   for (const d of new Set(allergyHits(name, DIETX))) p.push(`"${name}" doesn't fit the house's ${d} diet. Choose a different dinner.`);
   if (QUICK_DAYS.includes(pm.day) && Number(pm.cook_minutes) > QUICK_MAX) p.push(`${DAY_NAMES[pm.day]} must be ready in ${QUICK_MAX} minutes or less; "${name}" takes ${pm.cook_minutes}. Choose a quicker dinner for ${DAY_NAMES[pm.day]}.`);
   if (!Array.isArray(pm.steps) || pm.steps.length < 3 || pm.steps.length > 8) p.push(`Give 3 to 6 cooking steps for ${name}.`);
   for (const i of ings) {
-    if (BANNED.test(term(i))) p.push(`Remove "${term(i)}" (not a dinner ingredient).`);
-    if (DIS && DIS.test(term(i))) p.push(`Remove "${term(i)}" (disliked).`);
+    if (BANNED.test(term(i)) && (!picked || /^\s*(semi[- ]skimmed |whole |skimmed )?milk\b/i.test(term(i)))) p.push(`Remove "${term(i)}" (${picked ? "milk is bought as a staple" : "not a dinner ingredient"}).`);
+    if (DIS && DIS.test(term(i)) && !picked) p.push(`Remove "${term(i)}" (disliked).`);
     for (const a of allergyHits(term(i), ALLERGY)) p.push(`"${term(i)}" in ${name} contains ${a.toLowerCase()} (allergy). Remove it, or use a labelled free-from version in the search_term.`);
     for (const d of new Set(allergyHits(term(i), DIETX))) p.push(`"${term(i)}" in ${name} doesn't fit the ${d} diet. Swap it for something that does, or choose a different dinner.`);
     for (const d of dietNeedsHits(term(i), DIET)) p.push(`"${term(i)}" in ${name}: the ${d} diet needs ${d.toLowerCase()} meat, so put "${d.toLowerCase()}" in the search_term (e.g. "${d.toLowerCase()} ${term(i)}").`);
@@ -439,7 +475,7 @@ function checkMeal(pm) {
   }
   if (ings.some(i => /mash/i.test(term(i))) && ings.some(i => /chips|wedges|roast potato|potatoes/i.test(term(i)))) p.push(`Meal ${name} has mash plus another potato side, use only one.`);
   if (ings.filter(i => /mash/i.test(term(i))).reduce((a, i) => a + qty(i), 0) > 1) p.push(`Only 1 mashed potato pack is needed in ${name}.`);
-  if (attemptNo <= 4) for (const g of proteinGaps(pm, [ings.map(term).join(" | "), NEEDS_CTX.cupText].join(" | "))) p.push(`"${name}" is named after ${g}, but there's no ${g} in its ingredients. Add it (with a pack size) or rename the dinner.`);
+  if (attemptNo <= 4) for (const g of proteinGaps(pm, [ings.map(term).join(" | "), NEEDS_CTX.cupText].join(" | "))) p.push(`"${name}" is named after ${g}, but there's no ${g} in its ingredients. Add it (with a pack size)${picked ? " from the chosen recipe's ingredients" : " or rename the dinner"}.`);
   return p;
 }
 
@@ -455,21 +491,26 @@ function checkWeek(plan) {
   if (onAway.length) p.push(`No dinner on ${[...new Set(onAway)].join(", ")} (nobody is cooking that night); remove ${onAway.length > 1 ? "those" : "it"}.`);
   const dup = days.filter((d, i) => days.indexOf(d) !== i);
   if (dup.length) p.push(`Only one dinner per day; ${[...new Set(dup)].join(", ")} appear more than once.`);
-  const est = estTotal(meals);
-  if (est > weekMealsBudget * ESTIMATE_SLACK) p.push(`Estimated cost £${est.toFixed(2)} is well over £${weekMealsBudget}; make it cheaper.`);
+  markPicks(meals);
+  const lost = PICKS.filter(e => !meals.some(m => m.cookbook === e.id));
+  if (lost.length) p.push(`These chosen recipes are missing: ${lost.map(e => `"${e.name}"`).join(", ")}. Include each one, with exactly that name.`);
+  // the chosen recipes cost what they cost: the budget check is on the other dinners and what's left for them
+  const pickEst = estTotal(meals.filter(m => m.cookbook)), est = estTotal(meals.filter(m => !m.cookbook)), others = meals.filter(m => !m.cookbook).length;
+  const left = PICKS.length ? Math.max(weekMealsBudget - pickEst, others * 4) : weekMealsBudget;
+  if (est > left * ESTIMATE_SLACK) p.push(`Estimated cost £${(est + pickEst).toFixed(2)} is well over £${weekMealsBudget}; make ${PICKS.length ? "the other dinners" : "it"} cheaper.`);
   const bans = banList();
-  const rep = meals.map(m => lower(m.name).trim()).filter(n => bans.has(n));
+  const rep = meals.filter(m => !m.cookbook).map(m => lower(m.name).trim()).filter(n => bans.has(n));
   if (rep.length) p.push(`Repeated or disliked meals: ${rep.join(", ")}.`);
   const names = meals.map(m => lower(m.name).trim());
   if (new Set(names).size !== names.length) p.push(`All the dinners must be different.`);
   const chipsMeals = meals.filter(m => /(?<!tortilla )chips/.test(lower(JSON.stringify(m.ingredients)))).length;
   if (chipsMeals > 1) p.push(`Chips appear in ${chipsMeals} dinners; use chips in at most one.`);
   for (const m of meals) p.push(...checkMeal(m));
-  if (attemptNo <= 4) p.push(...kindClashes([...existing && FULL ? existing.meals.filter(m => KEEP.has(m.day)) : [], ...meals]));   // asked firmly, then let go so a week is never lost over it
+  if (attemptNo <= 4) p.push(...kindClashes([...existing && FULL ? existing.meals.filter(m => KEEP.has(m.day)) : [], ...meals.filter(m => !m.cookbook)]));   // asked firmly, then let go so a week is never lost over it
   // a theme night has to fit its theme (asked firmly at first, then let go so a week is never lost over it)
   if (attemptNo <= 3) for (const d of themeDays) {
     const m = meals.find(x => x.day === d), t = themeOf(d);
-    if (m && !themeRe(t).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`${DAY_NAMES[d]} is ${THEMES[t].name} night, so it must be a ${THEMES[t].name} dinner (e.g. ${THEMES[t].examples}); "${m.name}" isn't.`);
+    if (m && !m.cookbook && !(PICKS.length >= cookDays.length) && !themeRe(t).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`${DAY_NAMES[d]} is ${THEMES[t].name} night, so it must be a ${THEMES[t].name} dinner (e.g. ${THEMES[t].examples}); "${m.name}" isn't.`);
   }
   return p;
 }
@@ -481,6 +522,12 @@ function checkSwap(plan, old, others, target) {
   const m = meals[0];
   if (!m) return p;
   m.day = SWAP;
+  if (PICKS.length) {                                 // "This week": the night becomes the family's chosen recipe
+    markPicks(meals);
+    if (m.cookbook !== PICKS[0].id) p.push(`The meal must be "${PICKS[0].name}", with exactly that name.`);
+    p.push(...checkMeal(m));
+    return p;
+  }
   const n = lower(m.name).trim();
   if (!old.away && n === lower(old.name).trim()) p.push(`That is the same meal as before; suggest something different.`);
   if (others.map(lower).includes(n)) p.push(`"${m.name}" is already on this week's menu.`);
@@ -491,7 +538,7 @@ function checkSwap(plan, old, others, target) {
   const otherChips = existing.meals.filter(x => x.day !== SWAP && !x.away && /chips/.test(lower(JSON.stringify(x.ingredients)))).length;
   if (otherChips && /chips/.test(lower(JSON.stringify(m.ingredients)))) p.push(`Chips are already on another night this week; choose a different side.`);
   p.push(...checkMeal(m));
-  if (old.theme && THEMES[old.theme] && attemptNo <= 2 && !themeRe(old.theme).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`It is ${THEMES[old.theme].name} night: suggest a ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}).`);
+  if (!PICKS.length && old.theme && THEMES[old.theme] && attemptNo <= 2 && !themeRe(old.theme).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`It is ${THEMES[old.theme].name} night: suggest a ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}).`);
   return p;
 }
 
@@ -511,7 +558,7 @@ if (!SWAP) {
     feedback = "Your previous plan was rejected: " + problems.join(" ");
   }
   if (!ok) { console.error("\nThe planner could not produce a valid menu after 6 attempts. Nothing was saved. Please run it again."); process.exit(1); }
-  for (const m of plan.meals) if (themeOf(m.day)) m.theme = themeOf(m.day);
+  for (const m of plan.meals) if (themeOf(m.day) && (!m.cookbook || themeRe(themeOf(m.day)).test(m.name))) m.theme = themeOf(m.day);   // a picked recipe on a theme night keeps the badge only if it fits
   if (FULL) plan.meals.push(...existing.meals.filter(m => m.away || KEEP.has(m.day)));      // a full swap: what's been eaten and nights nobody cooks stay
   else for (const d of awayDays) plan.meals.push(awayMeal(d, awayMap[d].mode, awayMap[d].christmas));     // takeaway / out nights keep their place in the week
   const big = LEFT && plan.meals.find(m => m.day === LEFT.a);

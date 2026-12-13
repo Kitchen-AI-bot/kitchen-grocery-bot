@@ -15,7 +15,13 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.4.2**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.5.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 2.5
+
+- **Recipes from websites:** a new Recipes tab. Search BBC Good Food, Jamie Oliver, Tesco Real Food or Pinch of Nom (or use any recipe site), copy a recipe's link and paste it in. Then tap **Next week** (Sunday's plan puts it in; pick 7 to build the whole week), **This week** (swap a night for it) or **Cook now** (the site's method, with the amounts scaled for tonight). The shopping is worked out from the recipe, for the people eating that night.
+
+**Updating:** `git pull`, then `docker compose up -d --build`. Nothing else to change.
 
 ## What's new in 2.4
 
@@ -57,7 +63,7 @@ A home assistant for the weekly food shop. Every week it:
 - **Cook once, eat twice:** one double batch a week becomes another night's tea or the next day's lunch.
 - **Use-by tracker:** fresh things that won't last until their dinner get a swap, and a nudge the evening before they run out.
 - **What can I make right now?** A fridge photo plus the cupboard and freezer lists: dinner tonight with nothing to buy.
-- **Saved recipes** from a link or a cookbook photo, to plan or cook.
+- **Recipes from websites** (BBC Good Food, Jamie Oliver, Tesco Real Food, Pinch of Nom and others), a cookbook photo or pasted text: plan them for next week, swap one into this week, or cook one now, scaled for who's eating.
 - **Kids tab:** kids' night picks from picture cards, and a "tried something new" sticker chart for each child.
 - **Tesco vs Sainsbury's:** the same basket priced at the other shop after Sunday's plan. It only tells you.
 - **Christmas dinner planner:** the menu with amounts, a timeline worked back from when you eat, and the shopping split across two weeks.

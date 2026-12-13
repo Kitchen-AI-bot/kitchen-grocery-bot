@@ -2,6 +2,24 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.5.0 (December 2026)
+
+### Recipes from websites
+
+- **A new Recipes tab** (on the phone, it's in **Week**, under Next week). Type what you fancy, tap **BBC Good Food**, **Jamie Oliver**, **Tesco Real Food** or **Pinch of Nom** to search that site, find a recipe you like, copy its link and paste it in. Links from other recipe sites work too.
+- The bot reads the recipe from the page: its name, ingredients, method, how many it serves and how long it takes, plus the calories and nutrition if the site gives them. If a site won't let the bot in, paste the recipe's text instead, or take a photo of it.
+- **Next week:** tap it on a recipe and Sunday's plan puts it in. Pick up to 7 to build the whole week from your picks; the planner fills any other nights as usual. The shopping is worked out from the recipe's own ingredients, scaled for who's eating that night, and the cupboard basics are left out. A pick that doesn't fit (more picks than cooking nights) waits for the week after.
+- **This week:** pick a night and that dinner is swapped for the recipe, with the basket changed to match (before you check out).
+- **Cook now:** opens cook mode with the site's own method and the amounts scaled for tonight ("Serves 2 adults and 1 child (the recipe is for 4; amounts scaled)"), with timers for each step.
+- A dinner from a site keeps the site's recipe in cook mode (no AI rewrite), with "From BBC Good Food · Open the original" at the top.
+- Allergies and diets still count: a recipe with something someone's allergic to is marked, and can't be planned.
+- **Send a link straight from your phone:** on Android, share a recipe page to the Kitchen app. On iPhone, a Shortcut can open the Kitchen page with the link (see TESTING.md).
+- Saved recipes from earlier versions are on the Recipes tab too. History now points there.
+
+### Safety
+
+- The bot fetches only the page you send it, once, when you add it. It still refuses addresses on your home network or the bot's own computer.
+
 ## 2.4.2 (December 2026)
 
 - Fix: tonight's buttons (Cook now, How to make it…) always show on the kitchen screen, even with the delivery bar and Use it up showing.

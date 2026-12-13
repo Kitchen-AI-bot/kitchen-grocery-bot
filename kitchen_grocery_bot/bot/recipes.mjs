@@ -10,15 +10,14 @@ import { cfg, readJSON, writeJSON, DATA, DAYS, DAY_NAMES, headcount, dinnerHeadc
   dietList, dietCheckers, dietNeedsHits, meatWithDairy, dietPrompt, dietLimitProblems, SPICE, spiceLevel, appliance } from "./lib.mjs";
 const SHOPN = shopNow().name;                 // "Tesco" or "Sainsbury's"
 import { chatJSON, aiReady } from "./ai.mjs";
-import { familyRecipeFor } from "./cookbook.mjs";
+import { familyRecipeFor, findRecipe, siteRecipe } from "./cookbook.mjs";
 
 const c = cfg();
 const argv = process.argv.slice(2);
 const argAfter = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const ONE_DAY = argAfter("--day"), ONE_DATE = argAfter("--date"), FORCE = argv.includes("--force"), REDO_APPLIANCE = argv.includes("--appliance");
 const KIT = appliance();                       // "oven", "airfryer" (no oven) or "both" (Settings → Cooking)
-const aiProblem = aiReady();
-if (aiProblem) { console.error(aiProblem); process.exit(1); }
+const aiProblem = aiReady();                   // checked once we know a dinner needs the AI (a picked recipe doesn't)
 
 const plan = readJSON(DATA + "plan-latest.json");
 const preview = readJSON(DATA + "basket-preview.json", {});
@@ -203,12 +202,28 @@ for (const [i, meal] of plan.meals.entries()) {
   todo.push({ meal, day, date });
 }
 if (!todo.length) { console.log(JSON.stringify({ ok: true, written: 0, note: "every dinner already has a recipe" })); process.exit(0); }
+const picked = m => (m.cookbook && findRecipe(m.cookbook)) || null;      // a recipe the family chose from a website (Recipes tab)
+if (aiProblem && todo.some(t => !picked(t.meal))) { console.error(aiProblem); process.exit(1); }
+
+// a chosen recipe is cooked as the site wrote it, amounts scaled for who's eating that night (no AI)
+function fromSite(meal, day, e) {
+  const h0 = dinnerHeadcount(hc, day, meal), more = meal.double_for || meal.double_lunch;
+  const h = more ? (x => ({ ...h0, portions: h0.portions + x.portions, text: `${h0.text}, plus ${x.text} for ${meal.double_for ? `${DAY_NAMES[meal.double_for]}'s dinner` : `lunch on ${DAY_NAMES[meal.double_lunch]}`}` }))(headcount(hc, more)) : h0;
+  const rec = siteRecipe(e, h);
+  const blob = [e.name, ...e.ingredients].join(" ");
+  rec.allergens = Object.keys(ALLERGENS).filter(k => allergyHits(blob, [{ key: k, ...ALLERGENS[k] }]).length);
+  if (more) rec.steps = [...rec.steps, { text: "Cool the extra portion within 2 hours, then keep it covered in the fridge (eat within 2 days and reheat once until piping hot) or freeze it.", minutes: 0, timer: "" }];
+  if (KIT === "airfryer") rec.tips = [...rec.tips, "No oven here: anything this recipe bakes can go in the air fryer at about 20°C lower, for a little less time. Check it's piping hot."].slice(0, 3);
+  return { ...rec, appliance: KIT };
+}
 
 let written = 0;
 const failed = [];
 async function one({ meal, day, date }) {
   process.stderr.write(`Writing recipe: ${DAY_NAMES[day]} ${meal.name}\n`);
   let rec = null, err = null;
+  const e = picked(meal);
+  if (e) rec = fromSite(meal, day, e);
   for (let attempt = 1; attempt <= 3 && !rec; attempt++) {
     try {
       const r = await ask(prompt(meal, day, date) + (err && attempt > 1 ? `\n\nYour previous recipe was rejected: ${err.message}.` : ""));
@@ -221,7 +236,7 @@ async function one({ meal, day, date }) {
   const cur = readJSON(DATA + "recipes.json", { version: 1, recipes: {} });
   const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day));
   const forSubs = mine.filter(l => subs.has(String(l.sku))).map(l => ({ ordered: l.short || l.title, substitute: subs.get(String(l.sku)) }));
-  cur.recipes[date] = { name: meal.name, day, written_at: new Date().toISOString(), recipe: rec, ...(forSubs.length ? { substitutions: forSubs } : {}) };
+  cur.recipes[date] = { name: meal.name, day, written_at: new Date().toISOString(), recipe: rec, ...(rec.from_site ? { from_site: rec.from_site, cookbook: meal.cookbook } : {}), ...(forSubs.length ? { substitutions: forSubs } : {}) };
   const keepFrom = addDays(londonToday(), -21);
   for (const k of Object.keys(cur.recipes)) if (k < keepFrom) delete cur.recipes[k];
   writeJSON(DATA + "recipes.json", cur);

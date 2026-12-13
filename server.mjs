@@ -8,7 +8,7 @@ import {
   settings, saveSettings, londonClock, hhmmToMins, minsToHHMM, wishlist, saveWishlist, ratingLists,
   awayFor, withGuests, AWAY_MODES, headcount, nextWeekStart, dateForDay, THEMES, ALLERGENS, ALLERGEN_KEYS, mealPicKey,
   shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey, APPLIANCES,
-  weekDelivery, deliveryMoved, dinnerHeadcount, planConfig, mealMinutes,
+  weekDelivery, deliveryMoved, dinnerHeadcount, planConfig, mealMinutes, AWAY_NAMES,
 } from "./lib.mjs";
 import { fillSlot } from "./slot.mjs";
 import { relayout, remapPreview, remapRecipes } from "./reshuffle.mjs";
@@ -18,7 +18,7 @@ import { dayMealsOn } from "./daymeals.mjs";
 import { monthlyReport, autoMonthlyBudget } from "./report.mjs";
 import { useByView, useByUpdate, useByNudge } from "./useby.mjs";
 import { cookNowView, cookNowIdeas, cookNowRecipe } from "./cooknow.mjs";
-import { cookbook, importLink, importPhoto, removeRecipe, findRecipe, asCookRecipe } from "./cookbook.mjs";
+import { cookbook, importLink, importPhoto, importText, removeRecipe, findRecipe, asCookRecipe, siteRecipe, servesNumber, recipeFlags, SITES } from "./cookbook.mjs";
 import { kidsView, kidsUpdate } from "./kids.mjs";
 import { compareView, compareMessage } from "./pricecompare.mjs";
 import { christmasView, christmasSetup, christmasAdd, planChristmas, christmasError, christmasDue, christmasEve } from "./christmas.mjs";
@@ -242,8 +242,8 @@ async function weekly() {
   }
 }
 
-async function swapMeal(day) {
-  startJob("swap " + day);
+async function swapMeal(day, opts = {}) {
+  startJob(opts.recipe ? "recipe " + day : "swap " + day);
   const c = cfg();
   try {
     const before = plan()?.meals.find(m => m.day === day)?.name;
@@ -251,8 +251,8 @@ async function swapMeal(day) {
     const op = await orderPlaced();
     if (op.placed) return endJob(false, `This week's order has already been placed, so change it in ${shop().site} instead.`);
     if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
-    const sp = await run("node", ["planner.mjs", "--swap", day]);
-    if (sp.code !== 0) return endJob(false, "No replacement found: " + (sp.err || "").trim().split("\n").at(-1));
+    const sp = await run("node", ["planner.mjs", "--swap", day, ...(opts.recipe ? ["--recipe", opts.recipe] : [])]);
+    if (sp.code !== 0) return endJob(false, (opts.recipe ? "Couldn't put that recipe in: " : "No replacement found: ") + (sp.err || "").trim().split("\n").at(-1));
     const f = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
     if (f.code !== 0) {
       const login = LOGIN.test((f.out || "") + (f.err || ""));
@@ -1133,8 +1133,48 @@ function wishUpdate(body) {
   return [200, wishView()];
 }
 function wishUsed() {                // after a successful weekly run: the requests and votes have been planned
-  const w = wishlist();
-  saveWishlist({ ...w, requests: [], votes: {}, shortlist: [], shortlist_for: null, used_at: new Date().toISOString() });
+  const w = wishlist(), done = new Set(((plan() || {}).meals || []).map(m => m.cookbook).filter(Boolean));
+  // a picked recipe that didn't fit (more picks than cooking nights) waits for the week after; one with an allergy can't be planned
+  const keep = (w.requests || []).filter(r => r.cookbook && !done.has(r.cookbook) && (e => e && !recipeFlags(e).allergy.length)(findRecipe(r.cookbook)));
+  saveWishlist({ ...w, requests: keep, votes: {}, shortlist: [], shortlist_for: null, used_at: new Date().toISOString() });
+}
+
+// ---------- the Recipes tab: recipes from websites, picked for next week, this week or tonight ----------
+const PICKS_MAX = 7;
+function cookbookView() {
+  const w = wishlist(), pl = plan(), r = readJSON(DATA + "receipt-latest.json"), today = londonToday();
+  const picks = (w.requests || []).filter(x => x.cookbook && findRecipe(x.cookbook)).map(x => x.cookbook);
+  const weekFor = pl && pl.week_start ? addDays(pl.week_start, 7) : null;
+  const open = !!r && ["basket", "list"].includes(r.status);
+  // nights that can still become a picked recipe: this week, today on, while the shop hasn't been ordered
+  const nights = open ? (r.meals || []).filter(m => m.date >= today && !m.leftovers_of && m.away !== "cupboard").map(m => ({ date: m.date, day: m.day, name: m.away ? (AWAY_NAMES[m.away] || "No dinner") : m.name, away: m.away || null, site: !!m.cookbook })) : [];
+  return {
+    busy: cookbookBusy, sites: SITES.map(({ key, name, home, search }) => ({ key, name, home, search })),
+    picks, picks_max: PICKS_MAX, week_for: weekFor, planned_on: weekFor ? addDays(weekFor, -1) : null,
+    this_week: { open, why: !r ? "no week planned yet" : open ? "" : `this week's shop has been ordered, so its dinners are set`, nights, busy: running },
+    recipes: (cookbook().recipes || []).map(({ steps, ingredients, ...x }) => ({ ...x, ...recipeFlags({ name: x.name, ingredients }), n_ingredients: ingredients.length, n_steps: steps.length,
+      serves_n: servesNumber(x.serves), picked: picks.includes(x.id), this_week: (r && (r.meals || []).find(m => m.cookbook === x.id && m.date >= today)) ? r.meals.find(m => m.cookbook === x.id && m.date >= today).date : null })),
+  };
+}
+// cook a saved recipe now: amounts for whoever's eating tonight
+function cookbookToday(e) {
+  const pl = plan(), today = londonToday();
+  const day = (pl && pl.week_start && dayForDate(pl.week_start, today)) || DAYS[(new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7];
+  return siteRecipe(e, headcount(planConfig(cfg(), pl), day));
+}
+function cookbookPick(body) {
+  const e = findRecipe(String(body.id || ""));
+  if (!e) return [404, { error: "not in your recipes" }];
+  const w = wishlist(), reqs = w.requests || [];
+  if (body.action === "unplan") { w.requests = reqs.filter(r => r.cookbook !== e.id); saveWishlist(w); return [200, cookbookView()]; }
+  if (reqs.some(r => r.cookbook === e.id)) return [200, cookbookView()];
+  const fl = recipeFlags(e);
+  if (fl.allergy.length) return [400, { error: `it has ${fl.allergy.join(", ").toLowerCase()} in it, and someone's allergic` }];
+  if (reqs.filter(r => r.cookbook).length >= PICKS_MAX) return [400, { error: `that's ${PICKS_MAX} picked already: a whole week` }];
+  if (reqs.length >= 12) return [400, { error: "that's plenty for one week" }];
+  w.requests = [...reqs.filter(r => r.text.toLowerCase() !== e.name.toLowerCase().slice(0, 60)), { id: "r" + Date.now().toString(36), text: clean(e.name, 60), cookbook: e.id, at: new Date().toISOString() }];
+  saveWishlist(w);
+  return [200, cookbookView()];
 }
 
 // ---------- move a dinner to another day (swaps the two days; the shopping stays the same) ----------
@@ -2038,10 +2078,11 @@ http.createServer(async (req, res) => {
   if (req.method === "GET" && p === "/api/essentials") return send(200, essView());
   if (req.method === "GET" && p === "/api/useby") return send(200, useByView());
   if (req.method === "GET" && p === "/api/cooknow") return send(200, { busy: cookNowBusy, ...(cookNowView() || {}) });
-  if (req.method === "GET" && p === "/api/cookbook") return send(200, { busy: cookbookBusy, recipes: (cookbook().recipes || []).map(({ steps, ingredients, ...x }) => ({ ...x, n_ingredients: ingredients.length, n_steps: steps.length })) });
+  if (req.method === "GET" && p === "/api/cookbook") return send(200, cookbookView());
   if (req.method === "GET" && p === "/api/cookbook/recipe") {
     const e = findRecipe(String(url.searchParams.get("id") || ""));
-    return e ? send(200, { entry: e, name: e.name, recipe: asCookRecipe(e) }) : send(404, { error: "not in the cookbook" });
+    if (!e) return send(404, { error: "not in your recipes" });
+    return send(200, { entry: e, name: e.name, recipe: url.searchParams.get("scale") === "today" ? cookbookToday(e) : { ...asCookRecipe(e), from_site: siteRecipe(e, null).from_site } });
   }
   if (req.method === "GET" && p === "/api/kids") return send(200, kidsView());
   if (req.method === "GET" && p === "/api/settings/checks") return send(200, settingsChecks());
@@ -2084,7 +2125,7 @@ http.createServer(async (req, res) => {
     const [code, out] = christmasSetup(body);
     return send(code, out);
   }
-  if (req.method === "POST" && ["/api/useby", "/api/cooknow", "/api/cooknow/recipe", "/api/cookbook", "/api/cookbook/link", "/api/cookbook/photo", "/api/kids"].includes(p)) {
+  if (req.method === "POST" && ["/api/useby", "/api/cooknow", "/api/cooknow/recipe", "/api/cookbook", "/api/cookbook/link", "/api/cookbook/text", "/api/cookbook/photo", "/api/kids"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     if (p === "/api/cooknow" || p === "/api/cookbook/photo") {               // a photo (optional for cook now)
       if (p === "/api/cooknow" ? cookNowBusy : cookbookBusy) return send(409, { error: "already on it, give it a moment" });
@@ -2111,25 +2152,34 @@ http.createServer(async (req, res) => {
       catch (e) { console.error("cook now recipe:", e.message); return send(502, { error: "couldn't write the recipe (" + e.message.slice(0, 80) + ")" }); }
       finally { cookNowBusy = false; }
     }
-    if (p === "/api/cookbook/link") {
+    if (p === "/api/cookbook/link" || p === "/api/cookbook/text") {
       if (cookbookBusy) return send(409, { error: "already on it, give it a moment" });
       cookbookBusy = true;
-      try { return send(200, { ok: true, entry: await importLink(body.url) }); }
-      catch (e) { return send(422, { error: "couldn't import that link: " + String(e.message).slice(0, 140) }); }
+      try { return send(200, { ok: true, entry: p === "/api/cookbook/link" ? await importLink(body.url) : await importText(body.text) }); }
+      catch (e) { return send(422, { error: (p === "/api/cookbook/link" ? "couldn't read a recipe from that link: " : "couldn't read that recipe: ") + String(e.message).slice(0, 140) }); }
       finally { cookbookBusy = false; }
     }
-    if (body.action === "remove") return removeRecipe(String(body.id || "")) ? send(200, { ok: true }) : send(404, { error: "not in the cookbook" });
-    if (body.action === "plan") {                                           // a family request for next week, with the family's version for the recipe
-      const e = findRecipe(String(body.id || ""));
-      if (!e) return send(404, { error: "not in the cookbook" });
-      const w = wishlist();
-      if ((w.requests || []).some(r => r.cookbook === e.id || r.text.toLowerCase() === e.name.toLowerCase().slice(0, 60))) return send(200, { ok: true, already: true, ...wishView() });
-      if ((w.requests || []).length >= 12) return send(400, { error: "that's plenty for one week" });
-      w.requests = [...(w.requests || []), { id: "r" + Date.now().toString(36), text: clean(e.name, 60), note: `the family's own recipe: ${e.ingredients.slice(0, 8).map(x => x.replace(/^[\d½¼¾/.,\s]+(g|kg|ml|l|tbsp|tsp|x)?\s*/i, "")).join(", ").slice(0, 200)}`, cookbook: e.id, at: new Date().toISOString() }];
-      saveWishlist(w);
-      return send(200, { ok: true, ...wishView() });
+    if (body.action === "remove") {                                         // out of the recipes, and out of next week's picks
+      const id = String(body.id || "");
+      if (!removeRecipe(id)) return send(404, { error: "not in your recipes" });
+      const w = wishlist(); if ((w.requests || []).some(r => r.cookbook === id)) saveWishlist({ ...w, requests: w.requests.filter(r => r.cookbook !== id) });
+      return send(200, { ok: true });
     }
-    return send(400, { error: "action must be remove or plan" });
+    if (body.action === "plan" || body.action === "unplan") { const [code, out] = cookbookPick(body); return send(code, { ok: code === 200, ...out }); }   // next week's picks
+    if (body.action === "thisweek") {                                       // a night this week becomes this recipe (re-plans that night's shopping)
+      const e = findRecipe(String(body.id || ""));
+      if (!e) return send(404, { error: "not in your recipes" });
+      if (recipeFlags(e).allergy.length) return send(400, { error: "someone's allergic to something in it" });
+      if (running) return send(409, { error: "busy", task: job.task });
+      const r = readJSON(DATA + "receipt-latest.json");
+      if (!r) return send(404, { error: "no week planned yet" });
+      if (!["basket", "list"].includes(r.status)) return send(409, { error: `this week's shop has been ordered: change it in ${shop().site}, or pick it for next week` });
+      const date = resolveDate(body.date), day = date && dayForDate(r.week_start, date);
+      if (!day || date < londonToday()) return send(400, { error: "pick a night from today on" });
+      swapMeal(day, { recipe: e.id });
+      return send(202, { started: true, day, date });
+    }
+    return send(400, { error: "action must be remove, plan, unplan or thisweek" });
   }
   if (req.method === "GET" && p === "/api/report") return send(200, monthlyReport(Math.max(1, Math.min(12, Number(url.searchParams.get("months")) || 6))));
   if (req.method === "GET" && p === "/api/backup") return send(200, backupView());

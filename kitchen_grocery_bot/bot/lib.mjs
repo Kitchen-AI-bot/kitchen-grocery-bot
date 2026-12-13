@@ -567,7 +567,8 @@ export const saveWishlist = w => writeJSON(DATA + "wishlist.json", { ...w, updat
 export function wishlistForPlanner() {
   const w = wishlist();
   const voted = Object.entries(w.votes || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  return { requests: (w.requests || []).map(r => r.text + (r.note ? ` (${r.note})` : "")), voted };
+  // recipes picked on the Recipes tab aren't wishes: the planner plans each one as it is (planner.mjs, CHOSEN RECIPES)
+  return { requests: (w.requests || []).filter(r => !r.cookbook).map(r => r.text + (r.note ? ` (${r.note})` : "")), voted };
 }
 // ---------- essentials (household add-ons, paid outside the food budget) ----------
 // data/essentials.json: { buttons: [{ id, label, group, search, product: { sku, title, price, clubcard, image } | null }],

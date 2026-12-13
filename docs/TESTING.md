@@ -46,6 +46,24 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.5: please try
+
+- [ ] **Recipes tab:** search one of the four sites, copy a recipe's link and paste it in. Did the name, ingredients, method and servings come through right? Which sites didn't work? (Paste the text instead, and tell me the site.)
+- [ ] **Next week:** pick two or three recipes, then check Sunday's plan. Was each one in, on a sensible night? Was the shopping right for your household (not too much, not too little)? Anything bought that you already had?
+- [ ] **This week:** swap a night for one of your recipes. Did the basket change to match?
+- [ ] **Cook now:** were the scaled amounts sensible ("¾ onion", "1½ x 400g cans")? Did the timers match the steps?
+
+**Send a recipe from your phone**
+
+- **Android:** add the Kitchen page to your home screen (Chrome menu → Add to home screen → Install). Then on a recipe page tap **Share → Kitchen**. (Sharing to an app needs the Kitchen page on https, for example through Tailscale's https name.)
+- **iPhone (a Shortcut):**
+  1. Open the **Shortcuts** app and tap **+**.
+  2. Tap the shortcut's name at the top, then **Rename** it to **Send to Kitchen**. Tap the **i** (or the settings icon) and turn on **Show in Share Sheet**. Set it to receive **URLs** and **Safari web pages**.
+  3. Add the action **URL encode** (it encodes the **Shortcut Input**).
+  4. Add the action **Text** and type your Kitchen address followed by `/kitchen?import=`, then insert the **URL Encoded Text** variable straight after it. For example: `http://192.168.1.50:8787/kitchen?import=` + URL Encoded Text.
+  5. Add the action **Open URLs** (it opens the **Text**).
+  6. Tap **Done**. On a recipe page in Safari, tap **Share → Send to Kitchen**. The Kitchen page opens on the Recipes tab and reads the recipe.
+
 ## New in 2.4: please try
 
 - [ ] **Cook now:** tap it on tonight's card when you start tea. Was the ready time about right? Did the kitchen Echo say it, and did the "time to start tea" reminder stay quiet?

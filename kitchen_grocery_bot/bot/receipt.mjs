@@ -107,6 +107,7 @@ export function buildReceipt() {
       theme: m.theme && THEMES[m.theme] ? m.theme : null, theme_name: m.theme && THEMES[m.theme] ? THEMES[m.theme].name : null,
       guests: g && (g.adults || g.kids) ? g : null, recipe_subs: rec && rec.substitutions ? rec.substitutions.map(x => ({ ordered: shortName(x.ordered), substitute: shortName(x.substitute) })) : null,
       people: h.text, eaters: h.eaters, cook_minutes: m.cook_minutes || null,
+      site: m.site || (rec && rec.from_site) || null, cookbook: m.cookbook || undefined,          // picked from a recipe website (Recipes tab)
       ingredients: [...mine.map(l => l.short || shortName(l.title)), ...(cupByDay[day] || []).map(x => `${x} (cupboard)`)],
       item_ids: mine.map(l => String(l.sku)), steps: m.steps || [],
       cost: preview.mealCosts ? preview.mealCosts[day] : null, rating: votes[date] || null, kids: kidsVotes[date] || null,

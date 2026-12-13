@@ -80,7 +80,7 @@ The nutrition figures are estimates from the recipes, for everyday interest. The
 - **Kitchen actions:** these only work from home network addresses. The weekly run and Skip need the run token as well.
 - **Screen sharing (port 5900):** only runs while you're signing in to Tesco (setup guide, step 6). It stops afterwards.
 - **Away from home:** use a VPN such as Tailscale or WireGuard, not port forwarding.
-- **Recipe links:** when you import a recipe from a link, the bot only fetches normal public web pages (http or https, the usual ports). It refuses addresses on your home network or the bot's own computer, including links that redirect there, so a link can't be used to poke around your network.
+- **Recipe links:** when you import a recipe from a link, the bot only fetches normal public web pages (http or https, the usual ports). It refuses addresses on your home network or the bot's own computer, including links that redirect there, so a link can't be used to poke around your network. The bot fetches the page once, when you add it, and keeps only the recipe (name, ingredients, method, servings, time, nutrition and the picture's address). The search buttons on the Recipes tab open the recipe sites in your own browser: the bot doesn't search or browse them.
 - **The price check** only searches the other shop for prices. It never changes your basket or switches shop.
 
 ## Your AI key

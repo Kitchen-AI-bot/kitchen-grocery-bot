@@ -1386,6 +1386,55 @@
     .hero h2 { font-size: 1.85rem; line-height: 1.1; }
     .dstrip { padding-top: .55rem; padding-bottom: .55rem; }
   }
+  /* 2.5.0: the Recipes tab */
+  .rc-find .rc-search input { width: 100%; min-height: 2.9rem; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--hair); background: var(--card); padding: 0 1rem; font: inherit; color: var(--ink); }
+  .rc-sites { display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0 .8rem; }
+  .rc-site { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .95rem; border-radius: 999px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); font-weight: 650; text-decoration: none; font-size: .9rem; }
+  .rc-site::after { content: "↗"; margin-left: .4rem; color: var(--ink-3); font-weight: 500; }
+  .rc-link { display: flex; align-items: center; gap: .4rem; padding: .3rem .3rem .3rem .75rem; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent, #1f6f5c); }
+  .rc-link .rc-li { width: 1.15rem; height: 1.15rem; color: var(--ink-3); flex: none; }
+  .rc-link .rc-li svg { width: 100%; height: 100%; }
+  .rc-link input { flex: 1 1 auto; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink); min-height: 2.6rem; outline: none; }
+  .rc-link .btn { min-height: 2.5rem; flex: none; }
+  .rc-more { margin-top: .7rem; }
+  .rc-more summary { cursor: pointer; color: var(--ink-2); font-size: .9rem; font-weight: 600; padding: .3rem 0; }
+  .rc-more textarea { width: 100%; margin-top: .45rem; resize: vertical; min-height: 7rem; font: inherit; }
+  .rc-more .actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .45rem; }
+  .rc-picks h3 .num, .rc-list h3 .num { text-transform: none; letter-spacing: 0; color: var(--ink-3); }
+  .rc-meter { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin: .2rem 0 .5rem; }
+  .rc-meter i { height: .42rem; border-radius: 99px; background: var(--track); }
+  .rc-meter i.on { background: var(--accent, #1f6f5c); }
+  .rc-chip i { font-style: normal; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent, #1f6f5c); }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .6rem; margin-top: .5rem; }
+  .rc-card { display: flex; gap: .7rem; padding: .6rem; border-radius: 18px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); min-width: 0; }
+  .rc-card.picked { box-shadow: inset 0 0 0 2px var(--accent, #1f6f5c); }
+  .rc-card.fresh { animation: rcFresh 1.6s ease-out 1; }
+  @keyframes rcFresh { 0% { transform: scale(.98); box-shadow: 0 0 0 4px rgba(31,111,92,.35); } 100% { transform: none; } }
+  .rc-pic { position: relative; flex: none; width: 5.2rem; height: 5.2rem; border-radius: 14px; overflow: hidden; border: 0; padding: 0; background: var(--ks, var(--track)); color: var(--k, var(--ink-2)); cursor: pointer; display: grid; place-items: center; }
+  .rc-pic .rc-ic { width: 2rem; height: 2rem; }
+  .rc-pic .rc-ic svg { width: 100%; height: 100%; }
+  .rc-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rc-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+  .rc-src { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-name { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; line-height: 1.25; }
+  .rc-body small { color: var(--ink-3); }
+  .rc-flags { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .rc-flags:empty { display: none; }
+  .rc-on { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; font-weight: 650; color: var(--accent, #1f6f5c); }
+  .rc-on svg { width: .95rem; height: .95rem; }
+  .rc-btns { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: auto; padding-top: .35rem; }
+  .rc-btns .btn { min-height: 2.3rem; padding: 0 .7rem; font-size: .83rem; }
+  .rc-btns .rc-next.on { background: var(--accent, #1f6f5c); color: #fff; box-shadow: none; }
+  .rc-btns .btn[disabled] { opacity: .45; }
+  .rc-btns .x { margin-left: auto; border: 0; background: var(--track); border-radius: 50%; width: 1.9rem; height: 1.9rem; font-weight: 700; color: var(--ink-2); }
+  .rc-nights { display: grid; gap: .4rem; margin: .7rem 0 .2rem; }
+  .rc-night { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; border: 0; border-radius: 14px; padding: .65rem .85rem; background: var(--chip); box-shadow: inset 0 0 0 1px var(--hair); font: inherit; color: var(--ink); cursor: pointer; }
+  .rc-night small { color: var(--ink-3); }
+  .rc-modal .rc-hero { width: 100%; max-height: 13rem; object-fit: cover; border-radius: 14px; margin-bottom: .6rem; }
+  .cook-from a { color: inherit; font-weight: 700; }
+  @media (max-width: 760px) { .rc-grid { grid-template-columns: 1fr; } .rc-pic { width: 4.6rem; height: 4.6rem; } }
+  /* nine tabs still fit on one row on the kitchen screen */
+  @media (min-width: 761px) and (max-width: 1340px) { .tabs { gap: .04rem; } .tabs [role=tab] { font-size: .87rem; padding: .5rem .4rem; gap: .25rem; } .tabs .count { min-width: 1.2rem; height: 1.2rem; font-size: .7rem; } }
 </style>
 </head>
 <body>
@@ -1452,6 +1501,7 @@
       <button role="tab" type="button" data-tab="receipt" aria-selected="true">Receipt</button>
       <button role="tab" type="button" data-tab="essentials" aria-selected="false">Essentials <span id="essCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="nextweek" aria-selected="false">Next week <span id="wishCount" class="count"></span></button>
+      <button role="tab" type="button" data-tab="recipes" aria-selected="false">Recipes <span id="recCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="kids" aria-selected="false" id="kidsTab" hidden>Kids</button>
       <button role="tab" type="button" data-tab="changes" aria-selected="false">Changes <span id="chCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="cupboard" aria-selected="false">Cupboard <span id="cupCount" class="count"></span></button>
@@ -1462,6 +1512,7 @@
     <div id="receipt" class="panel" role="tabpanel"></div>
     <div id="essentials" class="panel" role="tabpanel" hidden><div class="empty">Loading essentials…</div></div>
     <div id="nextweek" class="panel" role="tabpanel" hidden><div class="empty">Loading next week…</div></div>
+    <div id="recipes" class="panel" role="tabpanel" hidden><div class="empty">Loading recipes…</div></div>
     <div id="changes" class="panel" role="tabpanel" hidden></div>
     <div id="kids" class="panel" role="tabpanel" hidden><div class="empty">Loading…</div></div>
     <div id="history" class="panel" role="tabpanel" hidden><div class="empty">Loading history…</div></div>
@@ -2276,6 +2327,166 @@
   window.addEventListener('load', fitTonightSoon);
   if (window.ResizeObserver) try { new ResizeObserver(fitTonightSoon).observe($('tHero')); } catch (e) { /* old browser */ }
 
+  // ---------- 2.5.0: the Recipes tab ----------
+  ICONS.book = '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15.5H5.5A1.5 1.5 0 0 0 4 20z"/><path d="M4 20a1.5 1.5 0 0 0 1.5 1.5H20"/><path d="M8.5 7.5h7"/>';
+  ICONS.link = '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>';
+  var rec = { data: null, q: '', busy: false, fresh: null, pending: null };
+  function goRecipes(sel) { if (PHONE) goView('week', sel || '#recipes'); else { state.tab = 'recipes'; renderTabs(); loadRecipes(); window.scrollTo(0, 0); } }
+  function loadRecipes() {
+    return essGet('api/cookbook').then(function (j) { rec.data = j; renderRecipes(); })
+      .catch(function (er) { if (!rec.data) $('recipes').innerHTML = '<div class="empty">Couldn’t load your recipes: ' + esc(er.message) + '</div>'; });
+  }
+  function rcSiteUrl(s, q) { return q ? s.search + encodeURIComponent(q).replace(/%20/g, '+') : s.home; }
+  function rcSource(x) { var s = x.source || {}; return s.site || (s.kind === 'photo' ? 'From a photo' : s.kind === 'text' ? 'Pasted in' : ''); }
+  function rcWarn(x) {
+    return (x.allergy || []).length ? '<span class="tl high">Contains ' + esc(andList(lowerList(x.allergy))) + '</span>' : (x.diet || []).length ? '<span class="tl medium">Not ' + esc(x.diet.join(', ')) + '</span>' : '';
+  }
+  function rcCard(x, j) {
+    var k = mealKind(x.name), full = (j.picks || []).length >= (j.picks_max || 7), bad = (x.allergy || []).length > 0;
+    var pic = x.image ? '<img src="' + esc(x.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+    var meta = [x.serves, x.minutes ? x.minutes + ' min' : ''].filter(Boolean).join(' · ');
+    var on = x.this_week ? '<span class="rc-on">' + icon('clock') + 'On ' + esc(fmtDay(x.this_week, { weekday: 'long' })) + '</span>' : '';
+    return '<article class="rc-card' + (x.picked ? ' picked' : '') + (rec.fresh === x.id ? ' fresh' : '') + '" data-rcid="' + esc(x.id) + '">' +
+      '<button type="button" class="rc-pic" data-rcview="' + esc(x.id) + '" style="' + kindVars(k.c) + '" aria-label="Open ' + esc(x.name) + '"><span class="rc-ic">' + icon(k.k) + '</span>' + pic + '</button>' +
+      '<div class="rc-body"><div class="rc-src">' + esc(rcSource(x)) + '</div><button type="button" class="rc-name" data-rcview="' + esc(x.id) + '">' + esc(x.name) + '</button>' +
+      (meta ? '<small class="num">' + esc(meta) + '</small>' : '') + '<div class="rc-flags">' + rcWarn(x) + on + '</div>' +
+      '<div class="rc-btns"><button type="button" class="btn rc-next' + (x.picked ? ' on' : '') + '" data-rcnext="' + esc(x.id) + '" aria-pressed="' + (x.picked ? 'true' : 'false') + '"' + (bad || (full && !x.picked) ? ' disabled' : '') + '>' + (x.picked ? '✓ Next week' : 'Next week') + '</button>' +
+      '<button type="button" class="btn" data-rcweek="' + esc(x.id) + '"' + (bad ? ' disabled' : '') + '>This week</button>' +
+      '<button type="button" class="btn solid" data-rccook="' + esc(x.id) + '">Cook now</button>' +
+      '<button type="button" class="x" data-rcdel="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">×</button></div></div></article>';
+  }
+  function renderRecipes() {
+    var j = rec.data; if (!j) return;
+    var list = j.recipes || [], picks = j.picks || [], max = j.picks_max || 7, byId = {};
+    list.forEach(function (x) { byId[x.id] = x; });
+    $('recCount').textContent = picks.length ? String(picks.length) : '';
+    var hadFocus = document.activeElement && document.activeElement.id, urlNow = $('rcUrl') ? $('rcUrl').value : '', textNow = $('rcText') ? $('rcText').value : '', moreOpen = $('rcMore') && $('rcMore').open;
+    var when = j.week_for ? 'the week of ' + fmtDay(j.week_for, { day: 'numeric', month: 'short' }) : 'next week';
+    var plannedOn = j.planned_on ? fmtDay(j.planned_on, { weekday: 'long' }) : 'Sunday';
+    var canPaste = !!(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
+    var html = '<section class="group rc-find"><h3><span>Find a recipe</span></h3>' +
+      '<p class="hint">Search a site, open a recipe you like, copy its link, then paste it below.</p>' +
+      '<form id="rcSearch" class="rc-search" autocomplete="off"><input id="rcQ" type="search" enterkeyhint="search" maxlength="60" placeholder="What do you fancy? e.g. chicken curry" value="' + esc(rec.q) + '" aria-label="What to search for"></form>' +
+      '<div class="rc-sites">' + (j.sites || []).map(function (s) { return '<a class="rc-site" data-site="' + esc(s.key) + '" href="' + esc(rcSiteUrl(s, rec.q)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.name) + '</a>'; }).join('') + '</div>' +
+      '<form id="rcLink" class="rc-link" autocomplete="off"><span class="rc-li">' + icon('link') + '</span><input id="rcUrl" type="url" inputmode="url" placeholder="Paste a recipe link" aria-label="Recipe link">' +
+      (canPaste ? '<button type="button" class="btn" id="rcPaste">Paste</button>' : '') + '<button class="btn solid" type="submit" id="rcAdd"' + (rec.busy ? ' disabled' : '') + '>' + (rec.busy ? 'Reading…' : 'Add') + '</button></form>' +
+      '<details class="rc-more" id="rcMore"' + (moreOpen ? ' open' : '') + '><summary>Site won’t let the bot in? Paste the recipe, or take a photo</summary>' +
+      '<textarea id="rcText" class="set-input" rows="5" maxlength="14000" placeholder="Copy the whole recipe from the page (ingredients and method) and paste it here"></textarea>' +
+      '<div class="actions"><button type="button" class="btn" id="rcTextGo"' + (rec.busy ? ' disabled' : '') + '>Read it</button><label class="btn">Photo of a recipe<input id="rcPhoto" type="file" accept="image/*" capture="environment" hidden></label></div></details></section>';
+    html += '<section class="group rc-picks"><h3><span>Next week</span><span class="num">' + picks.length + ' of ' + max + ' picked</span></h3>' +
+      '<div class="rc-meter" aria-hidden="true">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i' + (i < picks.length ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      '<p class="hint">' + (picks.length ? 'The planner puts ' + (picks.length > 1 ? 'every one' : 'it') + ' in ' + esc(when) + ' when it plans on ' + esc(plannedOn) + ', with the shopping scaled for who’s eating' + (picks.length < max ? ', and fills the other nights.' : '. That’s the whole week.') : 'Tap Next week on a recipe and the planner puts it in ' + esc(when) + '. Pick up to ' + max + ' to build the whole week from your picks.') + '</p>' +
+      (picks.length ? '<div class="chips">' + picks.map(function (id) { var x = byId[id]; return x ? '<span class="chip rc-chip">' + esc(x.name) + '<button class="x" type="button" data-rcunplan="' + esc(id) + '" aria-label="Take ' + esc(x.name) + ' out of next week">×</button></span>' : ''; }).join('') + '</div>' : '') + '</section>';
+    html += '<section class="group rc-list"><h3><span>Your recipes</span>' + (list.length ? '<span class="num">' + list.length + '</span>' : '') + '</h3>' +
+      (list.length ? '<div class="rc-grid">' + list.map(function (x) { return rcCard(x, j); }).join('') + '</div>' : '<p class="hint">None yet. Find one above and paste its link.</p>') + '</section>';
+    $('recipes').innerHTML = html;
+    if (urlNow) $('rcUrl').value = urlNow;
+    if (textNow) $('rcText').value = textNow;
+    if (hadFocus && $(hadFocus) && /^rc/.test(hadFocus)) $(hadFocus).focus();
+    wireRecipes();
+    if (rec.pending) { var u = rec.pending; rec.pending = null; $('rcUrl').value = u; rcAddLink(u); }
+  }
+  function rcDone(j) { rec.fresh = j.entry.id; toast('Saved: ' + j.entry.name); if ($('rcUrl')) $('rcUrl').value = ''; if ($('rcText')) $('rcText').value = ''; return loadRecipes().then(function () { var c = document.querySelector('.rc-card.fresh'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
+  function rcBusy(on) { rec.busy = on; if ($('rcAdd')) { $('rcAdd').disabled = on; $('rcAdd').textContent = on ? 'Reading…' : 'Add'; } if ($('rcTextGo')) $('rcTextGo').disabled = on; }
+  function rcFirstUrl(t) { var m = /https?:\/\/[^\s<>"']+/i.exec(String(t || '')); return m ? m[0].replace(/[).,;]+$/, '') : ''; }
+  function rcAddLink(raw) {
+    var u = rcFirstUrl(raw) || String(raw || '').trim();
+    if (!u) return toast('Paste a recipe’s link first');
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    rcBusy(true);
+    return post('api/cookbook/link', { url: u }).then(rcDone).catch(function (er) {
+      toast(er.message);
+      if ($('rcMore') && /couldn.t read|blocked|403|too long|no recipe/i.test(er.message)) $('rcMore').open = true;
+    }).then(function () { rcBusy(false); });
+  }
+  function wireRecipes() {
+    var q = $('rcQ');
+    q.oninput = function () { rec.q = q.value.trim(); var as = document.querySelectorAll('.rc-site'); for (var i = 0; i < as.length; i++) { var s = (rec.data.sites || []).filter(function (x) { return x.key === as[i].getAttribute('data-site'); })[0]; if (s) as[i].href = rcSiteUrl(s, rec.q); } };
+    $('rcSearch').onsubmit = function (e) { e.preventDefault(); q.blur(); var a = document.querySelector('.rc-site'); if (a && rec.q) toast('Pick a site to search'); };
+    $('rcLink').onsubmit = function (e) { e.preventDefault(); rcAddLink($('rcUrl').value); };
+    if ($('rcPaste')) $('rcPaste').onclick = function () {
+      navigator.clipboard.readText().then(function (t) { var u = rcFirstUrl(t); if (!u) return toast('There’s no link on the clipboard'); $('rcUrl').value = u; rcAddLink(u); }).catch(function () { toast('Long-press the box and choose Paste'); $('rcUrl').focus(); });
+    };
+    $('rcTextGo').onclick = function () {
+      var t = $('rcText').value.trim(); if (t.length < 60) return toast('Paste the whole recipe: its ingredients and method');
+      rcBusy(true); post('api/cookbook/text', { text: t }).then(rcDone).catch(function (er) { toast(er.message); }).then(function () { rcBusy(false); });
+    };
+    $('rcPhoto').onchange = function () {
+      var file = this.files && this.files[0]; this.value = ''; if (!file) return; rcBusy(true); toast('Reading the photo…');
+      shrinkPhoto(file, 1600).then(function (b) { return fetch(API + 'api/cookbook/photo', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: b }); })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); })
+        .then(rcDone).catch(function (er) { toast(er.message); }).then(function () { rcBusy(false); });
+    };
+  }
+  function rcFind(id) { return ((rec.data && rec.data.recipes) || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function rcPick(id, on) {
+    return post('api/cookbook', { action: on ? 'plan' : 'unplan', id: id }).then(function (j) {
+      rec.data = j; renderRecipes(); loadWish();
+      var x = rcFind(id), n = (j.picks || []).length;
+      toast(on ? (x ? x.name : 'It') + ' is in for next week' + (n > 1 ? ' (' + n + ' picked)' : '') : 'Taken out of next week');
+    }).catch(function (er) { toast(er.message); });
+  }
+  function rcThisWeek(id) {
+    var x = rcFind(id), tw = rec.data && rec.data.this_week; if (!x || !tw) return;
+    if (!tw.open) return modal('<h4>This week’s dinners are set</h4><p>' + esc(capFirst(tw.why || 'this week can’t change now')) + '. Pick it for next week instead?</p><div class="actions"><button class="btn solid" id="rcwNext" type="button">Next week</button><button class="btn ghost" id="mCancel" type="button">Close</button></div>'), $('mCancel').onclick = closeModal, $('rcwNext').onclick = function () { closeModal(); rcPick(id, true); };
+    if (tw.busy) return toast('The bot’s busy, try again in a minute');
+    if (!tw.nights.length) return modal('<h4>No nights left this week</h4><p>Pick it for next week instead?</p><div class="actions"><button class="btn solid" id="rcwNext" type="button">Next week</button><button class="btn ghost" id="mCancel" type="button">Close</button></div>'), $('mCancel').onclick = closeModal, $('rcwNext').onclick = function () { closeModal(); rcPick(id, true); };
+    modal('<div class="rc-modal"><div class="eyebrow">This week</div><h4>Which night for ' + esc(x.name) + '?</h4><p class="hint">That night’s dinner is swapped for this recipe and the ' + esc(SHOPN()) + ' basket changes to match. It takes about a minute.</p>' +
+      '<div class="rc-nights">' + tw.nights.map(function (n) { return '<button type="button" class="rc-night" data-rcnight="' + esc(n.date) + '"><b>' + esc(fmtDay(n.date, { weekday: 'long', day: 'numeric' })) + '</b><small>' + esc(n.name) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="actions"><button class="btn ghost" id="mCancel" type="button">Cancel</button></div></div>');
+    $('mCancel').onclick = closeModal;
+    var bs = document.querySelectorAll('[data-rcnight]');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+      var date = this.getAttribute('data-rcnight');
+      post('api/cookbook', { action: 'thisweek', id: id, date: date }).then(function () { busy('Putting ' + x.name + ' on ' + fmtDay(date, { weekday: 'long' }) + '…', 'Recipe', function () { loadRecipes(); }); })
+        .catch(function (er) { closeModal(); toast(er.message); });
+    };
+  }
+  function rcCook(id) {
+    var x = rcFind(id);
+    essGet('api/cookbook/recipe?id=' + encodeURIComponent(id) + '&scale=today').then(function (j) {
+      var e = j.entry;
+      openCookWith({ name: e.name, date: todayISO(), people: j.recipe.serves, ckey: 'cb-' + e.id, picture: e.image || null }, { recipe: j.recipe });
+    }).catch(function (er) { toast(er.message); });
+  }
+  function rcView(id) {
+    essGet('api/cookbook/recipe?id=' + encodeURIComponent(id)).then(function (j) {
+      var e = j.entry, x = rcFind(id) || {}, s = e.source || {}, n = e.nutrition;
+      modal('<div class="dm-modal rc-modal">' + (e.image ? '<img class="rc-hero" src="' + esc(e.image) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<div class="eyebrow">' + esc(rcSource(e) || 'Saved recipe') + '</div><h4>' + esc(e.name) + '</h4>' +
+        '<p class="dm-bits num">' + esc([e.serves, e.minutes ? e.minutes + ' min' : '', n ? Math.round(n.kcal) + ' kcal a portion' : ''].filter(Boolean).join(' · ')) + '</p>' +
+        ((x.allergy || []).length ? '<div class="allergy-flag">Contains ' + esc(andList(lowerList(x.allergy))) + ', which someone in the house is allergic to.</div>' : (x.diet || []).length ? '<div class="allergy-flag">Doesn’t fit the house’s ' + esc(x.diet.join(', ')) + ' diet.</div>' : '') +
+        '<h3>Ingredients</h3><ul class="plain">' + e.ingredients.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><h3>Method</h3><ol class="steps-ol">' + e.steps.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+        (/^https:\/\//.test(s.url || '') ? '<p class="hint"><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">Open the original on ' + esc(s.site || 'the site') + '</a></p>' : '') +
+        '<div class="actions"><button class="btn" id="rcmNext" type="button"' + ((x.allergy || []).length ? ' disabled' : '') + '>' + (x.picked ? 'Take out of next week' : 'Next week') + '</button><button class="btn" id="rcmWeek" type="button"' + ((x.allergy || []).length ? ' disabled' : '') + '>This week</button><button class="btn solid" id="rcmCook" type="button">Cook now</button><button class="btn ghost" id="mCancel" type="button">Close</button></div></div>');
+      $('mCancel').onclick = closeModal;
+      $('rcmNext').onclick = function () { closeModal(); rcPick(id, !x.picked); };
+      $('rcmWeek').onclick = function () { closeModal(); rcThisWeek(id); };
+      $('rcmCook').onclick = function () { closeModal(); rcCook(id); };
+    }).catch(function (er) { toast(er.message); });
+  }
+  $('recipes').addEventListener('click', function (e) {
+    var t;
+    if ((t = e.target.closest('[data-rcview]'))) return rcView(t.getAttribute('data-rcview'));
+    if ((t = e.target.closest('[data-rcnext]'))) return rcPick(t.getAttribute('data-rcnext'), t.getAttribute('aria-pressed') !== 'true');
+    if ((t = e.target.closest('[data-rcunplan]'))) return rcPick(t.getAttribute('data-rcunplan'), false);
+    if ((t = e.target.closest('[data-rcweek]'))) return rcThisWeek(t.getAttribute('data-rcweek'));
+    if ((t = e.target.closest('[data-rccook]'))) return rcCook(t.getAttribute('data-rccook'));
+    if ((t = e.target.closest('[data-rcdel]'))) {
+      var id = t.getAttribute('data-rcdel'), x = rcFind(id);
+      modal('<h4>Remove ' + esc(x ? x.name : 'this recipe') + '?</h4><p>It comes out of your recipes' + (x && x.picked ? ' and out of next week' : '') + '. A dinner already planned with it stays.</p><div class="actions"><button class="btn solid" id="rcdGo" type="button">Remove</button><button class="btn ghost" id="mCancel" type="button">Cancel</button></div>');
+      $('mCancel').onclick = closeModal;
+      $('rcdGo').onclick = function () { closeModal(); (x && x.picked ? post('api/cookbook', { action: 'unplan', id: id }) : Promise.resolve()).then(function () { return post('api/cookbook', { action: 'remove', id: id }); }).then(function () { toast('Removed'); loadRecipes(); loadWish(); }).catch(function (er) { toast(er.message); }); };
+    }
+  });
+  // a link shared to the Kitchen app (Android share sheet) or sent by an iPhone Shortcut: /kitchen?import=https://…
+  (function () {
+    var u = rcFirstUrl(qs.get('import') || qs.get('url') || qs.get('text') || '');
+    if (!u) return;
+    try { var url = new URL(location.href); ['import', 'url', 'text', 'title'].forEach(function (k) { url.searchParams.delete(k); }); history.replaceState(null, '', url.pathname + url.search); } catch (e) { /* old browser */ }
+    rec.pending = u;
+    setTimeout(function () { goRecipes(); }, 50);
+  })();
+
   function thumb(it) {
     var name = '', ds = (it.meals || []).slice().sort();
     if (it.group === 'meal' && ds.length && state.data) { var mm = mealFor(state.data, ds[0]); name = mm ? mm.name : ''; }
@@ -2500,17 +2711,18 @@
     var nb = $('bnav').querySelectorAll('[data-view]');
     for (var k = 0; k < nb.length; k++) nb[k].setAttribute('aria-current', String(nb[k].getAttribute('data-view') === state.view));
     if (PHONE) {
-      var show = { receipt: ['receipt'], essentials: ['essentials'], week: ['nextweek'].concat(state.hasKids ? ['kids'] : []), more: ['changes', 'history', 'cupboard', 'settings'] }[state.view] || [];
-      ['receipt', 'essentials', 'nextweek', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = show.indexOf(t) === -1; });
+      var show = { receipt: ['receipt'], essentials: ['essentials'], week: ['nextweek', 'recipes'].concat(state.hasKids ? ['kids'] : []), more: ['changes', 'history', 'cupboard', 'settings'] }[state.view] || [];
+      ['receipt', 'essentials', 'nextweek', 'recipes', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = show.indexOf(t) === -1; });
       if (state.view === 'week' && state.hasKids) loadKids();
+      if (state.view === 'week' && !rec.data) loadRecipes();
       $('totals').hidden = state.view !== 'receipt';
       if (state.shownView !== state.view) { state.shownView = state.view; enter(state.view === 'tonight' ? document.querySelector('.tonight') : state.view === 'week' ? document.querySelector('.week') : document.querySelector('.col-right')); }
       return;
     }
     var tabs = document.querySelectorAll('[role=tab]');
     for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-tab') === state.tab));
-    ['receipt', 'essentials', 'nextweek', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = state.tab !== t; });
-    $('totals').hidden = ['cupboard', 'settings', 'nextweek', 'history', 'kids'].indexOf(state.tab) !== -1;
+    ['receipt', 'essentials', 'nextweek', 'recipes', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = state.tab !== t; });
+    $('totals').hidden = ['cupboard', 'settings', 'nextweek', 'recipes', 'history', 'kids'].indexOf(state.tab) !== -1;
     if (state.shownTab !== state.tab) { if (state.shownTab) enter($(state.tab)); state.shownTab = state.tab; }
   }
   function enter(el) { if (!el) return; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
@@ -2600,7 +2812,7 @@
         .catch(function (e) { closeModal(); toast('Could not swap: ' + e.message); });
     };
   }
-  function busy(msg, what) {
+  function busy(msg, what, then) {
     modal('<div class="spinner"></div><h4>' + esc(msg) + '</h4><p>This page updates on its own when it\'s done.</p>');
     clearInterval(state.jobPoll);
     state.jobPoll = setInterval(function () {
@@ -2609,6 +2821,7 @@
         clearInterval(state.jobPoll); closeModal();
         toast(j.ok ? (j.message || 'Done') : ((what || 'Swap') + ' failed: ' + (j.message || 'unknown error')));
         state.selected = null; load();
+        if (typeof then === 'function') then(j);
       }).catch(function () { /* keep polling */ });
     }, 3000);
   }
@@ -2619,7 +2832,7 @@
   function goView(v, sel) {
     state.view = v; renderTabs(); window.scrollTo(0, 0);
     if (v === 'essentials') loadEss();
-    if (v === 'week') loadWish();
+    if (v === 'week') { loadWish(); loadRecipes(); }
     if (sel) setTimeout(function () { var el = document.querySelector(sel); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
   }
   function renderHome(d, today) {
@@ -2855,6 +3068,7 @@
   // History → Saved recipes: the family's own, from a link or a photo of a cookbook page
   function savedHtml(cbk) {
     var list = (cbk && cbk.recipes) || [];
+    return '<section class="group saved"><h3><span>Saved recipes</span></h3><p class="hint">' + (list.length ? list.length + ' saved. ' : '') + 'Recipes from BBC Good Food, Jamie Oliver and other sites (and photos of cookbook pages) are on the Recipes tab now.</p><button type="button" class="btn" data-gorecipes="1">Open Recipes</button></section>';
     return '<section class="group saved"><h3><span>Saved recipes</span></h3><p class="hint">Paste a link to a recipe, or take a photo of a cookbook page. Plan it for next week, or cook it now.</p>' +
       '<form class="hh-add" id="cbForm" autocomplete="off"><input id="cbUrl" class="set-input" type="url" inputmode="url" placeholder="https://… a recipe page" aria-label="Recipe link"><button class="btn solid" type="submit" id="cbGo">Import</button><label class="btn" title="Photo of a recipe">Photo<input id="cbPhoto" type="file" accept="image/*" capture="environment" hidden></label></form>' +
       (list.length ? '<div class="cb-list">' + list.map(function (x) {
@@ -2887,6 +3101,7 @@
   }
   function cbPlan(id) { post('api/cookbook', { action: 'plan', id: id }).then(function (j) { toast(j.already ? 'Already asked for next week' : 'Asked for next week. The planner fits it in on Sunday'); wish.data = j; }).catch(function (er) { toast(er.message); }); }
   $('history').addEventListener('click', function (e) {
+    if (e.target.closest('[data-gorecipes]')) return goRecipes();
     var v = e.target.closest('[data-cbview]'); if (v) return cbOpen(v.getAttribute('data-cbview'), false);
     var c = e.target.closest('[data-cbcook]'); if (c) return cbOpen(c.getAttribute('data-cbcook'), true);
     var p = e.target.closest('[data-cbplan]'); if (p) return cbPlan(p.getAttribute('data-cbplan'));
@@ -3311,7 +3526,7 @@
     var focus = document.activeElement && document.activeElement.id === 'wishInput';
     $('nextweek').innerHTML = xmasEntryHtml() + awayHtml() + '<div class="wish-head"><h3>Next week\'s dinners</h3><p class="hint">Ask for something, or vote for the ones you fancy. The planner fits the most-wanted in when it plans on ' + esc(when) + '.</p></div>' +
       '<form id="wishForm" class="cup-add" autocomplete="off"><input id="wishInput" maxlength="60" placeholder="e.g. pizza on Friday, more pasta"><button class="btn solid" type="submit">Ask</button></form>' +
-      '<div class="chips">' + (j.requests.length ? j.requests.map(function (r) { return '<span class="chip">' + esc(r.text) + '<button class="x" type="button" data-wrm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">×</button></span>'; }).join('') : '<p class="hint">No requests yet.</p>') + '</div>' +
+      '<div class="chips">' + (j.requests.length ? j.requests.map(function (r) { return '<span class="chip' + (r.cookbook ? ' rc-chip' : '') + '">' + (r.cookbook ? '<i>Recipe</i> ' : '') + esc(r.text) + '<button class="x" type="button" data-wrm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">×</button></span>'; }).join('') : '<p class="hint">No requests yet.</p>') + '</div>' +
       '<h3 style="margin-top:1.2rem">Vote</h3><div class="vote-grid">' + j.shortlist.map(function (x) {
         var k = mealKind(x.name);
         return '<div class="vote' + (x.votes ? ' has' : '') + (x.votes && x.votes === max ? ' lead' : '') + (bumpName === x.name ? ' bump' : '') + '"><button type="button" class="vote-main" data-vadd="' + esc(x.name) + '"><span class="wk-icon" style="' + kindVars(k.c) + '">' + icon(k.k) + '</span><span class="vn">' + esc(x.name) + '</span><span class="vc num">' + (x.votes ? x.votes + ' vote' + (x.votes > 1 ? 's' : '') + (x.votes === max ? ' · top pick' : '') : 'Tap to vote') + '</span></button>' +
@@ -3737,7 +3952,8 @@
     else if (afNow) meta.push('<b>Air fryer</b>');
     else if (r && r.oven_c) meta.push('Oven <b>' + r.oven_c + '°C</b>' + (r.fan_c ? ' (fan ' + r.fan_c + '°C' + (r.gas_mark ? ', gas ' + r.gas_mark : '') + ')' : ''));
     var kind = mealKind(m.name);
-    var subsNote = m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for the ' + esc(SHOPN()) + ' swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '';
+    var fs = r && r.from_site, fromNote = fs && fs.site ? '<div class="cook-subs cook-from">' + icon('book') + 'From ' + esc(fs.site) + (r.scale && Math.abs(r.scale - 1) >= 0.05 ? ', amounts scaled' : '') + (/^https:\/\//.test(fs.url || '') ? ' · <a href="' + esc(fs.url) + '" target="_blank" rel="noopener noreferrer">Open the original</a>' : '') + '</div>' : '';
+    var subsNote = fromNote + (m.recipe_subs && m.recipe_subs.length ? '<div class="cook-subs">' + icon('truck') + 'Updated for the ' + esc(SHOPN()) + ' swap: ' + m.recipe_subs.map(function (x) { return esc(x.ordered) + ' → ' + esc(x.substitute); }).join(', ') + '</div>' : '');
     return '<header class="cook-top" style="' + kindVars(kind.c) + '">' + (mealPic(m) ? '<div class="hero-icon pic" aria-hidden="true"><img src="' + esc(mealPic(m)) + '" alt=""></div>' : '<div class="hero-icon" aria-hidden="true">' + icon(kind.k) + '</div>') + '<div class="t"><div class="eyebrow">How to make it · ' + (m.date ? esc(fmtDay(m.date, { weekday: 'long', day: 'numeric', month: 'short' })) : 'Spare dinner') + '</div><h2>' + esc(m.name) + '</h2><div class="cook-meta">' + meta.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' + subsNote + '</div>' +
       (af && !af.main && af.steps && af.steps.length ? '<div class="method-tog cook-method" role="radiogroup" aria-label="Cook it in"><button type="button" role="radio" data-cmethod="oven" aria-checked="' + String(!afNow) + '">Oven</button><button type="button" role="radio" data-cmethod="airfryer" aria-checked="' + String(!!afNow) + '">Air fryer</button></div>' : '') +
       '<button id="cookClose" class="btn ghost" type="button">Close</button></header>';
@@ -3876,7 +4092,7 @@
       .catch(function (e) { state.error = e; renderStatus(); if (!state.data) $('week').textContent = "Can't load this week's shop yet."; });
   }
 
-  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'cupboard') loadFreezer(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'history') loadHistory(); if (state.tab === 'kids') loadKids(); } });
+  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) { state.tab = t.getAttribute('data-tab'); renderTabs(); if (state.tab === 'essentials') loadEss(); if (state.tab === 'settings') loadSettings(); if (state.tab === 'cupboard') loadFreezer(); if (state.tab === 'nextweek') loadWish(); if (state.tab === 'recipes') loadRecipes(); if (state.tab === 'history') loadHistory(); if (state.tab === 'kids') loadKids(); } });
   $('clearFilter').addEventListener('click', function () { state.filter = null; render(); });
   $('tBack').addEventListener('click', function () { state.selected = null; state.filter = null; render(); });
   $('cupChips').addEventListener('click', function (e) {
@@ -4902,7 +5118,7 @@
   }
 
   checkVersion();
-  fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.running && /^swap/.test(j.task || '')) busy('Swapping a dinner…'); }).catch(function () {});
+  fetch(API + 'api/job', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.running && /^(swap|recipe)/.test(j.task || '')) busy(/^recipe/.test(j.task) ? 'Putting your recipe in…' : 'Swapping a dinner…', /^recipe/.test(j.task) ? 'Recipe' : 'Swap', function () { if (rec.data) loadRecipes(); }); }).catch(function () {});
   load(); loadEss(); loadSettings(); loadWish(); loadUnpack(); pollRemote(); loadFreezer();
   if (state.view === 'more') loadHistory();
   if (tourDue) openTour();
