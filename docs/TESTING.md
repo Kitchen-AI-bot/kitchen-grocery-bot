@@ -46,6 +46,12 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.6: please try
+
+- [ ] **The new looks:** try Fresh, After Dark and Cookbook (Settings → Appearance). Can you read tonight's dinner and the start time from across the kitchen? Does anything look broken or cut off, on the kitchen screen or your phone?
+- [ ] **This screen:** set one screen to its own look, and check the others keep theirs.
+- [ ] **After Dark in the evening:** turn it on. Did every screen switch at the start time and back in the morning?
+
 ## New in 2.5: please try
 
 - [ ] **Recipes tab:** search one of the four sites, copy a recipe's link and paste it in. Did the name, ingredients, method and servings come through right? Which sites didn't work? (Paste the text instead, and tell me the site.)

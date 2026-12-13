@@ -15,7 +15,13 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.5.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.6.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## What's new in 2.6
+
+- **Three new looks** in Settings → Appearance: **Fresh** (the new default; bright and clear), **After Dark** (dark, with a big clock and a countdown) and **Cookbook** (warm and photo-led). On the kitchen screen they add a big clock, a "start cooking in N minutes" bar and a menu down the side. Each screen can have its own look, and **After Dark in the evening** switches every screen to After Dark at night. The older looks are still there.
+
+**Updating:** `git pull`, then `docker compose up -d --build`. Nothing else to change.
 
 ## What's new in 2.5
 

@@ -2,6 +2,20 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 2.6.0 (December 2026)
+
+### Three new looks
+
+- **Settings → Appearance** has three new looks, as well as the four you had:
+  - **Fresh** (the new default): bright and clean, with big clear text, a coral **Cook now** button and tonight's photo beside the name.
+  - **After Dark**: dark and glowing, with a big clock and a countdown ring. Easy to read across the room and easy on the eyes at night. Always dark.
+  - **Cookbook**: warm and photo-led. Tonight's photo fills the card, with serif headings and a menu-card week.
+- **On the kitchen screen**, the new looks add a big clock, and a **"Start cooking by 4:15pm · in 23 min"** bar on tonight's card (from 3 hours before). The tabs become a menu down the left-hand side, with icons.
+- **Each screen can have its own look.** Under the looks, **Use it on** has **Every screen** or **This screen**. For example, use After Dark on the Echo Show and Fresh on your phone.
+- **After Dark in the evening:** turn it on and pick the times (7pm to 7am to start with). Every screen switches to After Dark between those times, then goes back.
+- The four older looks (Rich and photo-led, Dark and premium, Bright and playful, Classic) are still there. If you'd picked one before, you keep it.
+- New fonts, built into the bot so they work without the internet: Inter, DM Sans and Gelasio (all SIL Open Font License).
+
 ## 2.5.0 (December 2026)
 
 ### Recipes from websites

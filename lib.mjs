@@ -40,7 +40,7 @@ export const SETTING_DEFAULTS = { tea_time: "17:30", start_nudge: true, freezer_
   allergies: [], allergy_other: "", pictures: true, pic_provider: "auto", pic_models: {}, pic_quality: "low",
   diets: [], spice: null, step_pictures: true, carbs: false, brands: "mixed",
   breakfast: false, lunch: false, bf_quick: true, bf_fryup: true, fryup_days: ["Sat", "Sun"], lunch_quick: true, lunch_healthy: true, lunch_days: "every",
-  breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "photo", appliance: "oven",
+  breakfast_budget_gbp: 12, lunch_budget_gbp: 25, freezer_ideas: true, look: "fresh", look_night: false, look_night_from: "19:00", look_night_to: "07:00", appliance: "oven",
   monthly_budget_gbp: null, backup_nightly: true, backup_time: "03:30", backup_keep: 14, kids_names: [], leftovers: false, useby_nudges: true, price_compare: true, order_check_ai: true,
   leftovers_use: "dinner", kids_day: "Fri", kids_tea: false, kids_tea_days: ["Fri", "Sat", "Sun"], kids_tea_off: [], kids_tea_own: [],
   kids_lunch: false, kids_lunch_days: ["Sat", "Sun"], kids_lunch_off: [], kids_lunch_own: [],

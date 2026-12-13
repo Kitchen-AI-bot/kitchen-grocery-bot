@@ -1435,12 +1435,253 @@
   @media (max-width: 760px) { .rc-grid { grid-template-columns: 1fr; } .rc-pic { width: 4.6rem; height: 4.6rem; } }
   /* nine tabs still fit on one row on the kitchen screen */
   @media (min-width: 761px) and (max-width: 1340px) { .tabs { gap: .04rem; } .tabs [role=tab] { font-size: .87rem; padding: .5rem .4rem; gap: .25rem; } .tabs .count { min-width: 1.2rem; height: 1.2rem; font-size: .7rem; } }
+  /* ---------- 2.6.0: the new looks (Fresh, After Dark, Cookbook) ---------- */
+  @font-face { font-family: "Inter Kit"; src: url("fonts/inter-regular.woff") format("woff"); font-weight: 300 450; font-display: swap; }
+  @font-face { font-family: "Inter Kit"; src: url("fonts/inter-semibold.woff") format("woff"); font-weight: 451 650; font-display: swap; }
+  @font-face { font-family: "Inter Kit"; src: url("fonts/inter-bold.woff") format("woff"); font-weight: 651 900; font-display: swap; }
+  @font-face { font-family: "Inter Kit Display"; src: url("fonts/interdisplay-light.woff") format("woff"); font-weight: 100 450; font-display: swap; }
+  @font-face { font-family: "Inter Kit Display"; src: url("fonts/interdisplay-bold.woff") format("woff"); font-weight: 451 760; font-display: swap; }
+  @font-face { font-family: "Inter Kit Display"; src: url("fonts/interdisplay-extrabold.woff") format("woff"); font-weight: 761 900; font-display: swap; }
+  @font-face { font-family: "DM Sans Kit"; src: url("fonts/dmsans.woff") format("woff"); font-weight: 100 1000; font-display: swap; }
+  @font-face { font-family: "Gelasio Kit"; src: url("fonts/gelasio.woff") format("woff"); font-weight: 400 700; font-display: swap; }
+  @font-face { font-family: "Gelasio Kit"; src: url("fonts/gelasio-italic.woff") format("woff"); font-weight: 400 700; font-style: italic; font-display: swap; }
+  .top-clock, .t-start, .tab-ic { display: none; }
+  .lk-fresh { background: #f2f3ee; } .lk-fresh i { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); } .lk-fresh i:first-child { background: linear-gradient(160deg, #0e7c66, #13a383); } .lk-fresh i:nth-child(2) { background: linear-gradient(90deg, #ff5b38 40%, #fff 40%); }
+  .lk-afterdark { background: radial-gradient(80% 80% at 0% 0%, rgba(255,160,70,.35), transparent), #0a0e1a; } .lk-afterdark i { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); } .lk-afterdark i:first-child { background: radial-gradient(circle at 60% 40%, #ffb547 0 30%, rgba(255,181,71,.15) 31%); }
+  .lk-cookbook { background: #fbf6ee; } .lk-cookbook i { background: #f4ecdf; } .lk-cookbook i:first-child { background: linear-gradient(0deg, #2a1a10, #8a4a2a 70%, #c04e2b); } .lk-cookbook i:nth-child(2) { background: #f6dfa8; }
+
+  /* shared by the three: type, the clock, the start bar, bigger buttons */
+  html.look-new body { font-family: "Inter Kit", -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html.look-new .top h1, html.look-new .hero h2, html.look-new .total .big, html.look-new .cook-top h2, html.look-new .modal h4, html.look-new .week h3, html.look-new .hello b { font-family: "Inter Kit Display", "Inter Kit", sans-serif; }
+  html.look-new .t-start:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .8rem; padding: .7rem .95rem; margin: 0 0 .75rem; border-radius: 16px; background: var(--act-soft); color: var(--act-ink); font-weight: 700; }
+  html.look-new .t-start .ts-in { color: var(--act); font-size: 1.25rem; white-space: nowrap; }
+  html.look-new .t-start .ts-bar { grid-column: 1 / -1; height: .45rem; border-radius: 99px; background: color-mix(in srgb, var(--act) 18%, transparent); overflow: hidden; }
+  html.look-new .t-start .ts-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); border-radius: inherit; background: var(--act); transition: width .6s ease; }
+  html.look-new .t-start .ts-ring { display: none; }
+  html.look-new .t-start.due { animation: tsPulse 2.4s ease-in-out infinite; }
+  @keyframes tsPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--act) 22%, transparent); } }
+  html.look-new .hero-meta span { font-size: .86rem; padding: .32rem .7rem; }
+  html.look-new .hero-meta span.ts-dup { display: none; }
+  html.look-new .hero-meta span.hero-lights { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  html.look-new .hero-meta span.tl { border: 0 !important; font-size: .74rem; padding: .16rem .55rem; }
+  html.look-new .hero-meta span.tl.low { background: #dff3e4 !important; color: #1d6b35 !important; } html.look-new .hero-meta span.tl.medium { background: #fdf0d2 !important; color: #8a5a00 !important; } html.look-new .hero-meta span.tl.high { background: #fbe0dc !important; color: #a12a1c !important; }
+  html.look-new .actions { gap: .45rem; }
+  html.look-new .actions .btn:not(.solid):not(#tCookNow) { min-height: 2.6rem; padding: .45rem .85rem; font-size: .92rem; }
+  html.look-new .actions .btn { min-height: 3rem; font-size: 1rem; border-radius: 16px; }
+  html.look-new #tCookNow:not([hidden]) { background: var(--act); color: #fff; box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--act) 70%, transparent); }
+  html.look-new #tCookNow:not([hidden]) ~ #tCook { background: var(--soft); color: var(--ink); box-shadow: none; }
+  html.look-new .wk-icon { border-radius: 14px; }
+  @media (min-width: 761px) {
+    html.look-new body { padding-left: 6rem; }
+    html.look-new .top { padding-left: .4rem; }
+    html.look-new .top .brand { position: fixed; left: 1.55rem; top: 1rem; width: 2.9rem; height: 2.9rem; z-index: 13; }
+    html.look-new body.cooking .top .brand, html.look-new body.cooking .tabs { visibility: hidden; }
+    html.look-new .top .title { display: none; }
+    html.look-new .top-clock { display: flex; align-items: center; gap: 1rem; margin-right: auto; }
+    html.look-new .top-clock > b { font-family: "Inter Kit Display", sans-serif; font-size: 3rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    html.look-new .top-clock > b small { font-size: 1.1rem; font-weight: 600; letter-spacing: 0; margin-left: .2rem; color: var(--ink-3); }
+    html.look-new .top-clock .tc-t { display: flex; flex-direction: column; line-height: 1.2; }
+    html.look-new .top-clock .tc-t b { font-size: 1.15rem; }
+    html.look-new .top-clock .tc-t small { color: var(--ink-2); font-size: .92rem; font-weight: 500; }
+    html.look-new .tabs { position: fixed; left: 0; top: 0; bottom: 0; width: 6rem; margin: 0; padding: 4.6rem .5rem .9rem; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .2rem; background: transparent; border-radius: 0; box-shadow: none; border: 0; z-index: 12; overflow-y: auto; scrollbar-width: none; }
+    html.look-new .tabs::-webkit-scrollbar { display: none; }
+    html.look-new .tabs [role=tab] { flex-direction: column; justify-content: center; gap: .22rem; padding: .5rem .15rem .45rem; min-height: 0; font-size: .72rem; font-weight: 700; border-radius: 18px; position: relative; color: var(--ink-3); text-align: center; line-height: 1.1; flex: none; }
+    html.look-new .tabs .tab-ic { display: block; width: 1.55rem; height: 1.55rem; }
+    html.look-new .tabs .tab-ic svg { width: 100%; height: 100%; }
+    html.look-new .tabs [role=tab][aria-selected=true] { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+    html.look-new .tabs .count { position: absolute; top: .25rem; right: .55rem; min-width: 1.1rem; height: 1.1rem; font-size: .66rem; padding: 0 .25rem; }
+    html.look-new .tabs [data-tab=settings] { margin-top: auto; }
+    html.look-new .col-right { -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; }
+    html.look-new .col-right > .filter { margin: .8rem 1rem 0; }
+    html.look-new .col-right > .panel:first-of-type, html.look-new .col-right > .tabs + .filter + .panel { padding-top: .6rem; }
+    html.look-new .hero h2 { font-size: 2.1rem; line-height: 1.04; letter-spacing: -.03em; }
+    html.look-new .grid { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+  }
+  @media (min-width: 761px) {
+    html.look-new .tonight-body > .checklist { max-height: 5.9rem; overflow: auto; }
+    html.look-new .col-left > .week { min-height: 8.6rem; }
+  }
+  @media (max-width: 760px) {
+    html.look-new .tonight .hero { border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
+    html.look-new .t-start:not([hidden]) { padding: .6rem .8rem; }
+    html.look-new .t-start .ts-txt { font-size: .9rem; }
+    html.look-new .t-start .ts-in { font-size: 1.08rem; }
+  }
+  @media (min-width: 761px) and (max-height: 760px) { html.look-new .tabs [role=tab] { padding: .36rem .1rem .32rem; } html.look-new .tabs .tab-ic { width: 1.35rem; height: 1.35rem; } html.look-new .top-clock > b { font-size: 2.5rem; } }
+
+  /* ---------- Fresh ---------- */
+  html[data-look=fresh] { --bg: #f2f3ee; --card: #fff; --card-2: #fafaf8; --ink: #11161b; --ink-2: #56606b; --ink-3: #8a929b; --line: rgba(17,22,27,.08); --hair: rgba(17,22,27,.06);
+    --accent: #0e7c66; --accent-2: #13a383; --accent-soft: #e3f2ee; --on-accent: #fff; --chip: #f4f5f2; --soft: #eff0ec; --tag: #eef0ec; --track: #e8eae5; --seg: #ecede8;
+    --hero-1: #0b5e4e; --hero-2: #0e7c66; --hero-3: #13a383; --radius: 28px; --r-sm: 16px; --act: #ff5b38; --act-soft: #ffe9e3; --act-ink: #9a3412;
+    --shadow: 0 1px 2px rgba(17,22,27,.04), 0 12px 32px -14px rgba(17,22,27,.16); --shadow-lift: 0 2px 6px rgba(17,22,27,.06), 0 20px 40px -14px rgba(17,22,27,.22); }
+  html[data-look=fresh][data-theme=dark] { --bg: #0f1417; --card: #182024; --card-2: #1c252a; --ink: #eef2f1; --ink-2: #a9b4b8; --ink-3: #74808a; --line: rgba(255,255,255,.09); --hair: rgba(255,255,255,.06);
+    --accent: #2bc4a0; --accent-2: #48d6b3; --accent-soft: rgba(43,196,160,.14); --on-accent: #032a20; --chip: #1f292e; --soft: #212c31; --tag: #243035; --track: #263236; --seg: #141b1e;
+    --act: #ff7452; --act-soft: rgba(255,116,82,.14); --act-ink: #ffb39f; --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px -12px rgba(0,0,0,.6); }
+  html[data-look=fresh] .card { border: 0; }
+  html[data-look=fresh] .brand { background: linear-gradient(140deg, #13a383, #0e7c66); border-radius: 16px; box-shadow: 0 10px 22px -10px rgba(14,124,102,.8); }
+  html[data-look=fresh] .pill.basket, html[data-look=fresh] .pill.list { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+  html[data-look=fresh] .pill.basket::before, html[data-look=fresh] .pill.list::before { background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+  html[data-look=fresh] .total .big { font-weight: 800; }
+  html[data-look=fresh] .hero, html[data-look=fresh] .hero.has-photo { background: none !important; color: var(--ink); align-items: stretch; padding: .9rem .9rem .5rem; gap: 1.2rem; min-height: 9.5rem; }
+  html[data-look=fresh] .hero-icon { display: none; }
+  html[data-look=fresh] .hero-art { display: grid !important; place-items: center; order: -1; flex: 0 0 34%; align-self: stretch; min-height: 8rem; border-radius: 22px; background: var(--ks, var(--accent-soft)); color: var(--k, var(--accent)); opacity: 1; position: static; transform: none; }
+  html[data-look=fresh] .hero-art svg { width: 40%; height: auto; }
+  html[data-look=fresh] .hero.has-photo .hero-art { background: var(--hero-pic) center/cover; }
+  html[data-look=fresh] .hero.has-photo .hero-art svg { display: none; }
+  html[data-look=fresh] .hero-text { align-self: center; padding: .3rem 0; }
+  html[data-look=fresh] .hero .eyebrow { display: inline-block; color: #fff; background: var(--accent); padding: .28rem .7rem; border-radius: 99px; letter-spacing: .08em; text-shadow: none; font-size: .72rem; }
+  html[data-look=fresh] .hero h2 { color: var(--ink); font-weight: 800; }
+  html[data-look=fresh] .hero-meta span { background: var(--chip); color: var(--ink-2); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-look=fresh] .hero-meta span:has(> .th) { background: var(--accent-soft); color: var(--accent); }
+  html[data-look=fresh] .checklist li, html[data-look=fresh] .ing { border-radius: 99px; }
+  html[data-look=fresh] .btn.solid { background: var(--accent); box-shadow: 0 8px 18px -8px rgba(14,124,102,.6); }
+  html[data-look=fresh] .weeklist button.today { background: var(--act-soft); box-shadow: inset 0 0 0 2px var(--act); }
+  html[data-look=fresh] .weeklist button.today .d, html[data-look=fresh] .weeklist button.today .d b { color: var(--act); }
+  html[data-look=fresh] .weeklist .m span { font-weight: 650; }
+  html[data-look=fresh] .tabs [role=tab][aria-selected=true] { color: var(--accent); }
+  html[data-look=fresh] .count { background: var(--act); color: #fff; }
+  html[data-look=fresh] .group h3 { background: var(--card); }
+  html[data-look=fresh] .bnav { background: rgba(255,255,255,.94); border-radius: 26px; box-shadow: 0 16px 40px -14px rgba(0,0,0,.35); border: 0; }
+  html[data-look=fresh][data-theme=dark] .bnav { background: rgba(24,32,36,.94); }
+  html[data-look=fresh] .qa { border-radius: 22px; }
+  html[data-look=fresh] .qa .qi { border-radius: 14px; }
+  @media (max-width: 760px) {
+    html[data-look=fresh] .hero, html[data-look=fresh] .hero.has-photo { flex-direction: column; padding: 0; gap: 0; }
+    html[data-look=fresh] .hero-art { flex: none; width: 100%; min-height: 11.5rem; border-radius: 0; }
+    html[data-look=fresh] .hero:not(.has-photo) .hero-art { min-height: 5.5rem; }
+    html[data-look=fresh] .hero:not(.has-photo) .hero-art svg { width: 3rem; }
+    html[data-look=fresh] .hero-text { padding: .9rem 1rem .2rem; }
+    html[data-look=fresh] .hero h2 { font-size: 1.75rem; line-height: 1.06; letter-spacing: -.03em; }
+  }
+
+  /* ---------- After Dark (always dark) ---------- */
+  html[data-look=afterdark] { --bg: #0a0e1a; --card: rgba(24,30,48,.78); --card-2: rgba(30,36,56,.7); --ink: #f6f3ec; --ink-2: rgba(246,243,236,.68); --ink-3: rgba(246,243,236,.45); --line: rgba(255,255,255,.10); --hair: rgba(255,255,255,.07);
+    --accent: #ffb547; --accent-2: #ff7a3d; --accent-soft: rgba(255,181,71,.14); --on-accent: #1a1206; --chip: rgba(255,255,255,.07); --soft: rgba(255,255,255,.07); --tag: rgba(255,255,255,.08); --track: rgba(255,255,255,.10); --seg: rgba(255,255,255,.05); --timer: #1c2236;
+    --amber: #ffb547; --amber-soft: rgba(255,181,71,.14); --hero-1: #141a2c; --hero-2: #1d2440; --hero-3: #2a2f55; --radius: 28px; --r-sm: 16px; --mint: #5eead4;
+    --act: #ffb547; --act-soft: rgba(255,181,71,.12); --act-ink: #ffd89a; --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 24px 50px -26px rgba(0,0,0,.8); --shadow-lift: 0 1px 0 rgba(255,255,255,.06) inset, 0 30px 60px -24px rgba(0,0,0,.85); color-scheme: dark; }
+  html[data-look=afterdark] body { background: radial-gradient(900px 600px at 15% 0%, rgba(255,160,70,.17), transparent 60%), radial-gradient(800px 600px at 95% 100%, rgba(45,212,191,.11), transparent 60%), radial-gradient(700px 500px at 60% 45%, rgba(120,90,255,.09), transparent 60%), var(--bg); }
+  html[data-look=afterdark] .card { border: 1px solid rgba(255,255,255,.09); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+  html[data-look=afterdark] .col-right.card { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20,26,42,.86); }
+  html[data-look=afterdark] .modal .box, html[data-look=afterdark] .group h3, html[data-look=afterdark] .cook-side, html[data-look=afterdark] .cook-main { background: #161c2e; }
+  html[data-look=afterdark] .brand { background: linear-gradient(140deg, #ffb547, #ff7a3d); color: #1a1206; box-shadow: 0 0 26px rgba(255,150,60,.45); }
+  html[data-look=afterdark] .pill.basket, html[data-look=afterdark] .pill.list { background: rgba(94,234,212,.1); color: var(--mint); box-shadow: inset 0 0 0 1px rgba(94,234,212,.25); }
+  html[data-look=afterdark] .total .big { font-weight: 300; letter-spacing: -.04em; }
+  html[data-look=afterdark] .hero, html[data-look=afterdark] .hero.has-photo { background: none !important; color: var(--ink); min-height: 12.5rem; align-items: flex-end; padding: 1.3rem 1.4rem 1.1rem; }
+  html[data-look=afterdark] .hero-icon { display: none; }
+  html[data-look=afterdark] .hero-art { display: grid !important; place-items: center; position: absolute; right: -2.8rem; top: -2.8rem; width: 13rem; height: 13rem; border-radius: 50%; background: radial-gradient(circle, var(--kd, rgba(255,181,71,.25)), transparent 70%); color: var(--accent); opacity: 1; transform: none; }
+  html[data-look=afterdark] .hero-art svg { width: 34%; height: auto; }
+  html[data-look=afterdark] .hero.has-photo .hero-art { background: var(--hero-pic) center/cover; box-shadow: 0 30px 70px -20px rgba(0,0,0,.8), 0 0 0 8px rgba(255,255,255,.04), 0 0 90px 8px rgba(255,170,80,.2); }
+  html[data-look=afterdark] .hero.has-photo .hero-art svg { display: none; }
+  html[data-look=afterdark] .hero-text { position: relative; z-index: 1; max-width: 60%; }
+  html[data-look=afterdark] .hero:not(.has-photo) .hero-text { max-width: 74%; }
+  html[data-look=afterdark] .hero:not(.has-photo) .hero-art { width: 9rem; height: 9rem; right: -1.5rem; top: -1.5rem; }
+  html[data-look=afterdark] .hero .eyebrow { color: var(--accent); letter-spacing: .14em; text-shadow: none; display: inline-flex; align-items: center; gap: .55rem; }
+  html[data-look=afterdark] .hero .eyebrow::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(255,181,71,.18), 0 0 14px rgba(255,181,71,.8); }
+  html[data-look=afterdark] .hero h2 { color: var(--ink); font-weight: 760; text-shadow: 0 2px 20px rgba(0,0,0,.4); }
+  html[data-look=afterdark] .hero-meta span { background: rgba(255,255,255,.08); color: var(--ink-2); border: 1px solid rgba(255,255,255,.1); }
+  html[data-look=afterdark] .btn { background: rgba(255,255,255,.08); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  html[data-look=afterdark] .btn.solid, html[data-look=afterdark] #tCookNow:not([hidden]) { background: linear-gradient(135deg, #ffb547, #ff7a3d); color: #1a1206; box-shadow: 0 14px 30px -12px rgba(255,140,60,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+  html[data-look=afterdark] #tCookNow:not([hidden]) ~ #tCook { background: rgba(255,255,255,.08); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  html[data-look=afterdark] .t-start:not([hidden]) { grid-template-columns: auto minmax(0, 1fr) auto; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: var(--ink); }
+  html[data-look=afterdark] .t-start .ts-ring { display: grid; place-items: center; width: 3.3rem; height: 3.3rem; border-radius: 50%; grid-row: span 2; background: conic-gradient(#ffb547 calc(var(--p, 0) * 1%), rgba(255,255,255,.1) 0); -webkit-mask: radial-gradient(circle, transparent 55%, #000 56%); mask: radial-gradient(circle, transparent 55%, #000 56%); position: relative; }
+  html[data-look=afterdark] .t-start .ts-ring b { display: none; }
+  html[data-look=afterdark] .t-start .ts-bar { display: none; }
+  html[data-look=afterdark] .t-start .ts-in { font-size: 1.5rem; }
+  html[data-look=afterdark] .weeklist button.today { background: rgba(255,181,71,.12); box-shadow: inset 0 0 0 1px rgba(255,181,71,.5); }
+  html[data-look=afterdark] .weeklist button.today .d { color: var(--accent); }
+  html[data-look=afterdark] .wk-icon { border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+  html[data-look=afterdark] .tabs [role=tab][aria-selected=true] { background: rgba(255,255,255,.1); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  html[data-look=afterdark] .count { background: var(--accent); color: #1a1206; }
+  html[data-look=afterdark] .thumb { background: #f4f2ec; }
+  html[data-look=afterdark] .bnav { background: rgba(20,24,38,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 26px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 20px 50px rgba(0,0,0,.6); }
+  html[data-look=afterdark] .bnav button[aria-current=true] { color: var(--accent); }
+  html[data-look=afterdark] .bnav button[aria-current=true] .ic { background: rgba(255,181,71,.14); }
+  html[data-look=afterdark] .toast { background: #f6f3ec; color: #12162a; }
+  @media (min-width: 761px) {
+    html[data-look=afterdark] .top-clock > b { font-size: 3.8rem; font-weight: 300; letter-spacing: -.05em; }
+    html[data-look=afterdark] .tabs [role=tab] { color: rgba(246,243,236,.5); }
+    html[data-look=afterdark] .hero h2 { font-size: 2.6rem; }
+  }
+  @media (max-width: 760px) {
+    html[data-look=afterdark] .hero, html[data-look=afterdark] .hero.has-photo { flex-direction: column; align-items: center; text-align: center; padding: 1.2rem 1rem 1rem; min-height: 0; }
+    html[data-look=afterdark] .hero-art { position: static; order: -1; width: 11.5rem; height: 11.5rem; margin: 0 auto .4rem; }
+    html[data-look=afterdark] .t-start .ts-in { grid-column: 2; }
+    html[data-look=afterdark] .hero-text { max-width: none; }
+    html[data-look=afterdark] .hero-meta { justify-content: center; }
+    html[data-look=afterdark] .hero h2 { font-size: 1.75rem; }
+  }
+
+  /* ---------- Cookbook ---------- */
+  html[data-look=cookbook] { --bg: #fbf6ee; --card: #fffdf9; --card-2: #f7f0e5; --ink: #2a2018; --ink-2: #6b5d50; --ink-3: #a0907f; --line: rgba(42,32,24,.12); --hair: rgba(42,32,24,.08);
+    --accent: #c04e2b; --accent-2: #d8643e; --accent-soft: rgba(192,78,43,.11); --on-accent: #fff; --chip: #f4ecdf; --soft: #f1e8da; --tag: #efe5d6; --track: #eadfcf; --seg: #f1e8da;
+    --hero-1: #3a2416; --hero-2: #7a3a20; --hero-3: #c04e2b; --radius: 26px; --r-sm: 999px; --olive: #56663a; --butter: #f6dfa8;
+    --act: #c04e2b; --act-soft: #f6dfa8; --act-ink: #7a5a2a; --shadow: 0 1px 2px rgba(60,30,10,.05), 0 12px 30px -16px rgba(60,30,10,.3); }
+  html[data-look=cookbook][data-theme=dark] { --bg: #18110c; --card: #241a13; --card-2: #2a1f17; --ink: #f6ece2; --ink-2: #c8b6a6; --ink-3: #917d6c; --line: rgba(255,225,200,.12); --hair: rgba(255,225,200,.08);
+    --accent: #e8805c; --accent-2: #f0956f; --accent-soft: rgba(232,128,92,.14); --on-accent: #2a0e04; --chip: #2e2219; --soft: #30241b; --tag: #33271d; --track: #3a2c21; --seg: #1f1610; --act-soft: rgba(246,223,168,.14); --act-ink: #f6dfa8; --act: #f0a07a; }
+  html[data-look=cookbook] body { font-family: "DM Sans Kit", -apple-system, sans-serif; }
+  html[data-look=cookbook] .top h1, html[data-look=cookbook] .hero h2, html[data-look=cookbook] .total .big, html[data-look=cookbook] .cook-top h2, html[data-look=cookbook] .modal h4, html[data-look=cookbook] .week h3, html[data-look=cookbook] .hello b,
+  html[data-look=cookbook] .weeklist .m span, html[data-look=cookbook] .group h3 > span:first-child, html[data-look=cookbook] .top-clock > b { font-family: "Gelasio Kit", Georgia, serif; }
+  html[data-look=cookbook] .week h3 { font-style: italic; font-weight: 500; font-size: 1.45rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  html[data-look=cookbook] .card { border: 0; }
+  html[data-look=cookbook] .brand { background: var(--accent); border-radius: 50%; box-shadow: 0 8px 20px -8px rgba(192,78,43,.7); }
+  html[data-look=cookbook] .pill.basket, html[data-look=cookbook] .pill.list { background: var(--butter); color: #6b4a14; }
+  html[data-look=cookbook] .total .big { font-weight: 700; letter-spacing: -.01em; }
+  html[data-look=cookbook] .hero, html[data-look=cookbook] .hero.has-photo { min-height: 12.5rem; align-items: flex-end; padding: 1.3rem 1.5rem 1.2rem; }
+  html[data-look=cookbook] .hero.has-photo { background: var(--hero-pic) center/cover !important; }
+  html[data-look=cookbook] .hero.has-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,12,6,.38) 0%, rgba(20,12,6,.42) 35%, rgba(20,12,6,.88)); }
+  html[data-look=cookbook] .hero > * { position: relative; z-index: 1; }
+  html[data-look=cookbook] .hero-art { display: none; }
+  html[data-look=cookbook] .hero.has-photo .hero-icon { display: none; }
+  html[data-look=cookbook] .hero .eyebrow { color: var(--butter); letter-spacing: .16em; }
+  html[data-look=cookbook] .hero h2 { font-weight: 600; letter-spacing: -.01em; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  html[data-look=cookbook] .hero-meta span { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); color: #fff; }
+  html[data-look=cookbook] .btn { border-radius: 999px; }
+  html[data-look=cookbook] .btn.solid, html[data-look=cookbook] #tCookNow:not([hidden]) { background: var(--accent); color: #fff; box-shadow: 0 12px 26px -12px rgba(192,78,43,.8); }
+  html[data-look=cookbook] #tCookNow:not([hidden]) ~ #tCook { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  html[data-look=cookbook] .t-start:not([hidden]) { background: var(--butter); color: #4a3412; }
+  html[data-look=cookbook][data-theme=dark] .t-start:not([hidden]) { background: rgba(246,223,168,.12); color: var(--ink); }
+  html[data-look=cookbook] .t-start .ts-in { font-family: "Gelasio Kit", serif; font-size: 1.5rem; color: var(--accent); }
+  html[data-look=cookbook] .t-start .ts-bar { background: rgba(192,78,43,.18); }
+  html[data-look=cookbook] .weeklist { gap: 0; }
+  html[data-look=cookbook] .weeklist li + li button { border-top: 1px dashed var(--line); border-radius: 0; }
+  html[data-look=cookbook] .weeklist .m span { font-size: 1.05rem; font-weight: 500; }
+  html[data-look=cookbook] .weeklist button.today { background: var(--card); border-radius: 14px; border-top-color: transparent; box-shadow: 0 8px 24px -14px rgba(60,30,10,.45), inset 0 0 0 1px var(--line); }
+  html[data-look=cookbook] .weeklist button.today .m span { color: var(--accent); font-weight: 700; }
+  html[data-look=cookbook] .wk-icon { border-radius: 50%; }
+  html[data-look=cookbook] .tabs [role=tab] { letter-spacing: .04em; }
+  html[data-look=cookbook] .tabs [role=tab][aria-selected=true] { background: var(--ink); color: var(--bg); box-shadow: none; }
+  html[data-look=cookbook] .count { background: var(--accent); color: #fff; }
+  html[data-look=cookbook] .group h3 { background: var(--card); }
+  html[data-look=cookbook] .bnav { background: #2a2018; border-radius: 999px; border: 0; box-shadow: 0 16px 40px -14px rgba(40,20,5,.55); }
+  html[data-look=cookbook] .bnav button { color: rgba(251,246,238,.55); }
+  html[data-look=cookbook] .bnav button[aria-current=true] { color: #fff; }
+  html[data-look=cookbook] .bnav button[aria-current=true] .ic { background: var(--accent); }
+  @media (min-width: 761px) {
+    html[data-look=cookbook] .hero h2 { font-size: 2.7rem; }
+    html[data-look=cookbook] .top-clock > b { font-weight: 600; letter-spacing: -.01em; }
+  }
+  @media (max-width: 760px) {
+    html[data-look=cookbook] .hero, html[data-look=cookbook] .hero.has-photo { min-height: 15rem; }
+    html[data-look=cookbook] .hero h2 { font-size: 1.9rem; line-height: 1.06; }
+  }
+  /* short kitchen screens (1280x720): last, so it wins */
+  @media (min-width: 761px) and (max-height: 760px) {
+    html.look-new .hero-meta span.hero-lights { display: none; }
+    html[data-look=afterdark] .hero, html[data-look=afterdark] .hero.has-photo { min-height: 9rem; padding-top: 1rem; padding-bottom: .9rem; }
+    html[data-look=afterdark] .hero-art { width: 10.5rem; height: 10.5rem; right: -2.2rem; top: -2.2rem; }
+    html[data-look=afterdark] .hero h2 { font-size: 2.1rem; }
+    html[data-look=afterdark] .hero:not(.has-photo) .hero-text { max-width: 78%; }
+    html[data-look=afterdark] .t-start .ts-ring { width: 2.6rem; height: 2.6rem; }
+    html[data-look=cookbook] .hero, html[data-look=cookbook] .hero.has-photo { min-height: 10rem; }
+    html.look-new .t-start:not([hidden]) { padding: .55rem .85rem; margin-bottom: .6rem; }
+  }
 </style>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
 <header class="top">
   <div class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="12" r="6.2"/><circle cx="12.5" cy="12" r="3.2"/><path d="M3 4v4.5a1.5 1.5 0 0 0 3 0V4M4.5 4v16"/><path d="M21.5 20V4c-1.3.8-2 2.8-2 5.5h2"/></svg></div>
+  <div id="topClock" class="top-clock" aria-hidden="true"><b id="tcTime" class="num"></b><span class="tc-t"><b id="tcHi"></b><small id="tcDate"></small></span></div>
   <div class="title"><h1>This week's shop</h1><div id="week" class="sub">Loading…</div></div>
   <div id="status" class="pill" hidden></div>
   <button id="themeBtn" class="icon-btn" type="button" aria-label="Light or dark"></button>
@@ -1466,6 +1707,7 @@
       </div>
       <div class="tonight-body">
         <div id="tDayMeals" class="today-meals" hidden></div>
+        <div id="tStart" class="t-start" hidden><span class="ts-ring" aria-hidden="true"><b class="num"></b></span><span class="ts-txt"></span><b class="ts-in num"></b><span class="ts-bar" aria-hidden="true"><i></i></span></div>
         <ul id="tIngredients" class="checklist" aria-label="Ingredients"></ul>
         <div id="tMethod" class="method-tog" role="radiogroup" aria-label="Cook it in" hidden><span>Cook it in</span><button type="button" role="radio" data-method="oven">Oven</button><button type="button" role="radio" data-method="airfryer">Air fryer</button></div>
         <div class="actions">
@@ -1692,11 +1934,16 @@
       <section class="set-group">
       <h3>Appearance</h3>
       <div class="look-grid" id="sLook" role="radiogroup" aria-label="Look">
+        <button type="button" role="radio" data-look-set="fresh"><span class="lk-sw lk-fresh"><i></i><i></i><i></i></span><span class="lk-t">Fresh<small>Bright and clean, big clear text. New</small></span></button>
+        <button type="button" role="radio" data-look-set="afterdark"><span class="lk-sw lk-afterdark"><i></i><i></i><i></i></span><span class="lk-t">After Dark<small>Dark and glowing, a big clock. Always dark</small></span></button>
+        <button type="button" role="radio" data-look-set="cookbook"><span class="lk-sw lk-cookbook"><i></i><i></i><i></i></span><span class="lk-t">Cookbook<small>Warm, tonight's photo, a menu-card week</small></span></button>
         <button type="button" role="radio" data-look-set="photo"><span class="lk-sw lk-photo"><i></i><i></i><i></i></span><span class="lk-t">Rich and photo-led<small>Warm colours, frosted glass, tonight's photo</small></span></button>
         <button type="button" role="radio" data-look-set="midnight"><span class="lk-sw lk-midnight"><i></i><i></i><i></i></span><span class="lk-t">Dark and premium<small>Black with gold and emerald. Always dark</small></span></button>
         <button type="button" role="radio" data-look-set="sunny"><span class="lk-sw lk-sunny"><i></i><i></i><i></i></span><span class="lk-t">Bright and playful<small>Sunny colours, a colour for each day</small></span></button>
         <button type="button" role="radio" data-look-set="classic"><span class="lk-sw lk-classic"><i></i><i></i><i></i></span><span class="lk-t">Classic<small>The original green look</small></span></button>
       </div>
+      <div class="set-row"><span><b>Use it on</b><small id="lookScopeNote">Every screen in the house follows the look you pick</small></span><span class="seg sm" id="lookScope" role="radiogroup" aria-label="Use the look on"><button type="button" role="radio" data-scope="house">Every screen</button><button type="button" role="radio" data-scope="mine">This screen</button></span></div>
+      <div class="set-row"><span><b>After Dark in the evening</b><small>Every screen switches to After Dark between these times, then back</small></span><input id="sLookFrom" type="time" step="900" aria-label="After Dark from"><input id="sLookTo" type="time" step="900" aria-label="After Dark until"><label class="sw"><input id="sLookNight" type="checkbox" aria-label="After Dark in the evening"><i></i></label></div>
       <p id="lookHint" class="hint"></p>
       <div class="seg" role="radiogroup" aria-label="Light or dark">
         <button type="button" role="radio" data-theme-set="light">Light</button>
@@ -1906,16 +2153,31 @@
   var themeMode = qs.get('theme') || store(THEME_KEY) || 'light';   // light unless you pick Dark or Auto
   // the look (Settings > Appearance): photo (Rich and photo-led, the default), midnight (Dark and premium, always dark),
   // sunny (Bright and playful) or classic. Saved for the whole house; remembered here so the page doesn't flash.
-  var LOOKS = { photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
-  var lookNow = LOOKS[qs.get('look')] ? qs.get('look') : LOOKS[store('kitchen.look')] ? store('kitchen.look') : 'photo';
-  function setLookAttr() { if (lookNow === 'classic') document.documentElement.removeAttribute('data-look'); else document.documentElement.setAttribute('data-look', lookNow); }
+  var LOOKS = { fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+  var NEW_LOOKS = { fresh: 1, afterdark: 1, cookbook: 1 };
+  // 2.6.0: the house look (Settings), this screen's own pick (kitchen.lookMine), and After Dark in the evening
+  var houseLook = LOOKS[store('kitchen.lookHouse')] ? store('kitchen.lookHouse') : 'fresh', mineLook = LOOKS[store('kitchen.lookMine')] ? store('kitchen.lookMine') : '';
+  var lookNight = store('kitchen.lookNight') || { on: false, from: '19:00', to: '07:00' };
+  function nightNow() { if (!lookNight.on) return false; var n = nowHM(), f = lookNight.from || '19:00', t = lookNight.to || '07:00'; return f <= t ? n >= f && n < t : n >= f || n < t; }
+  function effLook() { return LOOKS[qs.get('look')] ? qs.get('look') : nightNow() ? 'afterdark' : mineLook || houseLook; }
+  var lookNow = LOOKS[qs.get('look')] ? qs.get('look') : LOOKS[store('kitchen.look')] ? store('kitchen.look') : effLook();
+  function setLookAttr() {
+    if (lookNow === 'classic') document.documentElement.removeAttribute('data-look'); else document.documentElement.setAttribute('data-look', lookNow);
+    document.documentElement.classList.toggle('look-new', !!NEW_LOOKS[lookNow]);
+    var f = document.getElementById('filter'), tabs = document.querySelector('.tabs');   // the day filter can't sit in the side menu
+    if (f && tabs) { if (NEW_LOOKS[lookNow]) { if (f.parentNode === tabs) tabs.parentNode.insertBefore(f, tabs.nextSibling); } else if (f.parentNode !== tabs) tabs.appendChild(f); }
+  }
   setLookAttr();
   function applyLook(l) {
-    if (!LOOKS[l]) l = 'photo';
+    if (!LOOKS[l]) l = 'fresh';
     lookNow = l; store('kitchen.look', l); setLookAttr();
+    var picked = LOOKS[qs.get('look')] ? qs.get('look') : mineLook || houseLook;          // the button stays on the chosen look, even in the evening
     var bs = document.querySelectorAll('[data-look-set]');
-    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', String(bs[i].getAttribute('data-look-set') === l));
-    var h = $('lookHint'); if (h) h.textContent = l === 'midnight' ? 'Dark and premium is always dark, so Light, Auto and Dark below don’t change it.' : 'Light, Auto or Dark below works with this look.';
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', String(bs[i].getAttribute('data-look-set') === picked));
+    var h = $('lookHint');
+    if (h) h.textContent = (l === 'afterdark' && picked !== 'afterdark' ? 'After Dark is on for the evening, until ' + fmtHM(lookNight.to || '07:00') + '. ' : '') +
+      (l === 'midnight' || l === 'afterdark' ? LOOKS[l] + ' is always dark, so Light, Auto and Dark below don’t change it.' : 'Light, Auto or Dark below works with this look.');
+    lookScopeRender();
     applyTheme();
   }
   function sunTimes(day) {                               // sunrise/sunset for HOME (the standard NOAA/SunCalc method)
@@ -1935,11 +2197,11 @@
   }
   function isNight() { var now = new Date(), t = sunTimes(now); return t ? (now < t.rise || now >= t.set) : false; }
   function applyTheme() {
-    var dark = lookNow === 'midnight' || themeMode === 'dark' || (themeMode !== 'light' && isNight());
+    var dark = lookNow === 'midnight' || lookNow === 'afterdark' || themeMode === 'dark' || (themeMode !== 'light' && isNight());
     var want = dark ? 'dark' : 'light', root = document.documentElement;
     if (root.getAttribute('data-theme') !== want) {
       root.setAttribute('data-theme', want);
-      var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', lookNow === 'midnight' ? '#08090b' : dark ? '#0d1211' : lookNow === 'photo' ? '#f4ede3' : lookNow === 'sunny' ? '#fff6ec' : '#f2f0e9');
+      var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', lookNow === 'midnight' ? '#08090b' : lookNow === 'afterdark' ? '#0a0e1a' : dark ? (lookNow === 'fresh' ? '#0f1417' : lookNow === 'cookbook' ? '#18110c' : '#0d1211') : lookNow === 'fresh' ? '#f2f3ee' : lookNow === 'cookbook' ? '#fbf6ee' : lookNow === 'photo' ? '#f4ede3' : lookNow === 'sunny' ? '#fff6ec' : '#f2f0e9');
     }
     var t = sunTimes(new Date()), segs = document.querySelectorAll('[data-theme-set]');
     for (var i = 0; i < segs.length; i++) segs[i].setAttribute('aria-checked', String(segs[i].getAttribute('data-theme-set') === themeMode));
@@ -1989,7 +2251,7 @@
     var st = $('status'); st.className = 'pill ' + (d.status || 'basket'); st.textContent = labels[d.status] || d.status; st.hidden = false;
     $('total').textContent = money(o.total != null ? o.total : (d.totals || {}).total);
     if (d.delivery && d.delivery.start) $('delivery').textContent = 'Delivery ' + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
-    renderDelivery(d); renderTonight(d, today); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
+    renderDelivery(d); renderTonight(d, today); renderStartBar(); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
   }
 
   function renderTonight(d, today) {
@@ -2486,6 +2748,68 @@
     rec.pending = u;
     setTimeout(function () { goRecipes(); }, 50);
   })();
+
+  // ---------- 2.6.0: look scope, After Dark in the evening, the clock, the start-cooking bar ----------
+  function lookScopeRender() {
+    var sc = $('lookScope'); if (!sc) return;
+    var bs = sc.querySelectorAll('[data-scope]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', String((bs[i].getAttribute('data-scope') === 'mine') === !!mineLook));
+    var n = $('lookScopeNote'); if (n) n.textContent = mineLook ? 'This screen uses ' + LOOKS[mineLook] + ' (the rest of the house uses ' + LOOKS[houseLook] + ')' : 'Every screen in the house follows the look you pick';
+  }
+  if ($('lookScope')) $('lookScope').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-scope]'); if (!b) return;
+    if (b.getAttribute('data-scope') === 'mine') { mineLook = mineLook || lookNow; if (!LOOKS[mineLook] || mineLook === 'afterdark' && nightNow()) mineLook = houseLook; store('kitchen.lookMine', mineLook); toast('This screen keeps its own look now. Pick one above'); }
+    else { mineLook = ''; store('kitchen.lookMine', ''); toast('This screen follows the house again: ' + LOOKS[houseLook]); }
+    applyLook(effLook());
+  });
+  function lookNightSave() {
+    var on = $('sLookNight').checked, f = $('sLookFrom').value || '19:00', t = $('sLookTo').value || '07:00';
+    if (f === t) return toast('Pick two different times');
+    lookNight = { on: on, from: f, to: t }; store('kitchen.lookNight', lookNight);
+    $('sLookFrom').disabled = $('sLookTo').disabled = !on;
+    applyLook(effLook());
+    saveSetting({ look_night: on, look_night_from: f, look_night_to: t }, on ? 'After Dark from ' + fmtHM(f) + ' until ' + fmtHM(t) : 'After Dark in the evening is off');
+  }
+  ['sLookNight', 'sLookFrom', 'sLookTo'].forEach(function (id) { if ($(id)) $(id).addEventListener('change', lookNightSave); });
+  // the big clock (new looks, kitchen screen) and the evening switch
+  function tickClock() {
+    var t = nowHM(), h = +t.slice(0, 2), m = t.slice(3, 5);
+    if ($('tcTime')) $('tcTime').innerHTML = ((h % 12) || 12) + ':' + m + '<small>' + (h < 12 ? 'am' : 'pm') + '</small>';
+    if ($('tcHi')) $('tcHi').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    if ($('tcDate')) $('tcDate').textContent = fmtDay(todayISO(), { weekday: 'long', day: 'numeric', month: 'long' });
+    var want = effLook(); if (want !== lookNow) applyLook(want);
+    renderStartBar();
+  }
+  // "Start cooking by 4:15pm · in 23 min" on tonight's card (new looks), from 3 hours before until 20 minutes after
+  function renderStartBar() {
+    var el = $('tStart'); if (!el) return;
+    var d = state.data, m = d && mealFor(d, todayISO()), st = m && !m.away && !m.started_at && !m.leftovers_of && m.start_at;
+    var cur = d && currentMeal(d).meal;
+    if (!st || !cur || cur.date !== m.date) { el.hidden = true; return; }
+    var n = nowHM(), left = (+st.slice(0, 2) * 60 + +st.slice(3, 5)) - (+n.slice(0, 2) * 60 + +n.slice(3, 5));
+    if (left > 180 || left < -20) { el.hidden = true; return; }
+    var p = Math.max(4, Math.min(100, Math.round((1 - left / 180) * 100)));
+    el.querySelector('.ts-txt').textContent = left > 0 ? 'Start cooking by ' + fmtHM(st) : 'Time to start tea';
+    el.querySelector('.ts-in').textContent = left > 0 ? 'in ' + (left >= 60 ? Math.floor(left / 60) + ' hr ' + (left % 60 ? left % 60 + ' min' : '') : left + ' min') : 'now';
+    el.querySelector('.ts-ring b').textContent = left > 0 ? (left >= 60 ? Math.floor(left / 60) + 'h' : left) : 'Go';
+    el.style.setProperty('--p', p);
+    el.classList.toggle('due', left <= 0);
+    el.hidden = false;
+    var ms = $('tMeta') ? $('tMeta').children : [];          // the bar says it, so the "Start by" chip can go
+    for (var i = 0; i < ms.length; i++) if (/^Start by /.test(ms[i].textContent.trim())) ms[i].classList.add('ts-dup');
+  }
+  // icons for the tabs (the side menu in the new looks)
+  (function () {
+    var TI = { receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', essentials: '<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6M10 13v4M14 13v4"/>',
+      nextweek: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9.5 15.5l2 2 3.5-4"/>', recipes: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15.5H5.5A1.5 1.5 0 0 0 4 20z"/><path d="M4 20a1.5 1.5 0 0 0 1.5 1.5H20"/><path d="M8.5 7.5h7"/>',
+      kids: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.3.2 3.9 1.9 4.5 4.6"/>', changes: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
+      cupboard: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 10h12M9 6v2M9 13v3"/>', history: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>' };
+    var ts = document.querySelectorAll('.tabs [role=tab]');
+    for (var i = 0; i < ts.length; i++) { var k = ts[i].getAttribute('data-tab'); if (TI[k] && !ts[i].querySelector('.tab-ic')) ts[i].insertAdjacentHTML('afterbegin', '<i class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + TI[k] + '</svg></i>'); }
+    setLookAttr();
+  })();
+  setInterval(tickClock, 15000); setTimeout(tickClock, 50);
 
   function thumb(it) {
     var name = '', ds = (it.meals || []).slice().sort();
@@ -4353,7 +4677,13 @@
     $('sAppliance').value = s.appliance || 'oven';
     $('applNote').textContent = s.appliance === 'airfryer' ? 'No oven: dinners and recipes use the air fryer and hob' : s.appliance === 'both' ? 'Recipes add an air fryer way where it helps; pick Oven or Air fryer on tonight’s card' : 'Recipes are written for the oven and hob';
     $('sFrzIdeas').checked = s.freezer_ideas !== false;
-    applyLook(LOOKS[qs.get('look')] ? qs.get('look') : (s.look || 'photo'));
+    houseLook = LOOKS[s.look] ? s.look : 'fresh'; store('kitchen.lookHouse', houseLook);
+    lookNight = { on: s.look_night === true, from: s.look_night_from || '19:00', to: s.look_night_to || '07:00' }; store('kitchen.lookNight', lookNight);
+    $('sLookNight').checked = lookNight.on;
+    if (document.activeElement !== $('sLookFrom')) $('sLookFrom').value = lookNight.from;
+    if (document.activeElement !== $('sLookTo')) $('sLookTo').value = lookNight.to;
+    $('sLookFrom').disabled = $('sLookTo').disabled = !lookNight.on;
+    applyLook(effLook());
     $('sBrands').value = s.brands || 'mixed';
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
@@ -4560,7 +4890,9 @@
     importFile: ['Brings everything over from a backup of an older bot: plans, ratings, cupboard and settings.', 'now'],
     sBk: ['A backup every night into the backups folder, which can be on your NAS. Sign-ins aren’t included.', 'now'],
     bkNow: ['Makes a backup straight away.', 'now'],
-    sLook: ['How the kitchen page looks on every screen in the house.', 'now'],
+    sLook: ['How the kitchen page looks. Fresh is bright and clear, After Dark is dark with a big clock, Cookbook is warm and photo-led. The older looks are still here.', 'now'],
+    lookScope: ['Every screen: all screens use the look you pick. This screen: only this screen (the Echo, a phone or a computer) uses it, and the rest of the house keeps its look.', 'now'],
+    sLookNight: ['Between these times every screen shows After Dark (easier on the eyes in the evening), then goes back to its own look. Uses the bot’s clock (UK time).', 'now'],
     voiceYaml: ['Makes the Home Assistant script so "Alexa, add bin bags" lands on Essentials.', 'now']
   };
   var WHEN = { now: 'Straight away', next: 'From the next plan', fill: 'From the next basket update' };
@@ -4658,7 +4990,7 @@
     var on = function (b) { return b ? 'on' : 'off'; }, days = function (l) { return l && l.length ? DAY_KEYS.filter(function (d) { return l.indexOf(d) >= 0; }).join(', ') : 'no days'; };
     var hh = s.household || {}, hc = hh.headcount || {}, ppl = DAY_KEYS.map(function (d) { var x = hc[d] || {}; return (x.adults || 0) + (x.kids || 0) + (x.toddlers || 0); });
     var lo = Math.min.apply(null, ppl), hi = Math.max.apply(null, ppl), dv = hh.delivery || {};
-    var LOOKS = { photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+    var LOOKS = { fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
     var diets = (s.diets || []).map(function (k) { var x = (s.diet_list || []).filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; });
     var reg = Object.keys(s.regular_away || {}).filter(function (d) { return s.regular_away[d] && s.regular_away[d] !== 'cook'; });
     var sum = {
@@ -4678,7 +5010,7 @@
       ai: ck.ai ? ck.ai.text : '',
       pics: s.pictures === false ? 'Off' : 'Dinner pictures on' + (s.step_pictures === false ? '' : ', step pictures on'),
       voice: 'Alexa and Assist',
-      look: LOOKS[s.look || 'photo'] || '',
+      look: (LOOKS[s.look || 'fresh'] || '') + (mineLook && mineLook !== (s.look || 'fresh') ? ' · this screen ' + LOOKS[mineLook] : '') + (s.look_night ? ' · After Dark from ' + fmtHM(s.look_night_from || '19:00') : ''),
       backup: ck.backup ? ck.backup.text : ''
     };
     Object.keys(sum).forEach(function (k) { var sec = setSec(k), el = sec && sec.querySelector('.sg-sum'); if (el) el.textContent = sum[k] || ''; });
@@ -4970,7 +5302,9 @@
   $('sFrzIdeas').addEventListener('change', function () { saveSetting({ freezer_ideas: this.checked }, this.checked ? 'Freezer ideas on' : 'Freezer ideas off'); loadFreezer(); });
   $('sLook').addEventListener('click', function (e) {
     var b = e.target.closest('[data-look-set]'); if (!b) return;
-    var l = b.getAttribute('data-look-set'); applyLook(l);
+    var l = b.getAttribute('data-look-set');
+    if (mineLook) { mineLook = l; store('kitchen.lookMine', l); applyLook(effLook()); toast(LOOKS[l] + ' look on this screen'); return; }
+    houseLook = l; store('kitchen.lookHouse', l); applyLook(effLook());
     saveSetting({ look: l }, LOOKS[l] + ' look, on every screen');
   });
   $('sAppliance').addEventListener('change', function () {

@@ -837,6 +837,7 @@ async function readJpeg(req, optional) {
   return [200, buf];
 }
 let cookNowBusy = false, cookbookBusy = false;
+const LOOK_KEYS = ["fresh", "afterdark", "cookbook", "photo", "midnight", "sunny", "classic"];   // Settings → Appearance
 async function cupboardScan(req) {
   const chunks = []; let size = 0;
   for await (const ch of req) { size += ch.length; if (size > 6e6) return [413, { error: "photo too big (6 MB max)" }]; chunks.push(ch); }
@@ -1769,7 +1770,10 @@ function settingsUpdate(body) {
   if (body.breakfast_budget_gbp !== undefined) { const n = Math.round(Number(body.breakfast_budget_gbp)); if (!(n >= 3 && n <= 60)) return [400, { error: "breakfast budget must be £3-£60" }]; out.breakfast_budget_gbp = n; }
   if (body.lunch_budget_gbp !== undefined) { const n = Math.round(Number(body.lunch_budget_gbp)); if (!(n >= 5 && n <= 100)) return [400, { error: "lunch budget must be £5-£100" }]; out.lunch_budget_gbp = n; }
   if (body.appliance !== undefined) { if (!APPLIANCES.includes(body.appliance)) return [400, { error: "cook with: oven, airfryer or both" }]; out.appliance = body.appliance; }
-  if (body.look !== undefined) { if (!["photo", "midnight", "sunny", "classic"].includes(body.look)) return [400, { error: "look: photo, midnight, sunny or classic" }]; out.look = body.look; }
+  if (body.look !== undefined) { if (!LOOK_KEYS.includes(body.look)) return [400, { error: "look: " + LOOK_KEYS.join(", ") }]; out.look = body.look; }
+  if (body.look_night !== undefined) out.look_night = !!body.look_night;                 // After Dark in the evening (2.6.0)
+  for (const k of ["look_night_from", "look_night_to"]) if (body[k] !== undefined) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body[k]))) return [400, { error: "times look like 19:00" }]; out[k] = body[k]; }
+  if (out.look_night_from && out.look_night_to && out.look_night_from === out.look_night_to) return [400, { error: "pick two different times" }];
   if (body.brands !== undefined) { if (!["branded", "mixed", "saver"].includes(body.brands)) return [400, { error: "brands: branded, mixed or saver" }]; out.brands = body.brands; }
   if (body.diets !== undefined) {
     if (!Array.isArray(body.diets) || body.diets.some(k => !DIETS[k])) return [400, { error: "unknown diet" }];
@@ -1955,8 +1959,8 @@ http.createServer(async (req, res) => {
     const r = await sendPush({ title: "Kitchen notifications are on", body: "This is what they'll look like: time to start tea, the delivery, and Saturday's vote.", url: "/kitchen?app=1", tag: "test" });
     return send(r.sent ? 200 : r.phones ? 502 : 409, r.sent ? { ok: true, ...r } : { error: r.phones ? "the push service didn't accept it (see the bot's logs)" : "no phone has turned notifications on yet", ...r });
   }
-  if (req.method === "GET" && /^\/fonts\/(lora|poppins-(regular|medium|bold))\.ttf$/.test(p)) {   // the looks' fonts (Settings → Appearance)
-    try { res.writeHead(200, { "content-type": "font/ttf", "cache-control": "public, max-age=2592000" }); return res.end(fs.readFileSync(APP + "public" + p)); }
+  if (req.method === "GET" && /^\/fonts\/((lora|poppins-(regular|medium|bold))\.ttf|(inter-(regular|semibold|bold)|interdisplay-(light|bold|extrabold)|dmsans|gelasio|gelasio-italic)\.woff)$/.test(p)) {   // the looks' fonts (Settings → Appearance)
+    try { res.writeHead(200, { "content-type": p.endsWith(".woff") ? "font/woff" : "font/ttf", "cache-control": "public, max-age=2592000" }); return res.end(fs.readFileSync(APP + "public" + p)); }
     catch { return send(404, { error: "not found" }); }
   }
   if (req.method === "GET" && ASSETS[p]) {
