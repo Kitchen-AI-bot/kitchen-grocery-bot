@@ -9,7 +9,7 @@ import {
   cupboard, inCupboard, shortName, essentials, productImage, settings, applyMixedOffers, allergyList, allergyHits,
   shop, essProduct, dietList, dietCheckers, dietNeedsHits, isOwnBrand,
 } from "./lib.mjs";
-import { wasteCheck } from "./waste.mjs";
+import { wasteCheck, isDrink, packSize, recentBuys } from "./waste.mjs";
 import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
 import { christmasShopping } from "./christmas.mjs";
 import { orderCheck, basketProof, problemText } from "./mealcheck.mjs";
@@ -66,9 +66,9 @@ let extrasPick = readJSON(exPath);
 if (!extrasPick || (extrasPick.weekKey !== weekKey && extrasPick.planStamp !== weekKey)) {
   const hist = readJSON(exHistPath, { weeks: [] });
   const last = new Set((hist.weeks.at(-1) || {}).items || []);
-  let pool = ex.rotating_pool.filter(p => !last.has(p.term));
-  if (pool.length < ex.rotating_count) pool = [...ex.rotating_pool];
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // the ones not had last week first; last week's only fill the gaps (it used to start again from the whole list)
+  const pool = [...shuffle(ex.rotating_pool.filter(p => !last.has(p.term))), ...shuffle(ex.rotating_pool.filter(p => last.has(p.term)))];
   const fixedNow = ex.fixed.filter(f => {
     const n = f.every_n_weeks || 1;
     return n <= 1 || !hist.weeks.slice(-(n - 1)).some(w => (w.fixedItems || []).includes(f.term));
@@ -129,7 +129,7 @@ try {
 }
 catch { process.stderr.write("Favourites unavailable, using search only\n"); }
 
-const tok = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+const tok = s => s.toLowerCase().replace(/yoghurt/g, "yogurt").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 const eff = r => effectiveUnit(r.price.actual, clubcardInfo(r.promotions, r.price.actual));
 const brandOK = t => BRANDS === "branded" ? !NOT_DINNER_BRANDLESS.test(t) : BRANDS === "saver" ? false : c.prefer_brands && new RegExp((c.brand_terms || []).join("|"), "i").test(t);
 const NOT_DINNER_BRANDLESS = /^(onions?|carrots?|potatoes|garlic|mixed peppers|peppers?|lettuce|iceberg lettuce|cucumber|tomatoes|cherry tomatoes|broccoli|mushrooms?|bananas|apples|lemons?|limes?)\b/i;   // fresh produce has no brands
@@ -137,12 +137,22 @@ const NOT_DINNER_BRANDLESS = /^(onions?|carrots?|potatoes|garlic|mixed peppers|p
 const simpleTerm = t => tok(t).filter(w => !/^\d+(\.\d+)?(g|kg|ml|l)?$/.test(w) && !["pack", "each"].includes(w)).join(" ");
 const NOT_DINNER = new Set([...(c.extras ? [...(c.extras.fixed || []), ...(c.extras.rotating_pool || [])].map(e => e.term) : []), ...(c.pinned_staples || []).map(s => s.name)]
   .flatMap(t => [String(t).toLowerCase().trim(), simpleTerm(String(t))]));
+const FOOD_HEAD = /\b(potato(es)?|chips|fries|wedges|crisps|popcorn|biscuits?|cookies?|cakes?|breads?|rolls?|buns?|beans|nuts|peanuts|pies?|pizzas?|pasta|rice|noodles|soups?|yogh?urts?|ice ?creams?|chocolates?|croissants?|muffins?|pancakes?|crumpets?|cereals?|bars?|shortbread|crackers?|squash|spreads?|drinks?|juices?|sweets|mousses?|cheesecakes?|desserts?|sauces?|wraps?|tortillas?)\b/i;
+// search words that are only an ingredient (or a describing word), never a product: "butter", "salted butter", "semi skimmed milk"
+const FLAVOUR = new Set(("butter milk garlic honey cream lemon lemons lime limes chilli chillies ginger cinnamon vanilla mint coconut cheese cheddar " +
+  "onion onions tomato tomatoes mushroom mushrooms pepper peppers sweetcorn apple apples strawberry strawberries banana bananas basil parsley " +
+  "coriander herbs olive olives egg eggs chicken beef pork lamb bacon ham sausage sausages tuna salmon prawn prawns").split(" "));
+const DESCRIBE = new Set("pack each x fresh salted unsalted semi skimmed whole full fat free range large medium small british red green white brown mixed mild mature grated block sliced unwaxed loose organic double single extra".split(" "));
+const flavourOnly = q => { const w = tok(q).filter(x => !/^\d/.test(x) && !DESCRIBE.has(x)); return w.length > 0 && w.every(x => FLAVOUR.has(x)); };
 function bad(title, term) {
   if (ALLERGY.length && allergyHits(title, ALLERGY).length) return true;    // allergies: never, whatever was searched
   const dinner = !NOT_DINNER.has(String(term).toLowerCase().trim());
   if (allergyHits(title, dinner ? DIETX : DIET_STRICT).length) return true;  // the house diet
   if (dinner && dietNeedsHits(title, DIET).length) return true;              // halal: meat must say halal
   const t = title.toLowerCase(), q = term.toLowerCase();
+  // a one-ingredient search ("butter", "milk", "garlic") never lands on another food that's only flavoured with it
+  // (Butter, Garlic & Herb Baby Potatoes, Milk Chocolate Digestives, Garlic Bread)
+  if (dinner && flavourOnly(q) && !FOOD_HEAD.test(q) && FOOD_HEAD.test(t)) return true;
   const rules = [
     [/plant chef|no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/, /no-chicken|no chicken|meat free|meat-free|vegan|vegetarian|quorn|plant based|plant-based|tofu/],   // meat-free versions only when asked for
     [/pork|bacon|ham\b|gammon|chorizo|pepperoni|sausage/, /pork|bacon|ham\b|gammon|chorizo|pepperoni|sausage/],
@@ -165,17 +175,37 @@ function bad(title, term) {
   ];
   return rules.some(([b, allow]) => b.test(t) && !(allow && allow.test(q)));
 }
+// the dinners and lunches never ask for the shop's premium range ("finest baby potatoes" searches "baby potatoes")
+const PREMIUM_ASK = /\b(tesco )?finest\b|taste the difference|extra special/gi;
+const plainTerm = t => String(t).replace(PREMIUM_ASK, " ").replace(/\s+/g, " ").trim() || String(t);
+// snacks: a single grab bag is never picked when there's a multipack or family bag
+const COUNT_IN = t => /\bmulti ?-?pack\b|\b\d+\s*(x|pack|pk)\b|\b\d+x\d|\bx\s*\d+\b/i.test(t);
+const SINGLE = t => /grab ?bag|\bsingle\b|snack bag|on the go|snack size|lunchbox bag/i.test(t) || ((s => s.unit === "g" && s.n < 60)(packSize(t)) && !COUNT_IN(t));
 function search(term) { return basketeer("search", term, "--limit", "12").results || []; }
-function pickSearch(term) {
+function pickSearch(term, opts = {}) {
   const results = search(term).filter(r => r.available);
-  const q = tok(term);
+  let q = tok(term);
+  // "6 pack" / "multipack" match a count in the name: 6 X 70G, 6x23g, 6 Pack, 10 Fish Fingers
+  const cm = /\b(\d+)\s*(?:pack|pk)\b/i.exec(term), N = cm ? cm[1] : null, multi = /\bmulti ?-?pack\b/i.test(term);
+  if (N) { const i = q.indexOf(N); if (i >= 0) q.splice(i, 1); const j = q.indexOf("pack"); if (j >= 0) q.splice(j, 1); }
+  if (multi) q = q.filter(w => w !== "multipack" && w !== "multi");
+  if (!q.length && !N && !multi) q = tok(term);
+  const countRe = N ? new RegExp(`\\b${N}\\s*(x|pack|pk)\\b|\\b${N}x\\d|\\bx\\s*${N}\\b|(^|\\s)${N}(\\s|$)`, "i") : null;
+  const parts = q.length + (N ? 2 : 0) + (multi ? 1 : 0);
   let scored = results.map((r, i) => {
-    const t = tok(r.title + " " + (r.brand || ""));
-    const hit = q.filter(w => t.includes(w) || t.some(x => x.startsWith(w))).length / q.length;
+    const name = r.title + " " + (r.brand || ""), t = tok(name);
+    const words = q.filter(w => t.includes(w) || t.some(x => x.startsWith(w))).length;
+    const hit = (words + (N && countRe.test(r.title) ? 2 : 0) + (multi && COUNT_IN(r.title) ? 1 : 0)) / Math.max(1, parts);
     const premium = /finest|organic|free range|taste the difference|brioche/i.test(r.title) && !/finest|organic|free range|brioche/i.test(term);
     return { r, hit, premium, i };
   }).filter(x => x.hit >= 0.6 && !x.premium && !bad(x.r.title, term));
+  if (opts.snack) {
+    const notSingle = scored.filter(x => !SINGLE(x.r.title));
+    if (notSingle.length) scored = notSingle;
+    if (opts.multi) { const m = scored.filter(x => COUNT_IN(x.r.title)); if (m.length) scored = m; }
+  }
   if (!scored.length) return [];
+  for (const x of scored) x.r._hit = x.hit;
   if (brandOK(term)) { const cheapest = Math.min(...scored.map(x => eff(x.r))); scored = scored.filter(x => eff(x.r) <= Math.max(cheapest * 2, cheapest + 1.5)); }
   const best = Math.max(...scored.map(x => x.hit));
   const isOwn = x => (isOwnBrand(x.r.title, x.r.brand) ? 1 : 0);
@@ -183,38 +213,38 @@ function pickSearch(term) {
   const byPrice = (x, y) => brandOK(term) ? (isOwn(x) - isOwn(y)) || (eff(x.r) - eff(y.r)) || (x.i - y.i) : (eff(x.r) - eff(y.r)) || (BRANDS === "saver" ? isOwn(y) - isOwn(x) : 0);
   const top = scored.filter(x => x.hit >= best - 0.01).sort(byPrice);
   const rest = scored.filter(x => x.hit < best - 0.01).sort(byPrice);
-  const out = [...top, ...rest].map(x => x.r).slice(0, 4);
+  const out = [...top, ...rest].map(x => x.r).slice(0, opts.snack ? 6 : 4);
   // the cheapest good match, for "where to save" in the cost breakdown
   out.cheapest = top.slice().sort((x, y) => eff(x.r) - eff(y.r))[0]?.r || null;
   return out;
 }
-function favMatches(term) {
+function favMatches(term, opts = {}) {
   if (!FAVS.length) return [];
   const toks = tok(term);
   const size = toks.filter(w => /^\d/.test(w));
   const core = toks.filter(w => !/^\d/.test(w) && !["pack", "each", "x"].includes(w));
   if (!core.length) return [];
   return FAVS.filter(f => {
-    if (!f.available || bad(f.title, term)) return false;
+    if (!f.available || bad(f.title, term) || (opts.snack && SINGLE(f.title))) return false;
     const t = tok(f.title + " " + (f.brand || ""));
     return core.every(w => { const s = w.replace(/s$/, ""); return t.some(x => x.startsWith(s)); }) && size.every(w => t.includes(w));
   }).sort((a, b) => eff(a) - eff(b));
 }
-const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r), link: r.link || null, brand: r.brand || "" });
-function pickAll(term) {
-  const key = term.toLowerCase().trim();
+const slim = r => ({ sku: r.sku, title: r.title, price: r.price.actual, cc: clubcardInfo(r.promotions, r.price.actual), fav: !!r.fav, image: productImage(r), link: r.link || null, brand: r.brand || "", hit: r._hit != null ? Math.round(r._hit * 100) / 100 : undefined });
+function pickAll(term, opts = {}) {
+  const key = (opts.snack ? (opts.multi ? "snack+:" : "snack:") : "") + term.toLowerCase().trim();
   const hitC = cache.entries[key];
   if (hitC && Date.now() - hitC.at < CACHE_MS) { const cc2 = hitC.cands.slice(); cc2.cheapest = hitC.cheap || null; return cc2; }
   let base = [], err = null;
-  try { base = pickSearch(term); } catch (e) { err = e; }
-  const favs = favMatches(term);
+  try { base = pickSearch(term, opts); } catch (e) { err = e; }
+  const favs = favMatches(term, opts);
   let out;
   if (!favs.length) { if (err) throw err; out = base; }
   else {
     const cheapest = base.length ? Math.min(...base.map(eff)) : Infinity;
     const okFavs = favs.filter(f => BRANDS === "saver" ? eff(f) <= cheapest + 0.005 : eff(f) <= Math.max(cheapest * 1.6, cheapest + 1.0)).slice(0, 2).map(f => ({ ...f, fav: true }));
     const seen = new Set(okFavs.map(f => f.sku));
-    out = [...okFavs, ...base.filter(b => !seen.has(b.sku))].slice(0, 4);
+    out = [...okFavs, ...base.filter(b => !seen.has(b.sku))].slice(0, opts.snack ? 6 : 4);
   }
   const cands = out.map(slim);
   const cheap = base.cheapest ? slim(base.cheapest) : null;
@@ -225,18 +255,32 @@ function pickAll(term) {
 
 const lines = [];
 const missing = [];
+// snacks: not the same product as the last two weeks when another good match is there (variety)
+const recentSkus = new Set(recentBuys(plan.week_start).filter(p => p.ago >= 1 && p.ago <= 2 && p.sku).map(p => p.sku));
 for (const m of merged.values()) {
-  process.stderr.write(`Searching: ${m.term}\n`);
+  const extra = m.meals[0] === "extras", daymeal = m.meals[0] === "daymeals";
+  const snack = extra && !isDrink({ term: m.term });
+  // snacks: multipacks first (lunchboxes), unless the search asks for a size ("700g tub")
+  const opts = snack ? { snack: true, multi: !/\b\d+(\.\d+)?\s*(g|kg)\b/i.test(m.term) } : {};
+  const want = extra ? m.term : plainTerm(m.term);
+  process.stderr.write(`Searching: ${want}${want !== m.term ? `   (asked: ${m.term})` : ""}\n`);
   let cands = [];
-  try { cands = pickAll(m.term); } catch { /* retry below */ }
+  try { cands = pickAll(want, opts); } catch { /* retry below */ }
   if (!cands.length) {
-    const simple = tok(m.term).filter(w => !/^\d+(\.\d+)?(g|kg|ml|l)?$/.test(w) && !["pack", "each"].includes(w)).join(" ");
-    if (simple && simple !== m.term.toLowerCase()) {
-      process.stderr.write(`  retrying as: ${simple}\n`);
-      try { cands = pickAll(simple); } catch { /* missing */ }
+    const simple = tok(want).filter(w => !/^\d+(\.\d+)?(g|kg|ml|l)?$/.test(w) && !["pack", "each", "multipack"].includes(w)).join(" ");
+    // a snack multipack is looked for as a multipack first, then by name
+    for (const alt of [...(opts.multi && simple && /\bmulti ?-?pack\b|\b\d+\s*(pack|pk)\b/i.test(m.term) ? [simple + " multipack"] : []), simple]) {
+      if (cands.length || !alt || alt === want.toLowerCase()) continue;
+      process.stderr.write(`  retrying as: ${alt}\n`);
+      try { cands = pickAll(alt, opts); } catch { /* missing */ }
     }
   }
-  const extra = m.meals[0] === "extras", daymeal = m.meals[0] === "daymeals";
+  let varied;
+  if (snack && cands.length > 1 && recentSkus.has(String(cands[0].sku))) {
+    const top = cands[0].hit ?? 1;
+    const other = cands.find(x => !recentSkus.has(String(x.sku)) && (x.hit ?? 1) >= top - 0.01);
+    if (other) { varied = cands[0].title; const cc0 = cands.cheapest; cands = [other, ...cands.filter(x => x !== other)]; cands.cheapest = cc0; }
+  }
   if (!cands.length) { missing.push({ term: m.term, days: extra || daymeal ? [] : [...new Set(m.meals)], extra, daymeal: daymeal || undefined }); continue; }
   const p = cands[0];
   const dmFor = daymeal ? (m.klN && !m.dmNormal ? "kids' lunch" : m.dmFor.length === 2 ? "breakfast and lunch" : m.dmFor[0]) : null;
@@ -244,7 +288,7 @@ for (const m of merged.values()) {
     fav: !!p.fav, sku: p.sku, title: p.title, qty: m.qty, price: p.price, cc: p.cc, clubcard: p.cc ? p.cc.text : null, image: p.image || null, link: p.link || null,
     days: extra || daymeal ? [] : [...new Set(m.meals)], byDay: m.byDay, for: extra ? "extras" : daymeal ? dmFor : [...new Set(m.meals)].join(", "),
     kidsByDay: m.kidsByDay && Object.keys(m.kidsByDay).length ? m.kidsByDay : undefined,
-    term: m.term, extra, daymeal: daymeal || undefined, dm_for: daymeal ? m.dmFor : undefined, kids_lunch: m.klN ? true : undefined, rotating: rotTerms.has(m.term), cands,
+    term: m.term, extra, daymeal: daymeal || undefined, dm_for: daymeal ? m.dmFor : undefined, varied_from: varied, kids_lunch: m.klN ? true : undefined, rotating: rotTerms.has(m.term), cands,
     alt: cands.cheapest && String(cands.cheapest.sku) !== String(p.sku) ? cands.cheapest : undefined,   // a cheaper match (cost breakdown)
   });
 }

@@ -15,11 +15,12 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.6.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.6.1**. It's still a young hobby project, so expect the odd rough edge.
 
 ## What's new in 2.6
 
 - **Three new looks** in Settings → Appearance: **Fresh** (the new default; bright and clear), **After Dark** (dark, with a big clock and a countdown) and **Cookbook** (warm and photo-led). On the kitchen screen they add a big clock, a "start cooking in N minutes" bar and a menu down the side. Each screen can have its own look, and **After Dark in the evening** switches every screen to After Dark at night. The older looks are still there.
+- **2.6.1, a double check on the basket:** dinners and breakfast & lunch share their veg instead of buying it twice (one cucumber, not two; 2 bags of baby potatoes, not 4). Snacks get multipacks instead of single grab bags, the biscuits change from week to week, and a search for "butter" only picks butter.
 
 **Updating:** `git pull`, then `docker compose up -d --build`. Nothing else to change.
 
@@ -138,7 +139,7 @@ Every change is listed in the [changelog](CHANGELOG.md) and on the [Releases](ht
 - **Cooking:** step-by-step cook mode with timers and pictures of the key steps, a reminder when it's time to start, and recipes rewritten if the shop substitutes an ingredient.
 - **Saving money:**
   - Clubcard deals and multibuys ("Any 3 for £5", "3 for 2") come first, including mix-and-match offers across products.
-  - A **waste check** takes out doubles, things already in your cupboard and long-lasting things you bought recently.
+  - A **waste check** takes out doubles (including the same fresh food bought for a dinner and for lunch), things already in your cupboard and long-lasting things you bought recently.
   - A **price watch** spots price rises and offers.
 - **Nutrition:** calories, protein, fat, sugar, salt and fibre for every dinner, with traffic-light labels, the week's totals per adult and child, and a history.
 - **Allergies:** mark any of the 14 UK allergens (or anything else) for the whole house. Nothing with them is planned or picked, and products that name them get a "check label" tag.

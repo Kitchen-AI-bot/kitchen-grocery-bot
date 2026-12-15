@@ -46,6 +46,12 @@ If you shop at Sainsbury's, please try these too (setup guide, step 6, shows how
 - [ ] **Order:** after checking out, does the app show the order number and total?
 - [ ] **Substitutions:** if Sainsbury's swaps or misses something, please send the bot's `data/orders-raw.json` (it has no password in it, but blank out anything personal) so this part can be finished.
 
+## New in 2.6.1: please try
+
+- [ ] **Doubles:** after Sunday's plan, look at the receipt. Is any food bought twice (tomatoes, cucumber, potatoes, peppers, salad)? Where the **Waste check** card says one buy covers a dinner and the lunches, was there enough?
+- [ ] **Snacks:** did you get multipacks or family bags, not single grab bags? Are the biscuits different from last week?
+- [ ] **Wrong matches:** is anything in the basket not what the search asked for (like butter-flavoured potatoes for "butter")? Tell me the search words and the product.
+
 ## New in 2.6: please try
 
 - [ ] **The new looks:** try Fresh, After Dark and Cookbook (Settings → Appearance). Can you read tonight's dinner and the start time from across the kitchen? Does anything look broken or cut off, on the kitchen screen or your phone?

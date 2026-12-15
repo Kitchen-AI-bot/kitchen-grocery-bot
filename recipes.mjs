@@ -94,7 +94,7 @@ function prompt(meal, day, date) {
   const mine = (preview.dinnerLines || []).filter(l => (l.days || []).includes(day) && adultQty(l) > 0).map(l => (l.kidsByDay && l.kidsByDay[day] ? { ...l, byDay: { ...l.byDay, [day]: adultQty(l) } } : l));
   const shared = l => (l.days || []).length > 1;
   const swappedIn = mine.filter(l => subs.has(String(l.sku))).map(l => `${l.title} -> ${subs.get(String(l.sku))}`);
-  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => (DAY_NAMES[d] ? `${DAY_NAMES[d]}'s dinner` : "a spare dinner")).join(" and ")}, so use only what this meal needs)` : ""}`);
+  const shop = mine.map(l => `- ${(l.byDay && l.byDay[day]) || l.qty} x ${subs.has(String(l.sku)) ? `${subs.get(String(l.sku))} (${SHOPN} substitute for ${l.title})` : l.title}${shared(l) ? ` (pack shared with ${l.days.filter(d => d !== day).map(d => (DAY_NAMES[d] ? `${DAY_NAMES[d]}'s dinner` : "a spare dinner")).join(" and ")}, so use only what this meal needs)` : l.dm_shared ? ` (pack shared with this week's ${l.dm_shared.join(" and ")}, so use only what this meal needs)` : ""}`);
   const cup = (preview.cupboardUsed || []).filter(u => u.day === day && !u.kids).map(u => `- ${u.item}`);
   const quick = (c.quick_meal_days || ["Mon"]).includes(day);
   return [

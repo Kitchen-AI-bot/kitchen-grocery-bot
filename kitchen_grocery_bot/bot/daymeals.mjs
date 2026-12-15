@@ -61,6 +61,20 @@ const schema = {
   },
 };
 
+// what the week's dinners already buy (search words, once each), so breakfast and lunch share it instead of buying it again
+export function dinnerShopping(plan) {
+  const seen = new Map();
+  for (const m of (plan && plan.meals) || []) {
+    if (m.away) continue;
+    for (const i of m.ingredients || []) {
+      const t = String((i && i.search_term) || "").replace(/\s+/g, " ").trim();
+      if (!t || !(Number(i.quantity) >= 1)) continue;
+      const k = t.toLowerCase();
+      if (!seen.has(k)) seen.set(k, t.slice(0, 50));
+    }
+  }
+  return [...seen.values()].slice(0, 45);
+}
 // Settings → Cooking → Cook once, eat twice (lunch): the day after a double-batch dinner, lunch is its leftovers
 export const leftoverLunches = plan => Object.fromEntries(((plan && plan.meals) || []).filter(m => m.double_lunch && !m.away).map(m => [m.double_lunch, { from: m.day, name: m.name }]));
 export function dayMealPlanText(st, c, plan) {
@@ -99,6 +113,10 @@ export function dayMealPlanText(st, c, plan) {
     `Do not use: ${(c.dislikes || []).length ? c.dislikes.join(", ") : "(no restrictions)"}. Dietary notes: ${c.dietary_notes || "none"}.`,
     appliance(st) === "airfryer" ? `KITCHEN: no oven, only a hob, a microwave, a toaster and an air fryer: cook fry-up sausages, bacon and hash browns in the air fryer, and keep lunches to the hob, microwave, toaster or air fryer.`
       : appliance(st) === "both" ? `KITCHEN: there is an oven and an air fryer; the air fryer is quicker for fry-up sausages, bacon and hash browns.` : "",
+    (() => {
+      const ds = dinnerShopping(plan);
+      return ds.length ? `THE DINNERS THIS WEEK ALREADY BUY: ${ds.join("; ")}. Never put these in "shopping" again, and no second pack of the same fresh food under another name (e.g. no extra bag of baby potatoes, tomatoes, cucumber, peppers, salad or green beans when a dinner buys some): breakfasts and lunches share what the dinners buy, and a pack is rarely used up by one dinner. Plan lunches that use up the dinners' spare veg.` : "";
+    })(),
     `Already bought every week as staples, so never put them in "shopping": ${(c.pinned_staples || []).map(s => s.name).join("; ") || "(none)"}, and plain milk. Leave out salt, pepper and cooking oil.`,
     `"shopping" is ONE combined list for the whole week: each thing once, with "quantity" = packs to buy for the whole week for everyone, and "for" = breakfast, lunch or both. "search_term" must be a short ${S.name} search phrase (e.g. "porridge oats 1kg", "wholemeal wraps 8 pack", "pork sausages 8 pack"). Be realistic and don't over-buy: one box of cereal lasts a family about a week, a dozen eggs covers two fry-ups.`,
     `For each meal: "name", "minutes" (from starting to eating), "uses" (the ingredients by plain name, including staples like bread or milk), "steps" (2 to 5 short steps, under 15 words each), "kcal" and "carbs_g" (an estimate for one adult portion), and "fruit_veg" (how many of the 5-a-day portions one adult portion gives, to the nearest half).`,

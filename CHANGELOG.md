@@ -1,5 +1,27 @@
 # Changes
 
+## 2.6.1 (December 2026)
+
+### Double check: no more doubles in the basket
+
+- **Dinners and breakfast & lunch share their veg.** The breakfast and lunch list is now made knowing what the dinners buy, so it doesn't buy a second cucumber, more tomatoes, more green beans or another bag of potatoes.
+- **If something is still bought twice, the waste check puts it on one line** with enough for everything. For example, one cucumber for Thursday's dinner and the lunches, or 2 bags of baby potatoes for two dinners and the lunches (it was 3 or 4 different bags). The recipe is told the pack is shared, so the dinner only uses what it needs.
+- **Two dinners that want the same food in different packs** (cherry tomatoes and vine tomatoes, two kinds of baby potatoes) now get one product, with enough for both.
+- **Breakfast fruit or milk that your weekly staples already bring** is taken out.
+- You can see all of this in the receipt's **Waste check** card: what each item was for, and how much it saved.
+
+### Better product picks
+
+- **A one-word search no longer lands on a different food.** "Butter" picked *Butter, Garlic & Herb Baby Potatoes*. Now it only picks butter. The same goes for "milk" (not milk chocolate biscuits) and "garlic" (not garlic bread).
+- **No Finest range unless you choose it.** If the dinner plan asks for "finest baby potatoes", the bot looks for ordinary baby potatoes. Your favourites still count.
+- **"6 pack" means 6.** "Yogurt 6 pack" picked one 500g pot of natural yogurt. Now it picks a 6-pack. "Yoghurt" and "yogurt" now count as the same word.
+
+### Snacks
+
+- **Multipacks, not grab bags.** Snacks get a multipack or family bag, not the cheapest single bag. For example, Mini Cheddars 6 x 23g instead of one 45g grab bag.
+- **Different biscuits.** If a snack's product was bought in the last 2 weeks and there's another good match, the bot picks the other one. So the variety biscuits change from week to week.
+- **The weekly snack pick changes more.** The snacks you didn't get last week always come first, and last week's only fill any gaps. (Before, it sometimes started again from the whole list.)
+
 ## 2.6.0 (December 2026)
 
 ### Three new looks
