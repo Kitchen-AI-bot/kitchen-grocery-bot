@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kitchen · This week's shop</title>
+<title>Our Kitchen · This week's shop</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kitchen">
+<meta name="apple-mobile-web-app-title" content="Our Kitchen">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f0e9">
 <style>
@@ -1676,11 +1676,140 @@
     html.look-new .t-start:not([hidden]) { padding: .55rem .85rem; margin-bottom: .6rem; }
   }
 </style>
-</head>
-<body>
+<style>  /* Our Kitchen */
+  html[data-look=sage]:not([data-theme=dark]) {
+    --bg:#edf0e7;--card:#fffef9;--card-2:#f7f8f2;--ink:#193a30;--ink-2:#486354;--ink-3:#607466;
+    --accent:#276146;--accent-2:#42795d;--accent-soft:#e1ecdf;--soft:#edf1e7;--chip:#eff2e8;--act:#a84121;
+    --hero-1:#173f32;--hero-2:#34664f;--hero-3:#48785d;--radius:23px;
+  }
+  html[data-look=kitchen]:not([data-theme=dark]) {
+    --bg:#f4eada;--card:#fffaf2;--ink:#482d22;--ink-2:#735443;--accent:#9f4426;--accent-soft:#f7e2d3;--soft:#f7eadc;--act:#923919;
+    --hero-1:#542b21;--hero-2:#88452b;--hero-3:#ad6042;
+  }
+  html[data-look=dusk]{--bg:#101c19;--card:#1b2b27;--card-2:#223630;--ink:#fff8ea;--ink-2:#c4d4c9;--ink-3:#a4baae;--accent:#99d6ad;--soft:#2b4039;--accent-soft:#284638;--act:#ab4525;--on-accent:#10241b}
+  html:is([data-look=sage],[data-look=kitchen],[data-look=dusk]) .hero {min-height:clamp(155px,25vh,310px);align-items:end;isolation:isolate;background:linear-gradient(125deg,var(--hero-1),var(--hero-3));color:white}
+  html:is([data-look=sage],[data-look=kitchen],[data-look=dusk]) .hero.has-photo {background:linear-gradient(0deg,#091e19ee, #091e1966 69%,#091e1911),var(--hero-pic) center/cover!important}
+  #tHero.has-photo .hero-icon,#tHero.has-photo .hero-art{display:none}
+  html:is([data-look=sage],[data-look=kitchen],[data-look=dusk]) #tName,.familyHead h2 {font-family:Georgia,serif;font-weight:normal;letter-spacing:-.035em;font-size:clamp(1.85rem,2.7vw,3.1rem);line-height:1.03}
+  #family {padding:1.35rem;overflow:auto}
+  .familyHead,.cookTools,.familyShop button{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .familyHead h2{margin:0;font-size:2.1rem}
+  .familyShop {margin:1rem 0;padding:1.1rem 1.3rem;border-radius:18px;color:#fff;background:#204f40;display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1.4rem}
+  html[data-look=kitchen] .familyShop{background:#773f2b}
+  .familyShop button{grid-column:1/-1;background:none;color:inherit;border:none;padding:0;font-size:1.12rem}
+  .familyShop button b{font-size:1.8rem;letter-spacing:-.045em}
+  .familyBudget{font-size:.86rem;font-weight:600}
+  .familyBudget span{float:right;font-weight:400}
+  .familyBudget i{display:block;clear:both;background:#ffffff38;height:6px;border-radius:8px;margin-top:.48rem;overflow:hidden}
+  .familyBudget b{display:block;height:100%;background:#bce4a8;transform-origin:left}
+  @media(prefers-reduced-motion:no-preference){.familyBudget b{animation:fillBudget .65s ease-out}}
+  @keyframes fillBudget{from{transform:scaleX(0)}}
+  .familyTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+  .familyTile{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:left;gap:.35rem;padding:1.05rem;border:1px solid var(--hair);background:var(--soft);color:var(--ink);border-radius:17px;min-width:0;min-height:6.8rem}
+  .familyTile small{text-transform:uppercase;font-size:.71rem;letter-spacing:.11em;font-weight:750;color:var(--accent)}
+  .familyTile small:after{content:'↗';float:right}
+  .familyTile strong{font-size:1.23rem;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere}
+  .familyTile span,.cookTools span{font-size:.86rem;color:var(--ink-2)}
+  .familyTile:hover,.familyTile:focus-visible{background:var(--accent-soft)}
+  #familyPhone{display:none}
+  .cookTools{margin-bottom:.75rem;flex-wrap:wrap}
+  .cookTools button,.cook-nav button{min-height:44px}
+  .cook-now .step-pic img{cursor:zoom-in}
+  #fullPhoto{background:#101914f5;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none}
+  #fullPhoto img{height:100%;width:100%;object-fit:contain}
+  #fullPhoto button{position:absolute;top:1rem;right:1rem}
+  .lk-sage{background:linear-gradient(110deg,#1b4837 50%,#dce9d6 50%)}
+  .lk-kitchen{background:linear-gradient(110deg,#984928 50%,#f8dfbf 50%)}
+  .lk-dusk{background:linear-gradient(110deg,#142922 50%,#719681 50%)}
+  @media(min-width:761px){
+    html.look-new .grid{grid-template-columns:minmax(0,48fr) minmax(0,52fr)}
+    html.look-new .col-left{overflow:auto}
+    html.look-new .col-left>.week{min-height:12.7rem}
+    html.look-new #weekList{flex-direction:row;gap:.55rem;scroll-snap-type:x proximity;overflow:auto;min-height:8.6rem}
+    html.look-new #weekList li{flex:0 0 11.4rem;position:relative;scroll-snap-align:start;align-items:start}
+    html.look-new #weekList li>button:first-child{display:flex;flex-direction:column;align-items:stretch;gap:.25rem;padding:.45rem;width:100%}
+    html.look-new #weekList .wk-icon{width:100%;height:4.1rem;border-radius:10px;overflow:hidden}
+    html.look-new #weekList .wk-icon img{width:100%;height:100%;object-fit:cover}
+    html.look-new #weekList .d{flex-direction:row;align-items:center;gap:.3rem}
+    html.look-new #weekList .m span{font-size:.91rem}
+    html.look-new #weekList .badge{position:absolute;top:.7rem;left:.7rem}
+    html.look-new #weekList .grip{position:absolute;right:.25rem;top:.55rem;background:var(--card);border-radius:8px}
+  }
+  @media(max-width:760px){
+    #family{display:none}
+    #familyPhone{display:block}
+    .familyHead{margin-bottom:.8rem}
+    .familyTile{padding:.85rem;background:var(--card)}
+    .familyTile strong{font-size:1.07rem}
+    .familyTile small{font-size:.65rem}
+    html.look-new .actions .btn.solid{flex:1 0 100%}
+    html.look-new .actions .btn{min-height:44px}
+  }
+  #kitchenTask{padding:.6rem 1rem;background:var(--accent-soft);color:var(--ink);border-radius:14px}
+  #kitchenTask progress{width:6rem;margin-right:1rem;accent-color:var(--accent)}
+  #tHero.has-photo{cursor:zoom-in}
+  html[data-look=dusk] .ts-in,html[data-theme=dark] .ts-in{color:#ffb898}
+  html.look-new #weekList .wk-icon svg{max-width:2rem}
+  #family{scrollbar-width:thin}
+  #family .familyTiles{grid-auto-rows:1fr}
+  #family .familyTile strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .familyTile:active{transform:scale(.98)}
+  #shopEss{margin:.75rem 1rem 0}
+  #heroZoom{position:absolute;right:.75rem;top:.75rem;z-index:3;background:#102b23aa;color:white;border-radius:50%;width:44px;height:44px;border:none;font-size:1.4rem}
+  @media(min-width:761px) and (max-height:700px){
+    html.look-new #tHero{min-height:8rem;padding:.8rem 1rem}
+    html.look-new #tName{font-size:1.65rem}
+    html.look-new #family{padding:.85rem}
+    .familyShop{margin:.65rem 0;padding:.7rem 1rem;gap:.5rem}
+    .familyTiles{gap:.5rem}
+    .familyTile{padding:.65rem .8rem;min-height:5.4rem;gap:.2rem}
+    .familyTile strong{font-size:1.05rem}
+    html.look-new .actions .btn{font-size:.9rem;min-height:2.7rem;padding:.48rem .72rem}
+    html.look-new .tonight-body{gap:.45rem;padding:.6rem .9rem}
+    html.look-new .tonight-body>#tIngredients{max-height:2.65rem}
+    html.look-new .col-left>.week{min-height:12.8rem}
+    html.look-new .col-left>.tonight{flex-shrink:0}
+  }
+  @media(min-width:761px) and (max-width:960px){
+    .familyShop{grid-template-columns:1fr}
+    .familyHead h2{font-size:1.55rem}
+    .familyTile{padding:.65rem}
+    .familyTile small{font-size:.63rem}
+    .familyTile span{font-size:.77rem}
+  }
+  @media(min-width:761px){
+    #cook .cook-now{max-height:47vh;overflow:auto}
+    #cook .cook-main{overflow:auto}
+    #cook .cook-list{min-height:3.5rem}
+  }
+  #family .familyTile strong{overflow-wrap:anywhere}
+  #tHero.has-photo .hero-text{width:100%;min-width:0}
+  html.look-new #tHero.has-photo{padding-top:3.8rem}
+  #tHero.has-photo #tName{text-shadow:0 2px 9px #0009}
+  html[data-look=dusk] #tStart .ts-in{color:#ffbb98}
+  #weekButtons{display:inline-flex;gap:.35rem;margin-left:auto;float:right}
+  #weekButtons button{color:var(--accent);background:var(--soft);border:0;width:2.5rem;height:2rem;border-radius:.7rem;line-height:1;font-size:1.5rem}
+  html:not(.look-new) #weekButtons{display:none}
+  @media(max-width:760px){
+    #weekButtons{display:none}
+    html.look-new #tHero.has-photo{padding-top:7.2rem}
+    html.look-new .tonight-body{display:flex;flex-direction:column}
+    html.look-new #tIngredients{order:4}
+    html.look-new #tRateRow{order:5}
+    html.look-new .tonight-body .actions{margin:0}
+    html.look-new #tName{font-size:1.9rem}
+    .familyTile small:after{display:none}
+  }
+  @media(min-width:761px) and (max-height:700px){
+    html.look-new #tHero.has-photo{padding-top:2.6rem}
+    html.look-new #weekList{min-height:8.3rem}
+    html.look-new .col-left>.week{flex-shrink:0}
+  }
+</style></head>
+<body><dialog id="fullPhoto"><img id="fullImage" alt=""><button class="btn" type="button">Close photo</button></dialog>
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
 <header class="top">
-  <div class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="12" r="6.2"/><circle cx="12.5" cy="12" r="3.2"/><path d="M3 4v4.5a1.5 1.5 0 0 0 3 0V4M4.5 4v16"/><path d="M21.5 20V4c-1.3.8-2 2.8-2 5.5h2"/></svg></div>
+  <div class="brand" aria-label="Our Kitchen"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14 16 3l13 11M6 15v11h20V15M10 17h12a6 6 0 0 1-12 0Zm6-3c-1-5 4-6 5-6 0 4-2 6-5 6Zm0 0c-2-3-4-3-5-3"/></svg></div>
   <div id="topClock" class="top-clock" aria-hidden="true"><b id="tcTime" class="num"></b><span class="tc-t"><b id="tcHi"></b><small id="tcDate"></small></span></div>
   <div class="title"><h1>This week's shop</h1><div id="week" class="sub">Loading…</div></div>
   <div id="status" class="pill" hidden></div>
@@ -1688,7 +1817,7 @@
   <div class="total"><div id="total" class="big num"></div><div id="delivery" class="sub"></div></div>
 </header>
 <div id="hello" class="hello"></div>
-<div id="banner" class="banner" hidden></div>
+<div id="kitchenTask" role="status" hidden><progress aria-label="Working"></progress><span></span></div><div id="banner" class="banner" hidden></div>
 
 <main class="grid">
   <section class="col-left">
@@ -1696,7 +1825,7 @@
     <article id="useBy" class="card useby" hidden></article>
     <article id="xmasCard" class="card xmas-card" hidden></article>
     <article class="card tonight">
-      <div id="tHero" class="hero">
+      <div id="tHero" class="hero"><button hidden id="heroZoom" aria-label="View full meal photo" type="button">⤢</button>
         <div id="tIcon" class="hero-icon" aria-hidden="true"></div>
         <div class="hero-text">
           <div id="tLabel" class="eyebrow">Tonight</div>
@@ -1732,14 +1861,14 @@
     </article>
     <div id="homeExtra" class="home-extra">
       <article id="hShop" class="card hcard hshop" role="button" tabindex="0" aria-label="This week's shop"></article>
-      <div id="hActions" class="qa-grid"></div>
+      <div id="familyPhone"></div><div id="hActions" class="qa-grid"></div>
       <article id="hNext" class="card hcard hnext"></article>
     </div>
-    <article class="card week"><h3>The week <span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><div id="weekMoved" class="wk-moved" hidden></div><ol id="weekList" class="weeklist"></ol><div id="weekSpare" class="wk-spare" hidden></div><div id="weekSwapAll" class="week-swapall" hidden><button type="button" class="btn ghost" id="swapAllBtn">Don’t fancy any of it? Swap the whole menu</button></div><div id="weekNutri" class="week-nutri" hidden></div></article>
+    <article class="card week"><h3>The week <span id="weekButtons"><button aria-label="Earlier meals" type="button">‹</button><button aria-label="Later meals" type="button">›</button></span><span id="weekAllergy" class="wk-allergy" hidden></span><span id="weekDiet" class="wk-diet" hidden></span></h3><div id="weekMoved" class="wk-moved" hidden></div><ol id="weekList" class="weeklist"></ol><div id="weekSpare" class="wk-spare" hidden></div><div id="weekSwapAll" class="week-swapall" hidden><button type="button" class="btn ghost" id="swapAllBtn">Don’t fancy any of it? Swap the whole menu</button></div><div id="weekNutri" class="week-nutri" hidden></div></article>
   </section>
 
   <section class="col-right card">
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist"><button role="tab" type="button" data-tab="family">Home</button>
       <button role="tab" type="button" data-tab="receipt" aria-selected="true">Receipt</button>
       <button role="tab" type="button" data-tab="essentials" aria-selected="false">Essentials <span id="essCount" class="count"></span></button>
       <button role="tab" type="button" data-tab="nextweek" aria-selected="false">Next week <span id="wishCount" class="count"></span></button>
@@ -1751,7 +1880,7 @@
       <button role="tab" type="button" data-tab="settings" aria-selected="false">Settings</button>
       <div id="filter" class="filter" hidden><span>Showing <b id="filterName"></b></span><button id="clearFilter" class="btn ghost" type="button">Show all</button></div>
     </div>
-    <div id="receipt" class="panel" role="tabpanel"></div>
+    <div id="family" class="panel" role="tabpanel" hidden></div><button id="shopEss" class="btn" hidden>Open essentials</button><div id="receipt" class="panel" role="tabpanel"></div>
     <div id="essentials" class="panel" role="tabpanel" hidden><div class="empty">Loading essentials…</div></div>
     <div id="nextweek" class="panel" role="tabpanel" hidden><div class="empty">Loading next week…</div></div>
     <div id="recipes" class="panel" role="tabpanel" hidden><div class="empty">Loading recipes…</div></div>
@@ -1933,7 +2062,10 @@
       </section>
       <section class="set-group">
       <h3>Appearance</h3>
-      <div class="look-grid" id="sLook" role="radiogroup" aria-label="Look">
+      <label class="set-row"><span>Greeting on this screen</span><input id="screenName" class="set-input" maxlength="22" placeholder="Name (optional)" style="width:10rem"></label><div class="look-grid" id="sLook" role="radiogroup" aria-label="Look">
+<button type="button" role="radio" data-look-set="sage"><span class="lk-sw lk-sage"></span><span class="lk-t">Sage<small>Garden green and soft ivory</small></span></button>
+<button type="button" role="radio" data-look-set="dusk"><span class="lk-sw lk-dusk"></span><span class="lk-t">Midnight<small>Deep green and warm white</small></span></button>
+<button type="button" role="radio" data-look-set="kitchen"><span class="lk-sw lk-kitchen"></span><span class="lk-t">Kitchen<small>Terracotta and cream</small></span></button>
         <button type="button" role="radio" data-look-set="fresh"><span class="lk-sw lk-fresh"><i></i><i></i><i></i></span><span class="lk-t">Fresh<small>Bright and clean, big clear text. New</small></span></button>
         <button type="button" role="radio" data-look-set="afterdark"><span class="lk-sw lk-afterdark"><i></i><i></i><i></i></span><span class="lk-t">After Dark<small>Dark and glowing, a big clock. Always dark</small></span></button>
         <button type="button" role="radio" data-look-set="cookbook"><span class="lk-sw lk-cookbook"><i></i><i></i><i></i></span><span class="lk-t">Cookbook<small>Warm, tonight's photo, a menu-card week</small></span></button>
@@ -1943,7 +2075,7 @@
         <button type="button" role="radio" data-look-set="classic"><span class="lk-sw lk-classic"><i></i><i></i><i></i></span><span class="lk-t">Classic<small>The original green look</small></span></button>
       </div>
       <div class="set-row"><span><b>Use it on</b><small id="lookScopeNote">Every screen in the house follows the look you pick</small></span><span class="seg sm" id="lookScope" role="radiogroup" aria-label="Use the look on"><button type="button" role="radio" data-scope="house">Every screen</button><button type="button" role="radio" data-scope="mine">This screen</button></span></div>
-      <div class="set-row"><span><b>After Dark in the evening</b><small>Every screen switches to After Dark between these times, then back</small></span><input id="sLookFrom" type="time" step="900" aria-label="After Dark from"><input id="sLookTo" type="time" step="900" aria-label="After Dark until"><label class="sw"><input id="sLookNight" type="checkbox" aria-label="After Dark in the evening"><i></i></label></div>
+      <div class="set-row"><span><b>Evening theme</b><small>Midnight for Sage and Kitchen, After Dark for the older looks</small></span><input id="sLookFrom" type="time" step="900" aria-label="After Dark from"><input id="sLookTo" type="time" step="900" aria-label="After Dark until"><label class="sw"><input id="sLookNight" type="checkbox" aria-label="Evening theme"><i></i></label></div>
       <p id="lookHint" class="hint"></p>
       <div class="seg" role="radiogroup" aria-label="Light or dark">
         <button type="button" role="radio" data-theme-set="light">Light</button>
@@ -1967,9 +2099,9 @@
 <div id="updated" class="foot"></div>
 <nav id="bnav" class="bnav" aria-label="Sections">
   <button type="button" data-view="tonight"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-6h4v6h4.5V9.5"/></svg></span><span>Home</span></button>
-  <button type="button" data-view="week"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>Week</span></button>
-  <button type="button" data-view="receipt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span><span>Receipt</span></button>
-  <button type="button" data-view="essentials"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6M10 13v4M14 13v4"/></svg></span><span>Essentials</span><i id="bnEss"></i></button>
+  <button type="button" data-view="week"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>Meals</span></button>
+  <button type="button" data-view="receipt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span><span>Shop</span></button>
+  <button type="button" id="quickCook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16a5 5 0 0 1 0-10 6 6 0 0 1 12 0 5 5 0 0 1 0 10v5H6zM6 17h12"/></svg></span><span>Cook</span><i id="bnEss" hidden></i></button>
   <button type="button" data-view="more"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span><span>More</span><i id="bnMore"></i></button>
 </nav>
 
@@ -2015,7 +2147,7 @@
     sp.addEventListener('click', function () { splashClose(); });
     setTimeout(function () { splashClose(); }, reduce ? 1300 : 2100);
   })();
-  var state = { view: qs.get('view') || 'tonight', data: null, selected: null, filter: null, tab: 'receipt', lastOk: null, lastTouch: Date.now(), error: null, jobPoll: null };
+  var state = { view: qs.get('view') || 'tonight', data: null, selected: null, filter: null, tab: 'family', lastOk: null, lastTouch: Date.now(), error: null, jobPoll: null };
   var $ = function (id) { return document.getElementById(id); };
   function fitHeight() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); }
   fitHeight(); window.addEventListener('resize', fitHeight);
@@ -2153,13 +2285,13 @@
   var themeMode = qs.get('theme') || store(THEME_KEY) || 'light';   // light unless you pick Dark or Auto
   // the look (Settings > Appearance): photo (Rich and photo-led, the default), midnight (Dark and premium, always dark),
   // sunny (Bright and playful) or classic. Saved for the whole house; remembered here so the page doesn't flash.
-  var LOOKS = { fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
-  var NEW_LOOKS = { fresh: 1, afterdark: 1, cookbook: 1 };
-  // 2.6.0: the house look (Settings), this screen's own pick (kitchen.lookMine), and After Dark in the evening
-  var houseLook = LOOKS[store('kitchen.lookHouse')] ? store('kitchen.lookHouse') : 'fresh', mineLook = LOOKS[store('kitchen.lookMine')] ? store('kitchen.lookMine') : '';
+  var LOOKS = { sage:'Sage', kitchen:'Kitchen', dusk:'Midnight', fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+  var NEW_LOOKS = { sage:1,kitchen:1,dusk:1,fresh: 1, afterdark: 1, cookbook: 1 };
+  // 2.6.0: the house look (Settings), this screen's own pick (kitchen.lookMine), and Evening theme
+  var houseLook = LOOKS[store('kitchen.lookHouse')] ? store('kitchen.lookHouse') : 'sage', mineLook = LOOKS[store('kitchen.lookMine')] ? store('kitchen.lookMine') : '';
   var lookNight = store('kitchen.lookNight') || { on: false, from: '19:00', to: '07:00' };
   function nightNow() { if (!lookNight.on) return false; var n = nowHM(), f = lookNight.from || '19:00', t = lookNight.to || '07:00'; return f <= t ? n >= f && n < t : n >= f || n < t; }
-  function effLook() { return LOOKS[qs.get('look')] ? qs.get('look') : nightNow() ? 'afterdark' : mineLook || houseLook; }
+  function effLook() { return LOOKS[qs.get('look')] ? qs.get('look') : nightNow() ? (['sage','kitchen','dusk'].includes(mineLook||houseLook)?'dusk':'afterdark') : mineLook || houseLook; }
   var lookNow = LOOKS[qs.get('look')] ? qs.get('look') : LOOKS[store('kitchen.look')] ? store('kitchen.look') : effLook();
   function setLookAttr() {
     if (lookNow === 'classic') document.documentElement.removeAttribute('data-look'); else document.documentElement.setAttribute('data-look', lookNow);
@@ -2175,8 +2307,8 @@
     var bs = document.querySelectorAll('[data-look-set]');
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', String(bs[i].getAttribute('data-look-set') === picked));
     var h = $('lookHint');
-    if (h) h.textContent = (l === 'afterdark' && picked !== 'afterdark' ? 'After Dark is on for the evening, until ' + fmtHM(lookNight.to || '07:00') + '. ' : '') +
-      (l === 'midnight' || l === 'afterdark' ? LOOKS[l] + ' is always dark, so Light, Auto and Dark below don’t change it.' : 'Light, Auto or Dark below works with this look.');
+    if (h) h.textContent = ((l === 'afterdark'||l==='dusk') && picked !== l ? LOOKS[l]+' is on for the evening, until ' + fmtHM(lookNight.to || '07:00') + '. ' : '') +
+      (l === 'dusk' || l === 'midnight' || l === 'afterdark' ? LOOKS[l] + ' is always dark, so Light, Auto and Dark below don’t change it.' : 'Light, Auto or Dark below works with this look.');
     lookScopeRender();
     applyTheme();
   }
@@ -2197,7 +2329,7 @@
   }
   function isNight() { var now = new Date(), t = sunTimes(now); return t ? (now < t.rise || now >= t.set) : false; }
   function applyTheme() {
-    var dark = lookNow === 'midnight' || lookNow === 'afterdark' || themeMode === 'dark' || (themeMode !== 'light' && isNight());
+    var dark = lookNow === 'dusk' || lookNow === 'midnight' || lookNow === 'afterdark' || themeMode === 'dark' || (themeMode !== 'light' && isNight());
     var want = dark ? 'dark' : 'light', root = document.documentElement;
     if (root.getAttribute('data-theme') !== want) {
       root.setAttribute('data-theme', want);
@@ -2242,6 +2374,164 @@
 
   // ---------- render ----------
   var drag = null;
+  // Our Kitchen. Home only reads summaries. Existing editors handle changes.
+  var family = { history:null, freezer:null, loaded:0 };
+  function familyRefresh() {
+    if (Date.now() - family.loaded < 120000) return;
+    family.loaded = Date.now();
+    ['history'].forEach(function(key){
+      essGet('api/'+key).then(function(data){ family[key]=data; drawFamily(); }).catch(function(){family.loaded=0;});
+    });
+  }
+  function drawFamily(){
+    var d=state.data;
+    if (!d) return;
+    var box=PHONE ? $('familyPhone') : $('family'), h=family.history || {}, f=family.freezer;
+    var month=todayISO().slice(0,7), saved=0, waste=0;
+    (h.weeks || []).forEach(function(w){
+      if (String(w.week_start).slice(0,7)===month) {saved+=Number(w.savings)||0; waste+=Number(w.waste_saved)||0;}
+    });
+    var soon=state.useby && state.useby.delivered ? (state.useby.items||[]).filter(function(x){return !x.done && (x.problem || x.days_left<=1);}) : [];
+    var meal=currentMeal(d).meal, best=(h.top||[])[0], t=d.totals||{}, b=d.budget||{};
+    function tile(tab,label,value,detail){
+      return '<button class="familyTile" data-dest="'+tab+'"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(detail)+'</span></button>';
+    }
+    var date=d.delivery && Date.parse(d.delivery.start);
+    var remaining=Math.ceil((date-Date.now())/60000);
+    var due=remaining>0 ? (remaining>1440 ? Math.floor(remaining/1440)+'d '+Math.floor(remaining%1440/60)+'h' : Math.floor(remaining/60)+'h '+remaining%60+'m') : '';
+    var html='<div class="familyHead"><h2>Our Kitchen</h2><button class="btn" data-dest="essentials">+ Essentials</button></div>';
+    if (!PHONE) {
+      html+='<div class="familyShop"><button data-dest="receipt"><span>This week’s shop</span><b>'+esc($('total').textContent)+'</b></button>';
+      [['Food',t.food,b.food],['Extras',t.extras,b.extras]].forEach(function(x){
+        if (!(x[2]>0)) return;
+        var pct=Math.min(100,Math.max(0,100*x[1]/x[2]));
+        html+='<div class="familyBudget">'+x[0]+'<span>'+money(x[1])+' of '+money(x[2])+'</span><i><b style="width:'+pct+'%;'+(x[1]>x[2]?'background:#ed9368':'')+'"></b></i></div>';
+      });
+      html+='</div>';
+    }
+    html+='<div class="familyTiles">'+tile('receipt','Delivery',d.status==='delivered'?'Delivered':due?'In '+due:date?'Check delivery':'Check slot',date?fmtDay(d.delivery.start.slice(0,10),{weekday:'short',day:'numeric',month:'short'})+' · '+fmtTime(d.delivery.start):'View shop')
+      +tile('nextweek','Who’s eating',meal && !meal.away && meal.people ? String(meal.people) : 'Plan portions','Adjust next week')
+      +tile('cupboard','Use soon',soon.length?soon[0].short:'Check dates',soon.length?ubWhen(soon[0]):'Open cupboard')
+      +tile('cupboard','Freezer',f && f.on ? (f.items||[]).length+' items':'Open freezer','See meal ideas')
+      +tile('history','Saved this month',family.history?money(saved+waste):'View history',family.history?money(saved)+' offers · '+money(waste)+' waste avoided':'Offers and waste')
+      +tile('history','Family favourite',best?best.name:'Rate a meal',best?'Made '+best.times+(best.times===1?' time':' times'):'See meal history')+'</div>';
+    var pos=box.scrollTop;
+    if(box._html!==html){box.innerHTML=html;box._html=html;box.scrollTop=pos;}
+  }
+  function familyClick(e){
+    var target=e.target.closest('[data-dest]'); if(!target)return;
+    var dest=target.dataset.dest;
+    state.filter=null;
+    if(!PHONE){document.querySelector('[data-tab="'+dest+'"]').click();return;}
+    if(dest==='history'||dest==='cupboard'){
+      goView('more','#'+dest);loadHistory();loadFreezer();loadSettings();
+    } else goView(dest==='nextweek'?'week':dest,dest==='nextweek'?'#nextweek':null);
+  }
+  ['family','familyPhone'].forEach(function(id){$(id).addEventListener('click',familyClick);});
+  function swipe(el,callback){
+    var start=null;
+    el.addEventListener('touchstart',function(e){
+      start=e.touches.length===1 && !e.target.closest('button,input,a') ? e.touches[0] : null;
+    },{passive:true});
+    el.addEventListener('touchend',function(e){
+      if(!start)return;
+      var dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) callback(dx<0?1:-1);
+    },{passive:true});
+  }
+  swipe($('tHero'),function(dir){
+    if(!state.data)return;
+    var a=state.data.meals||[],i=a.indexOf(currentMeal(state.data).meal);
+    if(i<0 || !a[i+dir])return;
+    state.selected=a[i+dir].date;state.filter=null;render();
+  });
+  var screenLock=null, requestingLock=false, listener=null;
+  async function keepAwake(){
+    if(!navigator.wakeLock || screenLock || requestingLock || document.hidden || $('cook').hidden)return;
+    requestingLock=true;
+    try{
+      var lock=await navigator.wakeLock.request('screen');
+      if($('cook').hidden){await lock.release();return;}
+      screenLock=lock;
+      lock.addEventListener('release',function(){if(screenLock===lock)screenLock=null;});
+    }catch(e){}finally{requestingLock=false;}
+  }
+  document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoice();else keepAwake();});
+  function voiceLabel(){if($('voiceStep'))$('voiceStep').textContent=listener?'Stop listening':'Hands-free';}
+  function stopVoice(){
+    var active=listener;listener=null;
+    if(active){active.onend=null;active.abort();}
+    voiceLabel();
+  }
+  function voiceToggle(){
+    if(listener)return stopVoice();
+    var Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Speech||!window.isSecureContext)return toast('Voice needs HTTPS and a compatible browser. Swipe or tap to change steps.');
+    if(!confirm('Enable the microphone for this recipe? Your browser may send speech to its recognition service. Say “next step”, “previous step” or “stop listening”.'))return;
+    var mic=new Speech();listener=mic;mic.lang='en-GB';mic.continuous=true;
+    mic.onresult=function(e){
+      if(listener!==mic||!cook.go||$('cook').hidden)return;
+      var phrase=e.results[e.results.length-1][0].transcript.toLowerCase().replace(/[.!?]/g,'').trim();
+      if(phrase==='next step')cook.go(cook.step+1);
+      if(phrase==='previous step')cook.go(cook.step-1);
+      if(phrase==='stop listening')stopVoice();
+    };
+    mic.onerror=function(){if(listener===mic){stopVoice();toast('Voice unavailable. Use the step buttons.');}};
+    mic.onend=function(){if(listener===mic){listener=null;voiceLabel();toast('Voice control stopped');}};
+    try{mic.start();voiceLabel();}catch(e){stopVoice();}
+  }
+  swipe($('cook'),function(dir){if(cook.go)cook.go(cook.step+dir);});
+  function cookTools(steps){
+    keepAwake();
+    var left=steps.slice(cook.step).reduce(function(n,s){return n+(Number(s.minutes)||0);},0);
+    var bar=document.createElement('div');bar.className='cookTools';
+    bar.innerHTML='<button id="voiceStep" class="btn" type="button"></button><span></span>';
+    var now=new Date(Date.now()+left*60000);
+    bar.lastChild.textContent=left?'Timed steps finish around '+now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Swipe to change steps';
+    $('cook').querySelector('.cook-now').prepend(bar);
+    $('voiceStep').onclick=voiceToggle;voiceLabel();
+    if(!window.isSecureContext || !(window.SpeechRecognition||window.webkitSpeechRecognition)){
+      $('voiceStep').textContent='Voice help';
+      $('voiceStep').title='Voice needs HTTPS and a compatible browser';
+    }
+  }
+  // Keep the greeting on this screen only.
+  function personalHi(text){
+    var who=store('kitchen.greeting');
+    return who ? text+', '+String(who).slice(0,22) : text;
+  }
+  $('screenName').value=store('kitchen.greeting')||'';
+  $('screenName').onchange=function(){
+    store('kitchen.greeting',this.value.trim().slice(0,22));tickClock();if(state.data)renderHome(state.data,todayISO());
+  };
+  var jobWasRunning=false;
+  function showJob(){
+    if(document.hidden)return;
+    essGet('api/job').then(function(j){
+      var el=$('kitchenTask');
+      el.hidden=!j.running;
+      if(j.running)el.querySelector('span').textContent='In progress · '+String(j.task||'Updating the shop');
+      if(!j.running && jobWasRunning){family.loaded=0;load();}
+      jobWasRunning=!!j.running;
+    }).catch(function(){$('kitchenTask').hidden=true;});
+  }
+  setInterval(showJob,15000);showJob();
+
+  $('weekButtons').onclick=function(e){
+    if(e.target.tagName!=='BUTTON')return;
+    var ol=$('weekList');ol.scrollBy({left:ol.clientWidth*.8*(e.target===this.firstChild?-1:1),behavior:'smooth'});
+  };
+  $('quickCook').onclick=function(){if(!$('tCook').hidden)$('tCook').click();else openCookNow();};
+  $('shopEss').onclick=function(){goView('essentials');};
+  document.addEventListener('click',function(e){
+    var image=e.target.closest('.step-pic img,.cook-top img,.wk-icon img[data-zoom]');
+    if(!image && !e.target.closest('#tHero.has-photo'))return;
+    var pic=image?image.src:mealPic(currentMeal(state.data).meal);
+    if(!pic||!$('fullPhoto').showModal)return;
+    $('fullImage').src=pic;$('fullImage').alt=image?image.alt:$('tName').textContent;$('fullPhoto').showModal();
+  });
+  $('fullPhoto').onclick=function(){this.close();};
   function render() {
     var d = state.data; if (!d || drag) return;
     fillShopNames();
@@ -2251,7 +2541,7 @@
     var st = $('status'); st.className = 'pill ' + (d.status || 'basket'); st.textContent = labels[d.status] || d.status; st.hidden = false;
     $('total').textContent = money(o.total != null ? o.total : (d.totals || {}).total);
     if (d.delivery && d.delivery.start) $('delivery').textContent = 'Delivery ' + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
-    renderDelivery(d); renderTonight(d, today); renderStartBar(); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
+    drawFamily(); familyRefresh(); renderDelivery(d); renderTonight(d, today); renderStartBar(); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
   }
 
   function renderTonight(d, today) {
@@ -2260,7 +2550,7 @@
     $('tName').textContent = m ? m.name : 'Nothing planned';
     $('tHero').setAttribute('style', kindVars(kind.c));
     $('tIcon').innerHTML = icon(kind.k); $('tArt').innerHTML = icon(kind.k);
-    var heroPic = mealPic(m);
+    var heroPic = mealPic(m); $('heroZoom').hidden=!heroPic;
     $('tHero').classList.toggle('has-photo', !!heroPic);
     if (heroPic) $('tHero').style.setProperty('--hero-pic', 'url("' + heroPic + '")');
     if (heroPic) document.documentElement.style.setProperty('--tonight-pic', 'url("' + heroPic + '")'); else document.documentElement.style.removeProperty('--tonight-pic');
@@ -2337,6 +2627,7 @@
     var cnOk = !!(m && m.date === today && !m.away && !m.christmas && !m.started_at && nowHM() < '22:00' && cookNowSoon(m));
     $('tCookNow').hidden = !cnOk;
     $('tCookNow').onclick = function () { cookNowStart(m); };
+    $('tCookNow').textContent='Start cooking';
     $('tCook').className = cnOk ? 'btn' : 'btn solid';
     if (m && m.date === today && m.started_at && !m.christmas) $('tCook').textContent = 'Back to cooking';
     $('tFridge').className = m && m.away === 'cupboard' ? 'btn solid' : 'btn ghost';
@@ -2513,6 +2804,10 @@
       }
       ol.appendChild(li);
     });
+    var chosen=ol.querySelector('.sel');
+    if(!PHONE && chosen && ol.scrollWidth>ol.clientWidth){
+      ol.scrollLeft+=chosen.getBoundingClientRect().left-ol.getBoundingClientRect().left-(ol.clientWidth-chosen.offsetWidth)/2;
+    }
   }
 
   // ---------- 2.4.0: Cook now ----------
@@ -2749,7 +3044,7 @@
     setTimeout(function () { goRecipes(); }, 50);
   })();
 
-  // ---------- 2.6.0: look scope, After Dark in the evening, the clock, the start-cooking bar ----------
+  // ---------- 2.6.0: look scope, Evening theme, the clock, the start-cooking bar ----------
   function lookScopeRender() {
     var sc = $('lookScope'); if (!sc) return;
     var bs = sc.querySelectorAll('[data-scope]');
@@ -2768,14 +3063,16 @@
     lookNight = { on: on, from: f, to: t }; store('kitchen.lookNight', lookNight);
     $('sLookFrom').disabled = $('sLookTo').disabled = !on;
     applyLook(effLook());
-    saveSetting({ look_night: on, look_night_from: f, look_night_to: t }, on ? 'After Dark from ' + fmtHM(f) + ' until ' + fmtHM(t) : 'After Dark in the evening is off');
+    saveSetting({ look_night: on, look_night_from: f, look_night_to: t }, on ? 'Evening theme from ' + fmtHM(f) + ' until ' + fmtHM(t) : 'Evening theme is off');
   }
   ['sLookNight', 'sLookFrom', 'sLookTo'].forEach(function (id) { if ($(id)) $(id).addEventListener('change', lookNightSave); });
   // the big clock (new looks, kitchen screen) and the evening switch
   function tickClock() {
+    drawFamily();
     var t = nowHM(), h = +t.slice(0, 2), m = t.slice(3, 5);
     if ($('tcTime')) $('tcTime').innerHTML = ((h % 12) || 12) + ':' + m + '<small>' + (h < 12 ? 'am' : 'pm') + '</small>';
     if ($('tcHi')) $('tcHi').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    if ($('tcHi')) $('tcHi').textContent=personalHi($('tcHi').textContent);
     if ($('tcDate')) $('tcDate').textContent = fmtDay(todayISO(), { weekday: 'long', day: 'numeric', month: 'long' });
     var want = effLook(); if (want !== lookNow) applyLook(want);
     renderStartBar();
@@ -2800,7 +3097,7 @@
   }
   // icons for the tabs (the side menu in the new looks)
   (function () {
-    var TI = { receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', essentials: '<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6M10 13v4M14 13v4"/>',
+    var TI = { family:'<path d="M3 10L12 3l9 7v11h-6v-7H9v7H3Z"/>',receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', essentials: '<path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6M10 13v4M14 13v4"/>',
       nextweek: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9.5 15.5l2 2 3.5-4"/>', recipes: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15.5H5.5A1.5 1.5 0 0 0 4 20z"/><path d="M4 20a1.5 1.5 0 0 0 1.5 1.5H20"/><path d="M8.5 7.5h7"/>',
       kids: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.3.2 3.9 1.9 4.5 4.6"/>', changes: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
       cupboard: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 10h12M9 6v2M9 13v3"/>', history: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -3031,7 +3328,8 @@
     }
   }
   function renderTabs() {
-    document.body.setAttribute('data-view', state.view);
+    $('family').hidden=PHONE||state.tab!=='family';
+    document.body.setAttribute('data-view', state.view); $('shopEss').hidden=!PHONE||state.view!=='receipt';
     var nb = $('bnav').querySelectorAll('[data-view]');
     for (var k = 0; k < nb.length; k++) nb[k].setAttribute('aria-current', String(nb[k].getAttribute('data-view') === state.view));
     if (PHONE) {
@@ -3046,7 +3344,7 @@
     var tabs = document.querySelectorAll('[role=tab]');
     for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-tab') === state.tab));
     ['receipt', 'essentials', 'nextweek', 'recipes', 'kids', 'changes', 'history', 'cupboard', 'settings'].forEach(function (t) { $(t).hidden = state.tab !== t; });
-    $('totals').hidden = ['cupboard', 'settings', 'nextweek', 'recipes', 'history', 'kids'].indexOf(state.tab) !== -1;
+    $('totals').hidden = ['family','cupboard', 'settings', 'nextweek', 'recipes', 'history', 'kids'].indexOf(state.tab) !== -1;
     if (state.shownTab !== state.tab) { if (state.shownTab) enter($(state.tab)); state.shownTab = state.tab; }
   }
   function enter(el) { if (!el) return; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
@@ -3071,7 +3369,8 @@
   document.addEventListener('pointermove', function (e) {
     if (!drag) return;
     var ol = $('weekList'), box = ol.getBoundingClientRect();          // scroll the list when dragging near its ends
-    if (e.clientY > box.bottom - 36) ol.scrollTop += 14; else if (e.clientY < box.top + 36) ol.scrollTop -= 14;
+    if(ol.scrollWidth>ol.clientWidth){if(e.clientX>box.right-36)ol.scrollLeft+=18;else if(e.clientX<box.left+36)ol.scrollLeft-=18;}
+    else if (e.clientY > box.bottom - 36) ol.scrollTop += 14; else if (e.clientY < box.top + 36) ol.scrollTop -= 14;
     var el = document.elementFromPoint(e.clientX, e.clientY), li = el && el.closest ? el.closest('#weekList li[data-movable]') : null;
     var to = li ? li.getAttribute('data-date') : null;
     if (drag.overLi && drag.overLi !== li) drag.overLi.classList.remove('drop');
@@ -3167,7 +3466,7 @@
     var del = d.delivery || {}, delDay = del.start ? del.start.slice(0, 10) : null;
     var greet = h < 12 * 60 ? 'Good morning' : h < 17 * 60 ? 'Good afternoon' : 'Good evening';
     var sub = fmtDay(today, { weekday: 'long', day: 'numeric', month: 'long' }) + (delDay === today ? ' · ' + SHOPN() + ' delivery ' + fmtTime(del.start) + (del.end ? '–' + fmtTime(del.end) : '') : tonight && tonight.theme_name ? ' · ' + tonight.theme_name + ' night' + (tonight.tea_at ? ', tea at ' + fmtHM(tonight.tea_at) : '') : tonight && tonight.tea_at ? ' · Tea at ' + fmtHM(tonight.tea_at) : awayT ? ' · ' + awayT.name : '');
-    $('hello').innerHTML = '<b class="hb">' + greet + '</b><span class="hs">' + esc(sub) + '</span><span class="ht"><button class="icon-btn" type="button" id="helloTotal" aria-label="This week\'s shop" style="width:auto;padding:0 .9rem;border-radius:999px;font-weight:800;font-size:1rem;color:var(--ink)">' + money((d.order || {}).total != null ? d.order.total : (d.totals || {}).total) + '</button></span>';
+    $('hello').innerHTML = '<b class="hb">' + esc(personalHi(greet)) + '</b><span class="hs">' + esc(sub) + '</span><span class="ht"><button class="icon-btn" type="button" id="helloTotal" aria-label="This week\'s shop" style="width:auto;padding:0 .9rem;border-radius:999px;font-weight:800;font-size:1rem;color:var(--ink)">' + money((d.order || {}).total != null ? d.order.total : (d.totals || {}).total) + '</button></span>';
     $('helloTotal').onclick = function () { goView('receipt'); };
     // this week's shop
     var t = d.totals || {}, b = d.budget || {}, o = d.order || {};
@@ -4055,6 +4354,7 @@
     return '<div class="ub-row ' + (x.done ? 'done' : x.problem || (x.days_left <= 1 ? 'soon' : '')) + '"><span class="ub-t"><b>' + esc(x.short) + '</b><small>' + (x.done ? (x.done === 'frozen' ? 'in the freezer' : 'used') : ubWhen(x) + why) + '</small></span><span class="ub-b">' + btns + '</span></div>';
   }
   function renderUseBy() {
+    drawFamily();
     var u = state.useby, card = $('useBy'), list = $('ubList');
     var items = u && u.delivered ? u.items : [], live = items.filter(function (x) { return !x.done; });
     var urgent = live.filter(function (x) { return x.problem; }).concat(live.filter(function (x) { return !x.problem && x.days_left <= 1; }));
@@ -4264,11 +4564,12 @@
     essGet('api/recipe?date=' + m.date).then(function (j) { cook.data = j; (j.step_pics || []).forEach(function (x) { var im = new Image(); im.src = x.picture; }); renderCook(); })
       .catch(function () { cookMissing(m); });
   }
-  function closeCook() { $('cook').hidden = true; $('cook').innerHTML = ''; document.body.classList.remove('cooking'); cook.go = null; cook.startCur = null; }
+  function closeCook() { stopVoice();if(screenLock){screenLock.release();screenLock=null;} $('cook').hidden = true; $('cook').innerHTML = ''; document.body.classList.remove('cooking'); cook.go = null; cook.startCur = null; }
   function cookHeader(m, r) {
     var meta = [];
     var serves = (r && r.serves) || m.people;
-    if (serves) meta.push('Serves <b>' + esc(serves) + '</b>');
+    if (serves) meta.push('Recipe serves <b>' + esc(serves) + '</b>');
+    if (m.people && r && r.serves && String(m.people)!==String(r.serves)) meta.push('Planned for <b>'+esc(m.people)+'</b>');
     if (r) { if (r.prep_minutes) meta.push('Prep <b>' + r.prep_minutes + ' min</b>'); if (r.cook_minutes) meta.push('Cook <b>' + r.cook_minutes + ' min</b>'); }
     else if (m.cook_minutes) meta.push('About <b>' + m.cook_minutes + ' min</b>');
     var af = r && r.air_fryer && r.air_fryer.suitable ? r.air_fryer : null, afNow = af && (af.main || (cookMethod() === 'airfryer' && af.steps && af.steps.length));
@@ -4327,6 +4628,7 @@
     var spics = {}; if (!alt) (j.step_pics || []).forEach(function (x) { spics[x.index] = x; });   // step pictures are for the oven steps
     var sp = spics[cook.step];
     var main = '<div class="cook-progress"><i style="width:' + Math.round((cook.step + 1) / n * 100) + '%"></i></div><div class="cook-now"><div class="eyebrow">Step ' + (cook.step + 1) + ' of ' + n + (cur.minutes ? ' · ' + cur.minutes + ' min' : '') + '</div><p>' + esc(cur.text) + '</p>' +
+      (!sp && cook.step===0 && mealPic(m) ? '<figure class="step-pic"><img src="'+esc(mealPic(m))+'" alt="'+esc(m.name)+'"><figcaption>Finished dish</figcaption></figure>' : '') +
       (sp ? '<figure class="step-pic"><img src="' + esc(sp.picture) + '" alt="' + esc(sp.shows) + '" loading="lazy"><figcaption>' + esc(sp.shows) + '</figcaption></figure>' : '') + '</div>' +
       '<div class="cook-list">' + steps.map(function (st, i) {
         return '<button type="button" class="cstep' + (i === cook.step ? ' cur' : i < cook.step ? ' done' : '') + '" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span>' + esc(st.text) + '</span><span class="tm">' + (spics[i] ? '<span class="cam" title="Has a picture">' + icon('camera') + '</span>' : '') + (st.minutes ? '⏱ ' + st.minutes + ' min' : '') + '</span></button>';
@@ -4344,14 +4646,15 @@
     };
     wireCookHeader();
     var go = function (i) { cook.step = Math.max(0, Math.min(n - 1, i)); store(cookKey('step'), cook.step); renderCook(); };
-    cook.go = go;
+    cook.go = go; cookTools(steps);
     cook.startCur = function () { if (cur.minutes) startTimer(cur.timer || ('Step ' + (cook.step + 1)), cur.minutes, cur.timer || 'tea'); else toast('This step has no timer'); };
     $('cBack').onclick = function () { go(cook.step - 1); };
     $('cNext').onclick = function () { if (cook.step < n - 1) go(cook.step + 1); else { store(cookKey('step'), 0); closeCook(); toast(m.ckey ? 'Enjoy your tea!' : 'Enjoy! You can rate ' + m.name + ' with the thumbs after tea.'); } };
     if ($('cTimer')) $('cTimer').onclick = cook.startCur;
     var list = $('cook').querySelector('.cook-list');
     list.onclick = function (e) { var b = e.target.closest('[data-step]'); if (b) go(Number(b.getAttribute('data-step'))); };
-    var c = list.querySelector('.cur'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+    var c = list.querySelector('.cur'); if (c && c.scrollIntoView && !PHONE) c.scrollIntoView({ block: 'nearest' });
+    if(PHONE)$('cook').scrollTop=0;
     $('cook').querySelector('.cook-ings').onclick = function (e) {
       var b = e.target.closest('[data-ing]'); if (!b) return;
       var t = store(cookKey('ing')) || {}, k = b.getAttribute('data-ing'); t[k] = !t[k]; store(cookKey('ing'), t); b.classList.toggle('done', !!t[k]);
@@ -4433,7 +4736,7 @@
   var frz = { data: null, added: {}, t: null };
   function loadFreezer() {
     return essGet('api/freezer').then(function (j) {
-      frz.data = j; renderFreezer();
+      frz.data = j; family.freezer=j; drawFamily(); renderFreezer();
       clearTimeout(frz.t);
       if (j.on && j.items.length && (j.busy || (j.stale && frz.waiting))) frz.t = setTimeout(loadFreezer, 4000); else frz.waiting = false;
     }).catch(function () { /* older bot */ });
@@ -4456,7 +4759,7 @@
   $('frz').addEventListener('click', function (e) {
     if (e.target.closest('#frzNew')) {
       frz.waiting = true; renderFreezer();
-      post('api/freezer/ideas', {}).then(function (j) { frz.waiting = false; frz.data = j; renderFreezer(); toast(j.ideas.length ? j.ideas.length + ' ideas from the freezer' : 'No ideas this time'); })
+      post('api/freezer/ideas', {}).then(function (j) { frz.waiting = false; frz.data = j; family.freezer=j; drawFamily(); renderFreezer(); toast(j.ideas.length ? j.ideas.length + ' ideas from the freezer' : 'No ideas this time'); })
         .catch(function (er) { frz.waiting = false; renderFreezer(); toast('Couldn\'t get ideas: ' + er.message); });
       return;
     }
@@ -4677,7 +4980,7 @@
     $('sAppliance').value = s.appliance || 'oven';
     $('applNote').textContent = s.appliance === 'airfryer' ? 'No oven: dinners and recipes use the air fryer and hob' : s.appliance === 'both' ? 'Recipes add an air fryer way where it helps; pick Oven or Air fryer on tonight’s card' : 'Recipes are written for the oven and hob';
     $('sFrzIdeas').checked = s.freezer_ideas !== false;
-    houseLook = LOOKS[s.look] ? s.look : 'fresh'; store('kitchen.lookHouse', houseLook);
+    houseLook = LOOKS[s.look] ? s.look : 'sage'; store('kitchen.lookHouse', houseLook);
     lookNight = { on: s.look_night === true, from: s.look_night_from || '19:00', to: s.look_night_to || '07:00' }; store('kitchen.lookNight', lookNight);
     $('sLookNight').checked = lookNight.on;
     if (document.activeElement !== $('sLookFrom')) $('sLookFrom').value = lookNight.from;
@@ -4892,7 +5195,7 @@
     bkNow: ['Makes a backup straight away.', 'now'],
     sLook: ['How the kitchen page looks. Fresh is bright and clear, After Dark is dark with a big clock, Cookbook is warm and photo-led. The older looks are still here.', 'now'],
     lookScope: ['Every screen: all screens use the look you pick. This screen: only this screen (the Echo, a phone or a computer) uses it, and the rest of the house keeps its look.', 'now'],
-    sLookNight: ['Between these times every screen shows After Dark (easier on the eyes in the evening), then goes back to its own look. Uses the bot’s clock (UK time).', 'now'],
+    sLookNight: ['Between these times every screen uses its evening theme, then goes back to its own look. Uses the bot’s clock (UK time).', 'now'],
     voiceYaml: ['Makes the Home Assistant script so "Alexa, add bin bags" lands on Essentials.', 'now']
   };
   var WHEN = { now: 'Straight away', next: 'From the next plan', fill: 'From the next basket update' };
@@ -4990,7 +5293,7 @@
     var on = function (b) { return b ? 'on' : 'off'; }, days = function (l) { return l && l.length ? DAY_KEYS.filter(function (d) { return l.indexOf(d) >= 0; }).join(', ') : 'no days'; };
     var hh = s.household || {}, hc = hh.headcount || {}, ppl = DAY_KEYS.map(function (d) { var x = hc[d] || {}; return (x.adults || 0) + (x.kids || 0) + (x.toddlers || 0); });
     var lo = Math.min.apply(null, ppl), hi = Math.max.apply(null, ppl), dv = hh.delivery || {};
-    var LOOKS = { fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
+    var LOOKS = { sage:'Sage', kitchen:'Kitchen', dusk:'Midnight', fresh: 'Fresh', afterdark: 'After Dark', cookbook: 'Cookbook', photo: 'Rich and photo-led', midnight: 'Dark and premium', sunny: 'Bright and playful', classic: 'Classic' };
     var diets = (s.diets || []).map(function (k) { var x = (s.diet_list || []).filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; });
     var reg = Object.keys(s.regular_away || {}).filter(function (d) { return s.regular_away[d] && s.regular_away[d] !== 'cook'; });
     var sum = {
@@ -5010,7 +5313,7 @@
       ai: ck.ai ? ck.ai.text : '',
       pics: s.pictures === false ? 'Off' : 'Dinner pictures on' + (s.step_pictures === false ? '' : ', step pictures on'),
       voice: 'Alexa and Assist',
-      look: (LOOKS[s.look || 'fresh'] || '') + (mineLook && mineLook !== (s.look || 'fresh') ? ' · this screen ' + LOOKS[mineLook] : '') + (s.look_night ? ' · After Dark from ' + fmtHM(s.look_night_from || '19:00') : ''),
+      look: (LOOKS[s.look || 'fresh'] || '') + (mineLook && mineLook !== (s.look || 'fresh') ? ' · this screen ' + LOOKS[mineLook] : '') + (s.look_night ? ' · Evening theme from ' + fmtHM(s.look_night_from || '19:00') : ''),
       backup: ck.backup ? ck.backup.text : ''
     };
     Object.keys(sum).forEach(function (k) { var sec = setSec(k), el = sec && sec.querySelector('.sg-sum'); if (el) el.textContent = sum[k] || ''; });
@@ -5359,7 +5662,7 @@
   $('settings').addEventListener('click', function (e) { var b = e.target.closest('[data-theme-set]'); if (b) setTheme(b.getAttribute('data-theme-set')); });
   setInterval(applyTheme, 60 * 1000);                     // switches to dark at sunset, light at sunrise
   setPhone();
-  setInterval(function () { if (PHONE || !$('cook').hidden || !$('unpack').hidden || cook.timers.length) return; if (Date.now() - state.lastTouch > IDLE_MS && (state.selected || state.filter || state.tab !== 'receipt')) { state.selected = null; state.filter = null; state.tab = 'receipt'; render(); } }, 15000);
+  setInterval(function () { if (PHONE || !$('cook').hidden || !$('unpack').hidden || cook.timers.length) return; if (Date.now() - state.lastTouch > IDLE_MS && (state.selected || state.filter || state.tab !== 'family')) { state.selected = null; state.filter = null; state.tab = 'family'; render(); } }, 15000);
   setInterval(function () { load(); loadEss(); loadWish(); loadUnpack(); checkVersion(); }, REFRESH_MS);
   var pageVersion = null;
   function checkVersion() {

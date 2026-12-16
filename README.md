@@ -15,7 +15,16 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.7.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 3.0.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## 3.0.0 (December 2026)
+
+- Our Kitchen adds a family dashboard, a meal carousel, swipe navigation and full-screen photos. The phone menu now has Home, Meals, Shop, Cook and More. Open Essentials from Home or Shop.
+- Choose Sage, Midnight or Kitchen alongside the existing looks in Settings → Appearance. New installations use Sage and switch to Midnight in the evening. Saved preferences still apply. The optional greeting stays on this device.
+- Tap Hands-free in a recipe and approve the microphone to use “next step”, “previous step” and “stop listening”. Your browser may send speech to its speech service. Voice and automatic screen wake require browser support and a secure connection. Use touch controls on ordinary LAN HTTP.
+- Cooking times are estimates from timed steps. Tap a step picture to enlarge it. On the first step the finished meal appears if there is no step picture.
+
+For offline layout tests, install the project dependencies and Chrome and run `node tests/kitchen.cjs`. Microphone and wake lock are simulated.
 
 ## Basket checks in 2.7
 

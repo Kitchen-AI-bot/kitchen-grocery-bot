@@ -1,0 +1,59 @@
+// Run with node tests/kitchen.cjs after installing the project's Playwright dependency and Chrome.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const meals = ['Pasta','Tacos','Curry','Stew','Soup','Salad','Roast'].map((name,i)=>({
+  date:'2026-12-'+(14+i), day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i], name,
+  people:'4 adults', start_at:'17:30', tea_at:'18:00', ingredients:[], item_ids:[], cost:5, has_recipe:true
+}));
+const receipt = {version:2,week_start:meals[0].date,mode:'basket',status:'basket',
+  budget:{food:75,extras:15},totals:{food:42,extras:12,total:54},meals,items:[],cupboard:[],settings:{look:'sage'}};
+const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history':{weeks:[],top:[]},
+  'api/job':{running:false},'api/recipe':{recipe:{ingredients:[],steps:[{text:'First step',minutes:1},{text:'Second step',minutes:2}]}}};
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try {
+  const p=await browser.newPage();
+  p.setDefaultTimeout(3000);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('dialog',d=>d.accept());
+  await p.addInitScript(()=>{
+    window.SpeechRecognition=class {start(){window.listen=this;}abort(){window.listen=null;}};
+    Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>({release(){window.released=true;},addEventListener(){}})}});
+  });
+  await p.route('**/*',async route=>{
+    const k=new URL(route.request().url()).pathname.slice(1);
+    if(k==='kitchen')return route.fulfill({path:'public/kitchen.html',contentType:'text/html'});
+    if(k.startsWith('fonts/') && fs.existsSync('public/'+k))return route.fulfill({path:'public/'+k});
+    return api[k]?route.fulfill({json:api[k]}):route.fulfill({status:404,body:''});
+  });
+  for(const [width,height,look] of [[1280,800,'sage'],[1024,600,'dusk'],[800,480,'kitchen'],[390,844,'fresh'],[360,780,'sage']]){
+    await p.setViewportSize({width,height});
+    await p.goto('http://localhost/kitchen?date=2026-12-16&time=16:30&look='+look);
+    await p.waitForSelector('#weekList li',{state:'attached'});
+    assert.equal(await p.textContent('#tName'),'Curry');
+    assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);
+    if(width>760){
+      await p.click('#family [data-dest=receipt]');
+      assert(await p.isVisible('#receipt'));
+      await p.click('[data-tab=family]');
+      assert(await p.isVisible('#family'));
+    }else{
+      await p.click('#bnav [data-view=week]');
+      await p.click('#weekList li:nth-child(4) button');
+      assert.equal(await p.textContent('#tName'),'Stew');
+      await p.click('#quickCook'); await p.click('#voiceStep');
+      await p.evaluate(()=>window.listen.onresult({results:[[{transcript:'next step'}]]}));
+      assert.equal(await p.textContent('.cook-now p'),'Second step');
+      await p.click('#cookClose');
+      assert(await p.evaluate(()=>!window.listen && window.released));
+      await p.click('#bnav [data-view=receipt]');
+      await p.click('#shopEss');
+      assert(await p.isVisible('#essentials'));
+    }
+    console.log(look,width,'passed');
+  }
+  assert.deepEqual(errors,[]);
+ } finally {await browser.close();}
+})();

@@ -1,6 +1,6 @@
 {
-  "name": "Kitchen",
-  "short_name": "Kitchen",
+  "name": "Our Kitchen",
+  "short_name": "Our Kitchen",
   "description": "This week's dinners, shop, essentials and recipes",
   "start_url": "/kitchen?app=1",
   "scope": "/",

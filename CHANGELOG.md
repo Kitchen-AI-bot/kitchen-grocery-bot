@@ -1,5 +1,12 @@
 # Changes
 
+## 3.0.0 (December 2026)
+
+- Our Kitchen adds a family dashboard, a meal carousel, swipe navigation and full-screen photos. The phone menu now has Home, Meals, Shop, Cook and More. Open Essentials from Home or Shop.
+- Choose Sage, Midnight or Kitchen alongside the existing looks in Settings → Appearance. New installations use Sage and switch to Midnight in the evening. Saved preferences still apply. The optional greeting stays on this device.
+- Tap Hands-free in a recipe and approve the microphone to use “next step”, “previous step” and “stop listening”. Your browser may send speech to its speech service. Voice and automatic screen wake require browser support and a secure connection. Use touch controls on ordinary LAN HTTP.
+- Cooking times are estimates from timed steps. Tap a step picture to enlarge it. On the first step the finished meal appears if there is no step picture.
+
 ## 2.7.0 (December 2026)
 
 - Start with an empty basket on upgrade. Refills and Skip now stop on unverified products or changed quantities.

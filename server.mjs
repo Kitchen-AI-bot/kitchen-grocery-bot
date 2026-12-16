@@ -837,7 +837,7 @@ async function readJpeg(req, optional) {
   return [200, buf];
 }
 let cookNowBusy = false, cookbookBusy = false;
-const LOOK_KEYS = ["fresh", "afterdark", "cookbook", "photo", "midnight", "sunny", "classic"];   // Settings → Appearance
+const LOOK_KEYS = ["sage","dusk","kitchen","fresh", "afterdark", "cookbook", "photo", "midnight", "sunny", "classic"];   // Settings → Appearance
 async function cupboardScan(req) {
   const chunks = []; let size = 0;
   for await (const ch of req) { size += ch.length; if (size > 6e6) return [413, { error: "photo too big (6 MB max)" }]; chunks.push(ch); }
@@ -1970,7 +1970,7 @@ http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && p === "/api/receipt") {
     const r = readJSON(DATA + "receipt-latest.json");
-    return r ? send(200, r) : send(404, { error: "no receipt yet" });
+    return r ? send(200, { ...r, app_version: VERSION }) : send(404, { error: "no receipt yet" });
   }
   if (req.method === "GET" && p === "/api/job") return send(200, { running, ...job });
   if (req.method === "GET" && p === "/api/settings") return send(200, settingsView());
