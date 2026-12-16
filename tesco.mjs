@@ -3,6 +3,7 @@
 // Usage: node tesco.mjs           preview only: writes data/basket-preview.json, never touches the basket
 //        node tesco.mjs --fill    preview, then makes the shop basket match it (adds, changes, removes our lines)
 // Never checks out or pays. In config "fill_mode": "list", --fill leaves the basket alone.
+import { fill, session, refreshTotals } from "./basket.mjs";
 import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
@@ -12,7 +13,7 @@ import {
 import { wasteCheck, isDrink, packSize, recentBuys } from "./waste.mjs";
 import { dayMealsOn, dayMealBudget } from "./daymeals.mjs";
 import { christmasShopping } from "./christmas.mjs";
-import { orderCheck, basketProof, problemText } from "./mealcheck.mjs";
+import { orderCheck, problemText } from "./mealcheck.mjs";
 
 const c = cfg();
 const SHOP = shop();                       // Tesco or Sainsbury's
@@ -480,7 +481,7 @@ const runCheck = () => {
   console.log(`\n=== ORDER CHECK ===\n${oc.ok ? `All ${oc.checked} dinners have what they need.` : oc.problems.map(p => "  ! " + problemText(p)).join("\n")}`);
 };
 runCheck();
-writeJSON(DATA + "basket-preview.json", preview);
+if (!FILL || c.fill_mode === "list") writeJSON(DATA + "basket-preview.json", preview);
 
 // ---------- 5. make the basket match (only with --fill) ----------
 if (!FILL) { console.log("\n(Preview only. Nothing was added to your basket. Add --fill to fill it.)"); process.exit(0); }
@@ -497,106 +498,20 @@ if (xmasItems > maxXmas) { console.error(`\nSTOP: ${xmasItems} Christmas dinner 
 if (budgeted > (c.weekly_budget_gbp + DM_BUDGET.total) * 1.15) { console.error(`\nSTOP: £${budgeted.toFixed(2)} is more than 15% over the £${r2(c.weekly_budget_gbp + DM_BUDGET.total)} budget.`); process.exit(1); }
 if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not found and will be skipped.`);
 
-const ownedPath = DATA + "basket-owned.json";
-const ownedFile = readJSON(ownedPath, { skus: [] }) || {};
-const owned = new Set((shop().id === (ownedFile.shop || "tesco") ? ownedFile.skus || [] : []).map(String));   // lines we put in this shop's basket
-const ours = new Set([...owned, ...all.flatMap(l => (l.cands || [l]).map(x => String(x.sku)))]);
-const before = basketeer("basket", "get");
-const inBasket = new Map((before.items || []).map(i => [String(i.sku), Number(i.quantity)]));
-const offSkus = new Set((before.items || []).filter(i => i.available === false).map(i => String(i.sku)));   // in the basket, but not available for the slot
-const foreign = (before.items || []).filter(i => !ours.has(String(i.sku)));
-if (foreign.length) {
-  console.error(`\nSTOP: your ${SHOP.name} basket contains items that are not part of this plan:`);
-  foreign.forEach(i => console.error(`  ${i.quantity} x ${i.title || "product " + i.sku}`));
-  console.error(`Remove them in ${SHOP.site} first and run again.`);
+const limit = r2((c.weekly_budget_gbp + DM_BUDGET.total) * 1.15);
+let result;
+try {
+  result = fill(all, limit, session({store: SHOP.id}));
+} catch (error) {
+  console.error("STOP: " + error.message.split("\n")[0]);
   process.exit(1);
 }
-
-console.log("\nUpdating basket...");
-const chosen = new Map(), swapped = [], skipped = [];   // sku -> quantity we want in the basket
-for (const l of all) {
-  const options = l.cands && l.cands.length ? l.cands : [{ sku: l.sku, title: l.title, price: l.price, cc: l.cc }];
-  let done = false;
-  for (let i = 0; i < options.length && !done; i++) {
-    const o = options[i];
-    const sku = String(o.sku);
-    const want = (chosen.get(sku) || 0) + l.qty;   // two search terms can land on the same product: add them up
-    if (offSkus.has(sku) && i < options.length - 1) { console.log(`  unavailable for your slot: ${o.title}`); continue; }   // try the next match instead
-    if (inBasket.get(sku) === want) { done = true; chosen.set(sku, want); console.log(`  ok  ${want} x ${o.title}`); }
-    else {
-      try {
-        basketeer("basket", "set", sku, String(want));
-        inBasket.set(sku, want);
-        console.log(`  set ${want} x ${o.title}${i ? "   (substitute)" : ""}`);
-        done = true; chosen.set(sku, want);
-      } catch (e) {
-        const msg = String(e.stderr || e.message);
-        if (/Unavailable/i.test(msg)) { console.log(`  unavailable for your slot: ${o.title}`); continue; }
-        console.log(`  FAILED (${msg.trim().split("\n")[0]}): ${o.title}`);
-        break;
-      }
-    }
-    if (done && i) {
-      swapped.push(`${l.title}  ->  ${o.title}`);
-      Object.assign(l, { fill_status: "substituted", wanted: l.title, sku: o.sku, title: o.title, price: o.price, cc: o.cc, clubcard: o.cc ? o.cc.text : null });
-      const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(o.title);
-    } else if (done) l.fill_status = "ok";
-  }
-  if (!done) { l.fill_status = "not_added"; skipped.push(`${l.qty} x ${l.title}   (for: ${l.for})`); }
-}
-for (const sku of owned) {
-  if (!chosen.has(sku) && inBasket.has(sku)) {
-    try { basketeer("basket", "remove", sku); console.log(`  removed sku ${sku} (no longer needed)`); } catch (e) { console.log(`  could not remove sku ${sku}`); }
-  }
-}
-// ---------- 5b. basket proof: read the real basket back and check every product we set is there, by product number ----------
-let after = basketeer("basket", "get");
-let short = basketProof(chosen, after);
-const proofN = chosen.size;
-if (short.length) {
-  console.log(`\nBasket proof: ${short.length} product(s) not in the ${SHOP.name} basket as asked, trying once more...`);
-  const offNow = new Set((after.items || []).filter(i => i.available === false).map(i => String(i.sku)));
-  for (const x of short) {
-    if (!x.unavailable) { try { basketeer("basket", "set", x.sku, String(x.want)); } catch (e) { console.log(`  still FAILED: sku ${x.sku}`); } continue; }
-    // not available for the slot: the next good match instead, like an unavailable product when it's first added
-    for (const l of all.filter(l => String(l.sku) === x.sku)) {
-      const alt = (l.cands || []).find(o => String(o.sku) !== x.sku && !offNow.has(String(o.sku)));
-      if (!alt) continue;
-      const altWant = (chosen.get(String(alt.sku)) || 0) + l.qty;
-      try {
-        basketeer("basket", "set", String(alt.sku), String(altWant));
-        chosen.set(String(alt.sku), altWant);
-        const left = (chosen.get(x.sku) || 0) - l.qty;
-        if (left > 0) { basketeer("basket", "set", x.sku, String(left)); chosen.set(x.sku, left); } else { basketeer("basket", "remove", x.sku); chosen.delete(x.sku); }
-        console.log(`  set ${altWant} x ${alt.title}   (substitute: ${l.title} isn't available for your slot)`);
-        swapped.push(`${l.title}  ->  ${alt.title}`);
-        Object.assign(l, { fill_status: "substituted", wanted: l.wanted || l.title, sku: alt.sku, title: alt.title, price: alt.price, cc: alt.cc, clubcard: alt.cc ? alt.cc.text : null });
-        const k = cost(l); l.line_total = k.total; l.shelf_total = k.shelfTotal; l.short = shortName(alt.title);
-      } catch (e) { console.log(`  substitute FAILED: ${alt.title}`); }
-    }
-  }
-  after = basketeer("basket", "get");
-  short = basketProof(chosen, after);
-}
-for (const x of short) {
-  for (const l of all.filter(l => String(l.sku) === x.sku && l.fill_status !== "not_added")) {
-    l.fill_status = "not_added";
-    l.not_added_why = x.unavailable ? `${SHOP.name} says it's not available for your slot` : `${SHOP.name}'s basket didn't keep it (${x.have} of ${x.want} there)`;
-    skipped.push(`${l.qty} x ${l.title}   (for: ${l.for}) - ${l.not_added_why}`);
-  }
-  if (!x.have) chosen.delete(x.sku);
-}
-preview.basket_proof = { at: new Date().toISOString(), checked: proofN, short };
-console.log(short.length ? `Basket proof: ${short.length} product(s) missing from the real basket (listed under NOT ADDED).` : `Basket proof: all ${proofN} products are in the real ${SHOP.name} basket.`);
-writeJSON(ownedPath, { shop: SHOP.id, skus: [...chosen.keys()], at: new Date().toISOString() });
-// essentials the shop wouldn't take don't count towards what you'll pay
-const essMissed = essentialLines.filter(l => l.fill_status === "not_added");
-if (essMissed.length) {
-  preview.totals.essentials = sum(essentialLines.filter(l => l.fill_status !== "not_added"));
-  preview.totals.total = r2(preview.totals.budgeted + preview.totals.essentials);
-  preview.totals.shelf = r2(preview.totals.shelf - shelfSum(essMissed));
-  preview.totals.savings = r2(preview.totals.shelf - preview.totals.total);
-}
+const {after, checked} = result;
+const swapped = all.filter(l => l.fill_status === "substituted").map(l => l.wanted + " -> " + l.title);
+const skipped = all.filter(l => l.fill_status === "not_added").map(l => l.qty + " x " + l.title + " (" + l.not_added_why + ")");
+preview.basket_proof = { at: new Date().toISOString(), checked, short: [] };
+console.log("Verified " + checked + " products against the shop basket.");
+refreshTotals(preview);
 // which essentials made it into the basket (so taps after checkout can go to next week instead)
 writeJSON(DATA + "essentials-filled.json", { week: plan.week_start || null, at: new Date().toISOString(),
   items: Object.fromEntries(essentialLines.filter(l => !l.carried && !l.christmas && l.fill_status && l.fill_status !== "not_added").map(l => [l.essential_id, l.qty])) });
@@ -606,11 +521,11 @@ writeJSON(DATA + "basket-preview.json", preview);   // now with fill_status on e
 if (plan.week_start) {                                  // what this week's shop bought: next weeks' waste check and the price watch read it
   const bought = readJSON(DATA + "bought.json", { weeks: [] });
   const entry = { week_start: plan.week_start, at: new Date().toISOString(),
-    items: all.filter(l => l.fill_status && l.fill_status !== "not_added" && !l.christmas).map(l => ({ sku: String(l.sku), title: l.title, term: l.term, qty: l.qty, price: l.price, unit: r2(cost(l).total / Math.max(1, l.qty)), group: l.essential ? "essential" : l.staple ? "staple" : l.extra ? "extra" : "meal" })) };
+    items: all.filter(l => l.fill_status && l.fill_status !== "not_added" && !l.christmas).map(l => ({ sku: String(l.sku), title: l.title, term: l.term, qty: l.qty, price: l.price, unit: r2(l.line_total / Math.max(1, l.qty)), group: l.essential ? "essential" : l.staple ? "staple" : l.extra ? "extra" : "meal" })) };
   bought.weeks = [...(bought.weeks || []).filter(w => w.week_start !== plan.week_start), entry].sort((a, b) => (a.week_start < b.week_start ? -1 : 1)).slice(-16);
   writeJSON(DATA + "bought.json", bought);
 }
-console.log(`\nBasket now has ${(after.items || []).length} lines, ${SHOP.name} guide price £${after.guidePrice} (our estimate £${total.toFixed(2)})`);
+console.log(`\nBasket now has ${(after.items || []).length} lines, ${SHOP.name} guide price £${after.guidePrice} (our estimate £${preview.totals.total.toFixed(2)})`);
 if (swapped.length) { console.log("\nSubstituted because first choice was unavailable:"); swapped.forEach(x => console.log("  " + x)); }
 if (skipped.length) { console.log("\nNOT ADDED (check these by hand):"); skipped.forEach(x => console.log("  " + x)); }
 const hist2 = readJSON(exHistPath, { weeks: [] });

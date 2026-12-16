@@ -15,7 +15,19 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 2.6.1**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 2.7.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## Basket checks in 2.7
+
+Start the first fill after upgrading with an empty basket. Finish any existing shop first. Older versions recorded product numbers without quantities, so the bot cannot safely take over a non-empty basket from them.
+
+The bot checks products and quantities before changing or clearing the basket. If you edit it manually, the bot pauses. You can finish that shop yourself, or restore the last verified quantities and retry. Avoid editing while a fill runs. The shop does not make a read and a write one indivisible operation.
+
+After an interruption, retry the same fill. The local journal in data/basket-owned.json lets the bot recognise the last confirmed state or one pending change. A retry uses absolute quantities. It does not undo earlier changes. Keep the data directory persistent and use one bot instance per account.
+
+Substitutions are checked against the existing limit of 115% of the weekly budget plus day-meal allowance combined. Essentials and Christmas items remain outside that limit. Offers and prices are estimates. Check the shop total before paying. Extra verification reads can make fills slower.
+
+Run the offline regression suite with `npm test` from the repository root. The command test uses a temporary simulated shop.
 
 ## What's new in 2.6
 

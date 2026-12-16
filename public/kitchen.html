@@ -2922,7 +2922,7 @@
       var meals = days.map(function (dd) { var m = (d.meals || []).filter(function (mm) { return mm.dow === dd && !mm.away; })[0]; return m ? m.name : ''; }).filter(Boolean);
       var t = (x.titles || []).join(', ') || 'Product ' + x.sku;
       out.push({ day: days.length ? days.join(', ') : null, title: t.charAt(0).toUpperCase() + t.slice(1), meal: days.length ? meals.join(', ') : GROUPS[x['for']] || x['for'] || '', kind: 'basket',
-        why: x.unavailable ? SHOPN() + ' says it\'s not available for your slot' : x.have ? 'only ' + x.have + ' of ' + x.want + ' in the ' + SHOPN() + ' basket' : 'not in the ' + SHOPN() + ' basket any more' });
+        why: x.have > x.want ? 'Basket has ' + x.have + ', expected ' + x.want + '. Check your own additions before refilling.' : x.unavailable ? SHOPN() + ' says it\'s not available for your slot' : x.have ? 'only ' + x.have + ' of ' + x.want + ' in the ' + SHOPN() + ' basket' : 'not in the ' + SHOPN() + ' basket any more' });
     });
     return out;
   }

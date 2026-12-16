@@ -1,5 +1,11 @@
 # Changes
 
+## 2.7.0 (December 2026)
+
+- Start with an empty basket on upgrade. Refills and Skip now stop on unverified products or changed quantities.
+- Retry interrupted fills using a per-change journal. Verify exact quantities before reporting success.
+- Recheck substitutes against the existing budget limit and recalculate offers, meal costs and totals after filling.
+
 ## 2.6.1 (December 2026)
 
 ### Double check: no more doubles in the basket

@@ -25,6 +25,7 @@ import { christmasView, christmasSetup, christmasAdd, planChristmas, christmasEr
 import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
+import { quantities } from "./basket.mjs";
 import { basketProof, problemText } from "./mealcheck.mjs";
 import { KIDS_TEAS, KIDS_TEA_NAMES, KIDS_LUNCHES, KIDS_LUNCH_NAMES, kidsTeaDays, kidsLunchDays, pickKidsTeas, kidsTeaOptions } from "./kidstea.mjs";
 import { buildCosts } from "./costs.mjs";
@@ -203,12 +204,6 @@ async function weekly() {
       pv = await run("node", ["tesco.mjs"]);
       if (pv.code !== 0) { endJob(false, "pricing failed"); return await fail("pricing", pv, true); }
     }
-    if (!listMode) {
-      // only now, with the new week priced, empty the old basket and refill it
-      const clr = await run("node", ["clearbasket.mjs"]);
-      if (clr.code !== 0) { endJob(false, "basket clear failed"); return await fail("basket clear", clr, true); }
-      fs.rmSync(DATA + "basket-owned.json", { force: true });
-    }
     const fill = listMode ? pv : await run("node", ["tesco.mjs", "--fill"]);
     if (fill.code !== 0) { endJob(false, "basket fill failed"); return await fail("basket fill", fill, true); }
     await run("node", ["saveplan.mjs"]);
@@ -347,6 +342,10 @@ async function skip() {
   try {
     await ensureDisplay();
     const r = await run("node", ["clearbasket.mjs"]);
+    if (r.code !== 0) {
+      endJob(false, "Could not verify or clear the basket. Review it in the shop.");
+      return { ok: false, msg: "Review the basket in the shop before skipping." };
+    }
     let undone = false;
     try {
       const p = plan();
@@ -434,7 +433,7 @@ function settingsChecks() {
 const checkNow = () => { try { return (buildReceipt().order_check) || null; } catch { return null; } };
 function checkLines(oc = checkNow()) {
   if (!oc) return [];
-  return [...(oc.problems || []).map(problemText), ...((oc.proof && oc.proof.short) || []).map(x => `${(x.titles || ["product " + x.sku]).join(", ")}: ${x.unavailable ? "not available for your slot" : x.have ? `only ${x.have} of ${x.want} in the basket` : "not in the basket"}`)];
+  return [...(oc.problems || []).map(problemText), ...((oc.proof && oc.proof.short) || []).map(x => `${(x.titles || ["product " + x.sku]).join(", ")}: ${x.have > x.want ? "unexpected quantity " + x.have + " (expected " + x.want + ")" : x.unavailable ? "not available for your slot" : x.have ? `only ${x.have} of ${x.want} in the basket` : "not in the basket"}`)];
 }
 // a phone notification when something's missing (the Home Assistant message carries it too)
 async function orderCheckAlert(why, oc = checkNow()) {
@@ -451,9 +450,10 @@ async function liveProof() {
   const r = await run(...shopCmd(["basket", "get"]));
   if (r.code !== 0) return { ok: false, error: LOGIN.test((r.out || "") + (r.err || "")) ? "signin" : "couldn't read the basket" };
   let b; try { b = JSON.parse(r.out); } catch { return { ok: false, error: "couldn't read the basket" }; }
+  try { quantities(b); } catch { return { ok: false, error: "Cannot verify basket quantities" }; }
   const lines = [...(pv.dinnerLines || []), ...(pv.dayMealLines || []), ...(pv.extraLines || []), ...(pv.staples || []), ...(pv.essentialLines || [])].filter(l => l.sku && l.fill_status !== "not_added");
   const want = new Map(); for (const l of lines) want.set(String(l.sku), (want.get(String(l.sku)) || 0) + (Number(l.qty) || 1));
-  const short = basketProof(want, b).map(x => { const ls = lines.filter(l => String(l.sku) === x.sku); return { ...x, titles: ls.map(l => l.short || shortName(l.title)), for: [...new Set(ls.map(l => l.for))].join(", ") }; });
+  const short = basketProof(want, b).map(x => { const ls = lines.filter(l => String(l.sku) === x.sku); return { ...x, titles: ls.length ? ls.map(l => l.short || shortName(l.title)) : ["product " + x.sku], for: [...new Set(ls.map(l => l.for))].join(", ") }; });
   const out = { week: pv.week_start, at: new Date().toISOString(), checked: want.size, short, ok: !short.length };
   writeJSON(DATA + "ordercheck-live.json", out);
   return out;

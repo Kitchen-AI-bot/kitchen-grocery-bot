@@ -192,7 +192,7 @@ export function orderCheck(plan, preview, { stapleText = "", breadOK = true } = 
 }
 export const problemText = p => `${p.day} ${p.meal}: ${p.item} (${p.why})`;
 
-// the real basket against what we asked for: sku -> quantity wanted. Returns the ones short or not there at all.
+// the real basket against what we asked for: sku -> quantity wanted. Report missing, unavailable, excess and unexpected products.
 export function basketProof(want, basket) {
   const have = new Map();
   for (const i of (basket && basket.items) || []) {
@@ -203,7 +203,10 @@ export function basketProof(want, basket) {
   const short = [];
   for (const [sku, q] of want) {
     const h = have.get(String(sku));
-    if (!h || h.qty < q || h.off) short.push({ sku: String(sku), want: q, have: h ? h.qty : 0, unavailable: !!(h && h.off) });
+    if (!h || h.qty !== q || h.off) short.push({ sku: String(sku), want: q, have: h ? h.qty : 0, unavailable: !!(h && h.off) });
+  }
+  for (const [sku,h] of have) {
+    if (!want.has(sku)) short.push({sku, want: 0, have: h.qty, unavailable: h.off});
   }
   return short;
 }

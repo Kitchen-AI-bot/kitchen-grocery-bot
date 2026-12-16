@@ -1,0 +1,19 @@
+name: Offline basket checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  basket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: |
+          for file in *.mjs; do
+            node --check "$file"
+            cmp "$file" "kitchen_grocery_bot/bot/$file"
+          done
+          diff -r public kitchen_grocery_bot/bot/public
