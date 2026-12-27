@@ -6,9 +6,10 @@ const meals = ['Pasta','Tacos','Curry','Stew','Soup','Salad','Roast'].map((name,
   date:'2026-12-'+(14+i), day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i], name,
   people:'4 adults', start_at:'17:30', tea_at:'18:00', ingredients:[], item_ids:[], cost:5, has_recipe:true
 }));
-const receipt = {version:2,week_start:meals[0].date,mode:'basket',status:'basket',
+const receipt = {version:2,shop:{id:"tesco",name:"Tesco"},week_start:meals[0].date,mode:'basket',status:'basket',
   budget:{food:75,extras:15},totals:{food:42,extras:12,total:54},meals,items:[],cupboard:[],settings:{look:'sage'}};
-const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history':{weeks:[],top:[]},
+const tomorrow={date:'2026-12-15',start:'18:00',end:'19:00',fee:3};
+const api = {'api/delivery-options':{week:meals[0].date,days:[{date:meals[0].date,full:true},{date:tomorrow.date,best:tomorrow}],fallback:true,suggested:tomorrow},'api/receipt':receipt,'api/settings':receipt.settings,'api/history':{weeks:[],top:[]},
   'api/job':{running:false},'api/recipe':{recipe:{ingredients:[],steps:[{text:'First step',minutes:1},{text:'Second step',minutes:2}]}}};
 (async()=>{
  api['api/dinner-ideas']=(await import('../dinner-ideas.mjs')).dinners;
@@ -45,6 +46,8 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     await p.setViewportSize({width,height});
     await p.goto('http://localhost/kitchen?date=2026-12-16&time=16:30&look='+look);
     await p.waitForSelector('#weekList li',{state:'attached'});
+    await p.waitForSelector('.deliveryPicks:has-text("Try the next day")');
+    assert.match(await p.locator('.deliveryPicks:visible').innerText(),/6pm.*7pm.*£3/);
     assert.equal(await p.textContent('#tName'),'Curry');
     assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);
     await p.click((width>760?'#family':'#familyPhone')+' [data-discover]');

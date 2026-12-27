@@ -3,7 +3,7 @@
 //   { slot: { start: "2026-12-08T19:00:00Z", end: "…" } }, { deliverySlot: { startDateTime, endDateTime } },
 //   { slotStart, slotEnd }, { deliveryDate: "2026-12-08", slotTime: "19:00-20:00" }, epoch milliseconds, …
 // Returns { date: "YYYY-MM-DD", start: "HH:MM" | null, end: "HH:MM" | null, from: [paths used] } in London time, or null.
-import { londonClock, minsToHHMM, hhmmToMins } from "./lib.mjs";
+import { londonClock, minsToHHMM, hhmmToMins, addDays } from "./lib.mjs";
 
 const SKIP = /item|product|line|substitut|refund|payment|card|address|customer|placed|created|updated|modified|amend|cut.?off|expir|birth|last|history|ordered.?at|order.?date|submitted|confirmed/i;
 const SLOTISH = /slot|deliver|window|booking|fulfil|collection/i;
@@ -83,4 +83,31 @@ export function fillSlot(slot, usual) {
   const st = slot.start || (slot.end ? minsToHHMM(hhmmToMins(slot.end) - len) : usual.start);
   const en = slot.end || minsToHHMM(hhmmToMins(st) + len);
   return { date: slot.date, start: st, end: en };
+}
+
+// Availability is a suggestion only. The confirmed order drives meal changes.
+export function deliveryOptions(rows, preferred, now = Date.now()) {
+  const target = hhmmToMins(preferred.start);
+  const days = [preferred.date, addDays(preferred.date, 1)].map(date => {
+    const offers = [];
+    let seen = false, unknown = false;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const start = when(row?.start), end = when(row?.end);
+      if (start?.date !== date) continue;
+      seen = true;
+      if (row.status === 'Unavailable' || Date.parse(row.start) <= now) continue;
+      if (row.status !== 'Available' || !Number.isFinite(Date.parse(row.start)) ||
+          end?.date !== date || end.mins <= start.mins) { unknown = true; continue; }
+      offers.push({date, start:minsToHHMM(start.mins), end:minsToHHMM(end.mins),
+        fee:Number.isFinite(row.charge) ? row.charge : null});
+    }
+    const distance = s => Math.abs(hhmmToMins(s.start) - target);
+    offers.sort((a,b) => distance(a)-distance(b) ||
+      Number(b.end===preferred.end)-Number(a.end===preferred.end) ||
+      (a.fee ?? Infinity)-(b.fee ?? Infinity));
+    return {date, best:offers[0] || null, full:seen && !unknown && !offers.length};
+  });
+  const [first, second] = days;
+  return {checked:new Date(now).toISOString(), days,
+    suggested:first.best || second.best, fallback:!first.best && !!second.best};
 }

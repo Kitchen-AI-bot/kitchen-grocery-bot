@@ -13,7 +13,8 @@ import {
   shop, shopCmd, essProduct, DIETS, SPICE, keySteps, stepPicKey, APPLIANCES,
   weekDelivery, deliveryMoved, dinnerHeadcount, planConfig, mealMinutes, AWAY_NAMES,
 } from "./lib.mjs";
-import { fillSlot } from "./slot.mjs";
+import { execFile } from "node:child_process";
+import { fillSlot, deliveryOptions } from "./slot.mjs";
 import { relayout, remapPreview, remapRecipes } from "./reshuffle.mjs";
 import { VERSION } from "./version.mjs";
 import { runPriceWatch, monthSummary, monthName, priceHistory } from "./pricewatch.mjs";
@@ -908,8 +909,36 @@ function wasteText(r) {
   return w.slice(0, 4).map(x => `${x.short || shortName(x.title)} (${x.why})`).join(", ") + (w.length > 4 ? ` and ${w.length - 4} more` : "") + ` · saved ${money(r.totals.waste_saved)}`;
 }
 // after Sunday's shop: what the waste check took out and what the price watch spotted, in one notification
+// Share one read-only Tesco lookup across all kitchen screens.
+let slotCache, slotPending;
+async function checkDeliveryOptions(r, refresh=false) {
+  if (shop().id !== "tesco" || r?.shop?.id !== "tesco" || r.status !== "basket" || !r.week_start) return null;
+  const preferred = weekDelivery(cfg(), r.week_start);
+  const key = [r.week_start,preferred.date,preferred.start,preferred.end].join("/");
+  if (slotCache?.key === key && Date.now()-slotCache.at < (refresh ? 15000 : 300000)) return slotCache.result;
+  if (!slotPending) {
+    const [cmd,args] = shopCmd(["slots"]);
+    slotPending = new Promise(resolve => {
+      execFile(cmd,args,{cwd:APP,timeout:15000,maxBuffer:2000000},(error,out)=>{
+        try { resolve(error ? null : JSON.parse(out)); } catch { resolve(null); }
+      });
+    }).finally(()=>{ slotPending=null; });
+  }
+  const rows = await slotPending;
+  const result = {week:r.week_start,...deliveryOptions(rows,preferred)};
+  slotCache = {key,at:Date.now(),result};
+  return result;
+}
+
 async function sundaySummary(r, pw) {
   const st = settings(), parts = [];
+  const options = st.push_delivery === false ? null : await checkDeliveryOptions(r,true);
+  if (options) {
+    const pick = options.suggested;
+    parts.push(pick ? (options.fallback ? "Try the next day" : "Suggested Tesco delivery") +
+      " · " + slotText(pick) + (pick.fee==null ? "" : " ("+money(pick.fee)+")") +
+      ". Confirm in Tesco." : "No delivery time confirmed. Check both days in Tesco.");
+  }
   const w = (r && r.waste) || [];
   if (w.length) parts.push(`Waste check took off ${w.length} thing${w.length > 1 ? "s" : ""} (saved ${money(r.totals.waste_saved)}): ${w.slice(0, 3).map(x => `${x.short || shortName(x.title)} (${x.why})`).join(", ")}${w.length > 3 ? "…" : "."}`);
   if (pw && pw.ok && st.price_watch !== false) {
@@ -920,8 +949,8 @@ async function sundaySummary(r, pw) {
     if (bits.length) parts.push("Prices: " + bits.join("; ") + ".");
   }
   if (!parts.length) return false;
-  const title = w.length && parts.length > 1 ? `Saved ${money(r.totals.waste_saved)} · price watch` : w.length ? `Waste check saved ${money(r.totals.waste_saved)}` : "Price watch";
-  return phoneNotify({ title, body: parts.join(" ").slice(0, 290), url: w.length ? "/kitchen?app=1&view=receipt" : "/kitchen?app=1&view=more", tag: "summary-" + (r && r.week_start) });
+  const title = options ? "Tesco delivery options" : w.length && parts.length > 1 ? `Saved ${money(r.totals.waste_saved)} · price watch` : w.length ? `Waste check saved ${money(r.totals.waste_saved)}` : "Price watch";
+  return phoneNotify({ title, body: parts.join(" ").slice(0, 290), url: options ? "/kitchen?app=1" : w.length ? "/kitchen?app=1&view=receipt" : "/kitchen?app=1&view=more", tag: "summary-" + (r && r.week_start) });
 }
 
 // ---------- shop sign-in check (read-only: looks at the basket; never signs in by itself) ----------
@@ -1986,6 +2015,10 @@ http.createServer(async (req, res) => {
   const lan = PRIVATE.test(req.socket.remoteAddress || "");
 
   // ---- open to the home network (kitchen page, Home Assistant sensors) ----
+  if (req.method === "GET" && p === "/api/delivery-options") {
+    if (!lan) return send(403,{error:"home network only"});
+    return send(200,await checkDeliveryOptions(readJSON(DATA+"receipt-latest.json"),url.searchParams.get("refresh")==="1") || {});
+  }
   if (p === "/health") return send(200, { ok: true, version: VERSION, shop: shop().id, running, task: running ? job.task : null });
   if (req.method === "GET" && /^\/step-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {
     const file = p.slice(11), type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";

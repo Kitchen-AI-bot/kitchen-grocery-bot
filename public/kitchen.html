@@ -1953,6 +1953,11 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .familyTile:hover,.ideaLaunch button:hover,#dishGrid:not(.compact) .dishCard:hover{transform:translateY(-2px);box-shadow:0 5px 15px #0001}
 }
+  .deliveryPicks{padding:.7rem .85rem;margin:.65rem 0;border:1px solid var(--hair);border-radius:16px;background:var(--soft);font-size:.87rem}
+  .deliveryPicks header{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .deliveryPicks .btn{font-size:.8rem;padding:.5rem .7rem;min-height:40px}
+  .deliveryPicks div{display:flex;justify-content:space-between;gap:.5rem;margin:.3rem 0}
+  .deliveryPicks small{display:block;color:var(--ink-2);margin-top:.5rem}
 </style></head>
 <body><dialog id="discover" aria-labelledby="dishTitle">
   <div class="dishTop"><div><small id="dishWhen">NEXT WEEK</small><h2 id="dishTitle">Dinner ideas</h2></div><button type="button" class="btn" id="dishTop" hidden>↑ Filters</button><button type="button" class="btn" id="dishClose">Close</button></div>
@@ -2565,7 +2570,34 @@
   var drag = null;
   // Our Kitchen. Home only reads summaries. Existing editors handle changes.
   var family = { history:null, freezer:null, loaded:0 };
+  var slotIdeas=null, checkingSlots=false, slotsAt=0;
+  function readDeliveryChoices(force){
+    var d=state.data;
+    if(checkingSlots || d?.status!=='basket' || d.shop?.id!=='tesco')return;
+    if(!force && slotIdeas?.week===d.week_start && Date.now()-slotsAt<300000)return;
+    checkingSlots=true;
+    if(force)drawFamily();
+    essGet('api/delivery-options'+(force?'?refresh=1':'')).then(function(data){
+      slotIdeas=data;
+    }).catch(function(){slotIdeas={week:d.week_start};}).finally(function(){
+      slotsAt=Date.now();checkingSlots=false;drawFamily();
+    });
+  }
+  function deliveryChoices(d){
+    if(d.status!=='basket'||d.shop?.id!=='tesco')return '';
+    var info=slotIdeas?.week===d.week_start?slotIdeas:null;
+    var title=info?.fallback?'Try the next day':'Tesco delivery options';
+    var lines=(info?.days||[]).map(function(day){
+      var x=day.best, selected=x && info.suggested?.date===day.date;
+      var value=x?fmtHM(x.start)+'–'+fmtHM(x.end)+(x.fee==null?'':' · '+money(x.fee)):day.full?'No slots left':'Check Tesco';
+      return '<div><span>'+esc(fmtDay(day.date,{weekday:'short',day:'numeric',month:'short'}))+'</span><span>'+(selected?'<b>'+esc(value)+'</b>':esc(value))+'</span></div>';
+    }).join('');
+    return '<section class="deliveryPicks"><header><b>'+title+'</b><button class="btn" data-check-slots '+(checkingSlots?'disabled':'')+'>'+(checkingSlots?'Checking…':'Refresh')+'</button></header>'+
+      (lines||(!checkingSlots?'Availability unknown. Check Tesco.':''))+
+      '<small>'+(info?.checked?'Checked '+fmtTime(info.checked)+' · ':'')+'Confirm your slot in Tesco. Meals follow the booked time.</small></section>';
+  }
   function familyRefresh() {
+    readDeliveryChoices(false);
     if (Date.now() - family.loaded < 120000) return;
     family.loaded = Date.now();
     ['history'].forEach(function(key){
@@ -2599,7 +2631,8 @@
       html+='</div>';
     }
     html+='<div class="ideaLaunch"><button data-discover>'+icon('chef')+'Explore dinner ideas</button><button data-discover="fast">'+icon('clock')+'20 min</button><button data-discover="saved">♥ Saved</button></div>';
-    html+='<div class="familyTiles">'+tile('receipt','Delivery',d.status==='delivered'?'Delivered':due?'In '+due:date?'Check delivery':'Check slot',date?fmtDay(d.delivery.start.slice(0,10),{weekday:'short',day:'numeric',month:'short'})+' · '+fmtTime(d.delivery.start):'View shop')
+    html+=deliveryChoices(d);
+    html+='<div class="familyTiles">'+tile('receipt',d.status==='basket'?'Planned delivery':'Delivery',d.status==='basket'?'Check slot':d.status==='delivered'?'Delivered':due?'In '+due:date?'Check delivery':'Check slot',date?fmtDay(d.delivery.start.slice(0,10),{weekday:'short',day:'numeric',month:'short'})+' · '+fmtTime(d.delivery.start):'View shop')
       +tile('nextweek','Who’s eating',meal && !meal.away && meal.people ? String(meal.people) : 'Plan portions','Adjust next week')
       +tile('cupboard','Use soon',soon.length?soon[0].short:'Check dates',soon.length?ubWhen(soon[0]):'Open cupboard')
       +tile('cupboard','Freezer',f && f.on ? (f.items||[]).length+' items':'Open freezer','See meal ideas')
@@ -2611,6 +2644,7 @@
     if(box._html!==html){box.innerHTML=html;box._html=html;box.scrollTop=pos;}
   }
   function familyClick(e){
+    if(e.target.closest('[data-check-slots]'))return readDeliveryChoices(true);
     var target=e.target.closest('[data-dest]'); if(!target)return;
     var dest=target.dataset.dest;
     state.filter=null;
@@ -2735,7 +2769,7 @@
     var labels = { basket: 'Basket ready · check out on ' + SHOPN(), list: 'Shopping list · add these on ' + SHOPN(), ordered: 'Ordered' + (o.number ? ' #' + o.number : ''), delivered: 'Delivered' };
     var st = $('status'); st.className = 'pill ' + (d.status || 'basket'); st.textContent = labels[d.status] || d.status; st.hidden = false;
     $('total').textContent = money(o.total != null ? o.total : (d.totals || {}).total);
-    if (d.delivery && d.delivery.start) $('delivery').textContent = 'Delivery ' + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
+    if (d.delivery && d.delivery.start) $('delivery').textContent = (d.status==='basket'?'Planned ':'Delivery ') + new Date(d.delivery.start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(d.delivery.start) + (d.delivery.end ? '–' + fmtTime(d.delivery.end) : '');
     drawFamily(); familyRefresh(); renderDelivery(d); renderTonight(d, today); renderStartBar(); renderWeek(d, today); renderReceipt(d); renderChanges(d); renderCupboard(d); renderTotals(d); renderHome(d, today); renderTabs(); kidsAddShow();
   }
 
