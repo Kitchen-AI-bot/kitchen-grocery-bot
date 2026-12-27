@@ -1,5 +1,6 @@
 // server.mjs (v2) - the grocery bot's web API, kitchen page and weekly run.
 import {dinners,menuStyles,ideaConflict} from "./dinner-ideas.mjs";
+import {eligible,reserveEvening} from "./reserve.mjs";
 import {sundayState} from "./sunday.mjs";
 import http from "node:http";
 import fs from "node:fs";
@@ -247,6 +248,7 @@ async function weekly(resume = false) {
     await orderCheckAlert("weekly");
     let pw = null;
     try { pw = runPriceWatch(); } catch (e) { console.error("price watch skipped:", e.message); }
+    try { await sundayHold(r,resume); } catch { console.error("Check Tesco for the slot status."); }
     try { await sundaySummary(r, pw); } catch (e) { console.error("summary notification skipped:", e.message); }
     try { wishUsed(); } catch (e) { console.error("wishlist reset skipped:", e.message); }
     try { carryUsed(r.week_start); } catch (e) { console.error("carry reset skipped:", e.message); }
@@ -930,9 +932,47 @@ async function checkDeliveryOptions(r, refresh=false) {
   return result;
 }
 
+const holdFile = week => DATA+"tesco-hold-"+week+".json";
+function holdView(week) {
+  const hold = readJSON(holdFile(week));
+  if (hold?.state==="held" && Date.parse(hold.expiry)<=Date.now()) return {state:"expired",message:"The hold deadline passed. Check your order in Tesco."};
+  return hold;
+}
+async function sundayHold(r,resume) {
+  const enabled=()=>settings().reserve_evening===true && shop().id==="tesco";
+  if(!eligible(r,londonClock(),enabled(),resume))return;
+  const file=holdFile(r.week_start);
+  if(fs.existsSync(file))return;
+  const claim=()=>{
+    fs.writeFileSync(file,JSON.stringify({state:"unknown",message:"Reservation pending. Check Tesco before trying again."}),{flag:"wx"});
+    return true;
+  };
+  let result;
+  try {
+    const {Basketeer,FileTokenStore}=await import("basketeer");
+    const client=await Basketeer.resume({store:new FileTokenStore()});
+    result=await reserveEvening({client,receipt:r,snapshot:readJSON(DATA+"basket-latest.json"),enabled,resume,claim});
+  } catch { result={state:"error"}; }
+  if(["skip","off"].includes(result.state))return;
+  const reasons={
+    none:"No Monday or Tuesday 6–7pm delivery within £6. Choose a slot in Tesco.",
+    existing:"Possible existing reservation. Check your Tesco slot.",
+    order:"An upcoming order already exists. Check Tesco.",
+    basket:"The basket changed or is not a delivery basket. Check Tesco.",
+    error:"Could not check availability. Choose a slot in Tesco.",
+    unknown:"Reservation unconfirmed. Check Tesco before trying again."
+  };
+  const held=result.state==="held";
+  const message=held ? slotText({date:result.start.slice(0,10),start:"18:00",end:"19:00"})+
+    " · "+money(result.fee)+". Check out in Tesco by "+spoken(minsToHHMM(londonClock(new Date(result.expiry)).mins))+" UK time. No payment taken." : reasons[result.state];
+  writeJSON(file,{...result,message});
+  slotCache=null;
+  await phoneNotify({title:held?"Tesco slot held · checkout needed":"Check Tesco delivery",body:message,url:"/kitchen?app=1",tag:"hold-"+r.week_start});
+}
+
 async function sundaySummary(r, pw) {
   const st = settings(), parts = [];
-  const options = st.push_delivery === false ? null : await checkDeliveryOptions(r,true);
+  const options = st.push_delivery === false || holdView(r.week_start) ? null : await checkDeliveryOptions(r,true);
   if (options) {
     const pick = options.suggested;
     parts.push(pick ? (options.fallback ? "Try the next day" : "Suggested Tesco delivery") +
@@ -1816,6 +1856,10 @@ function settingsUpdate(body) {
     if(!["merge","keep","review"].includes(body.basket_style))return [400,{error:"Unknown basket policy"}];
     out.basket_style=body.basket_style;
   }
+  if(body.reserve_evening!==undefined){
+    if(typeof body.reserve_evening!=="boolean" || shop().id!=="tesco")return [400,{error:"Invalid Tesco reservation setting"}];
+    out.reserve_evening=body.reserve_evening;
+  }
   if(body.sunday_backup!==undefined){
     if(HA || typeof body.sunday_backup!=="boolean")return [400,{error:"Invalid fallback setting"}];
     out.sunday_backup=body.sunday_backup;
@@ -2017,7 +2061,8 @@ http.createServer(async (req, res) => {
   // ---- open to the home network (kitchen page, Home Assistant sensors) ----
   if (req.method === "GET" && p === "/api/delivery-options") {
     if (!lan) return send(403,{error:"home network only"});
-    return send(200,await checkDeliveryOptions(readJSON(DATA+"receipt-latest.json"),url.searchParams.get("refresh")==="1") || {});
+    const options=await checkDeliveryOptions(readJSON(DATA+"receipt-latest.json"),url.searchParams.get("refresh")==="1");
+    return send(200,options ? {...options,hold:holdView(options.week),automatic:settings().reserve_evening===true} : {});
   }
   if (p === "/health") return send(200, { ok: true, version: VERSION, shop: shop().id, running, task: running ? job.task : null });
   if (req.method === "GET" && /^\/step-pics\/[a-z0-9-]{1,90}\.(jpg|png|webp)$/.test(p)) {

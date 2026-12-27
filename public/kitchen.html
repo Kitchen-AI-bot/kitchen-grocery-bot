@@ -2179,6 +2179,7 @@
         <div class="set-row"><span><b>Weekly menu style</b><small>Guide the next plan within your budget and household rules</small></span><select class="set-select" id="sMenuStyle" aria-label="Weekly menu style"><option value="balanced">Balanced</option><option value="explore">Explore cuisines</option><option value="quick">Quick weekdays</option><option value="value">Lower cost</option><option value="tray">One pot &amp; trays</option><option value="favourites">Family favourites</option></select></div>
         <div class="set-row"><span><b>Repeat gap</b><small>Keep recent dinner names out of the planner</small></span><select id="sGap" class="set-select" aria-label="Repeat gap"><option value="1">1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option><option value="4">4 weeks</option><option value="6">6 weeks</option><option value="8">8 weeks</option></select></div>
         <div class="set-row"><span><b>Basket protection</b><small>Keep additions protects new products and increased quantities. Keep all also protects existing lines. Review pauses on changes.</small></span><select id="sBasketStyle" class="set-select" aria-label="Basket protection"><option value="merge">Keep additions</option><option value="keep">Keep all</option><option value="review">Review first</option></select></div>
+        <div class="set-row" id="sHoldRow"><span><b>Reserve Tesco delivery</b><small>After Sunday’s shop, try Monday 6–7pm, then Tuesday 6–7pm. Up to £6 for delivery. You still need to check out before the hold expires.</small></span><label class="sw"><input type="checkbox" id="sHold" aria-label="Reserve Tesco delivery"><i></i></label></div>
         <div class="set-row" id="sFallbackRow"><span><b>Sunday backup</b><small>If the weekly shop hasn’t started, try once between 1:15 and 2:15 pm UK time. Checkout stays manual.</small></span><label class="sw"><input type="checkbox" id="sFallback" aria-label="Sunday backup"><i></i></label></div>
         <div class="set-row"><span><b>Pause one Sunday</b><small id="sPauseNote"></small></span><button class="btn" type="button" id="sPause">Pause</button></div>
 
@@ -2586,6 +2587,9 @@
   function deliveryChoices(d){
     if(d.status!=='basket'||d.shop?.id!=='tesco')return '';
     var info=slotIdeas?.week===d.week_start?slotIdeas:null;
+    var hold=info?.hold;
+    if(hold?.state==='held' && Date.parse(hold.expiry)<=Date.now())hold={state:'expired',message:'The hold deadline passed. Check your order in Tesco.'};
+    if(hold?.state==='held')return '<section class="deliveryPicks"><b>Tesco slot held · checkout needed</b><p>'+esc(hold.message)+'</p></section>';
     var title=info?.fallback?'Try the next day':'Tesco delivery options';
     var lines=(info?.days||[]).map(function(day){
       var x=day.best, selected=x && info.suggested?.date===day.date;
@@ -2593,6 +2597,7 @@
       return '<div><span>'+esc(fmtDay(day.date,{weekday:'short',day:'numeric',month:'short'}))+'</span><span>'+(selected?'<b>'+esc(value)+'</b>':esc(value))+'</span></div>';
     }).join('');
     return '<section class="deliveryPicks"><header><b>'+title+'</b><button class="btn" data-check-slots '+(checkingSlots?'disabled':'')+'>'+(checkingSlots?'Checking…':'Refresh')+'</button></header>'+
+      (hold?'<p>'+esc(hold.message)+'</p>':info?.automatic?'<small>Sunday auto-reserve · Mon or Tue 6–7pm · £6 max</small>':'')+
       (lines||(!checkingSlots?'Availability unknown. Check Tesco.':''))+
       '<small>'+(info?.checked?'Checked '+fmtTime(info.checked)+' · ':'')+'Confirm your slot in Tesco. Meals follow the booked time.</small></section>';
   }
@@ -5380,6 +5385,8 @@
     $('sMenuStyle').value=s.menu_style||'balanced';
     $('sGap').value=String(s.repeat_gap||2);
     $('sBasketStyle').value=s.basket_style||'merge';
+    $('sHoldRow').hidden=s.shop?.id!=='tesco';
+    $('sHold').checked=s.reserve_evening===true;
     $('sFallbackRow').hidden=!!s.ha;
     $('sFallback').checked=s.sunday_backup===true;
     var info=s.sunday_info;
@@ -5976,6 +5983,7 @@
   $('sMenuStyle').onchange=function(){saveSetting({menu_style:this.value},'Menu style saved for the next plan');};
   $('sGap').onchange=function(){saveSetting({repeat_gap:Number(this.value)},'Repeat gap saved');};
   $('sBasketStyle').onchange=function(){saveSetting({basket_style:this.value},'Basket protection saved');};
+  $('sHold').onchange=function(){saveSetting({reserve_evening:this.checked},'Delivery preference saved');};
   $('sFallback').onchange=function(){saveSetting({sunday_backup:this.checked},'Sunday backup saved');};
   $('sBrands').addEventListener('change', function () { var t = this.options[this.selectedIndex].text; this.blur(); saveSetting({ brands: this.value }, 'Brands: ' + t + ' from the next shop'); hist.costs = null; });
   $('importFile').addEventListener('change', function () {
