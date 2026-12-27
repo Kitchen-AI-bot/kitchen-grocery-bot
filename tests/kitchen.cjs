@@ -41,6 +41,7 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
   });
   for(const [width,height,look] of [[1280,800,'sage'],[1024,600,'dusk'],[800,480,'kitchen'],[390,844,'fresh'],[360,780,'sage']]){
     api["api/wishlist"].requests=[];
+    await p.emulateMedia({reducedMotion:width===360?'reduce':'no-preference'});
     await p.setViewportSize({width,height});
     await p.goto('http://localhost/kitchen?date=2026-12-16&time=16:30&look='+look);
     await p.waitForSelector('#weekList li',{state:'attached'});
@@ -49,6 +50,10 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     await p.click((width>760?'#family':'#familyPhone')+' [data-discover]');
     await p.waitForSelector('.dishCard');
     assert.equal(await p.locator('.dishCard').count(),120);
+    assert.equal(await p.isVisible('#dishSchedule'),false);
+    assert.equal(await p.isVisible('#dishTools'),false);
+    assert.equal(await p.locator('#discover').evaluate(e=>getComputedStyle(e).animationName),width===360?'none':'dinnerOpen');
+    await p.click('#dishFiltersToggle');
     assert((await p.locator('#dishTime').boundingBox()).width>115);
     await p.locator('.dishCard').last().scrollIntoViewIfNeeded();
     await p.click('#dishTop');
@@ -59,10 +64,15 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     assert(await p.evaluate(()=>document.querySelector('#discover').scrollWidth<=document.querySelector('#discover').clientWidth));
     await p.click('#dishView');
     await p.click('#dishReset');
+    await p.fill('#dishSearch','zzzzzzz');
+    await p.click('#showAllIdeas');
     await p.fill('#dishSearch','bulgogi');
+    await p.click('#dishFuture');
+    assert.equal(await p.locator('[data-pick]').count(),0);
     assert(await p.isDisabled('[data-night="3"]'));
     assert(await p.isDisabled('[data-night="4"]'));
     await p.click('[data-night="5"]');
+    await p.click('#dishCurrent');
     await p.click('.dishName');
     assert(await p.isDisabled('[data-slot="0"]'));
     assert(await p.isDisabled('#pickConfirm'));
@@ -71,6 +81,8 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     await p.click('#pickCancel');
     assert.equal(swaps.length,0);
     await p.click('.dishHeart');
+    await p.click('#dishFuture');
+    assert.equal(await p.textContent('.dishAsk'),'Request Friday');
     await p.click('.dishAsk');
     await p.waitForSelector('#dishNotes:text-matches("bulgogi")');
     assert.equal(api['api/wishlist'].requests[0].text,'Korean beef bulgogi bowls on Friday');
