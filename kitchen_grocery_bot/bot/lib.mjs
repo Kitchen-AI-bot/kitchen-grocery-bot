@@ -23,6 +23,7 @@ export function writeJSON(path, obj) {
 export const cfg = () => {
   const c = JSON.parse(readFileSync(APP + "config.json", "utf8"));
   const s = settings();
+  if ([1,2,3,4,6,8].includes(s.repeat_gap)) c.avoid_repeat_weeks=s.repeat_gap;
   if (s.extras_allowance_gbp != null) c.extras_allowance_gbp = s.extras_allowance_gbp;
   if (s.food_budget_gbp != null) c.weekly_budget_gbp = s.food_budget_gbp + c.extras_allowance_gbp;
   // set on the kitchen page (Settings → Household), so config.json needn't be edited
@@ -145,7 +146,9 @@ export function weekDelivery(c, weekStart) {
 export const AWAY_MODES = ["cook", "takeaway", "out"];
 export const AWAY_NAMES = { takeaway: "Takeaway night", out: "Eating out", cupboard: "Cupboard tea" };   // cupboard: a night before a delivery that moved later (never picked by hand)
 // theme nights: picked for a night on the kitchen page; "re" checks the planner's dinner fits the theme
+import {newThemes} from "./dinner-ideas.mjs";
 export const THEMES = {
+  ...newThemes,
   indian: { name: "Indian", examples: "tikka masala, butter chicken, biryani", sides: "naan breads, poppadoms, mango chutney", re: "curry|tikka|masala|korma|balti|biryani|jalfrezi|bhuna|madras|dhansak|butter chicken|tandoori|saag|keema|dopiaza|rogan|pasanda|vindaloo|dh?al|indian" },
   mexican: { name: "Mexican", examples: "fajitas, tacos, burritos, enchiladas", sides: "tortilla chips, salsa, soured cream", re: "fajita|taco|burrito|enchilada|quesadilla|nacho|chilli|chili|mexican|chimichanga|tostada" },
   italian: { name: "Italian", examples: "lasagne, carbonara, homemade pizza, meatballs", sides: "garlic bread, a bag of salad", re: "pasta|spaghetti|lasagne|lasagna|pizza|risotto|carbonara|bolognese|penne|tagliatelle|fusilli|gnocchi|cacciatore|parmigiana|italian|meatball|arrabbiata|ravioli|tortellini|calzone|milanese|linguine" },

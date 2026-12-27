@@ -5,7 +5,7 @@ import { basketProof } from "../mealcheck.mjs";
 
 function fake(initial = {}, history = null) {
   const f = { state:history, items:new Map(Object.entries(initial)), writes:[], off:new Set(), reject:new Set() };
-  f.open = (merge=false) => session({merge,batch:f.batch,store:"tesco", load:()=>f.state, save:s=>{f.state=structuredClone(s);},
+  f.open = (merge=false,keepAll=false) => session({merge,keepAll,batch:f.batch,store:"tesco", load:()=>f.state, save:s=>{f.state=structuredClone(s);},
     run(op,sku,q) {
       if (op === "get") return {id:"b", items:[...f.items].map(([sku,quantity])=>({sku,quantity,available:!f.off.has(sku)}))};
       f.writes.push([sku,Number(q||0)]);
@@ -150,4 +150,11 @@ test("partial batch retry preserves manual products and only writes missing quan
   go();go();
   assert.deepEqual(changed,["b","c","old"]);
   assert.equal(f.items.get("a"),2);
+});
+
+test("keep all preserves unchanged products when the plan rolls over",()=>{
+ const f=fake({a:1},owned);
+ fill([product("b")],5,f.open(true,true));
+ assert.deepEqual(f.writes,[["b",1]]);
+ assert.deepEqual(f.state.manual,{a:1});
 });

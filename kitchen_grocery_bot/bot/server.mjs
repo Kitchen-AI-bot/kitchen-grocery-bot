@@ -1,4 +1,6 @@
 // server.mjs (v2) - the grocery bot's web API, kitchen page and weekly run.
+import {dinners,menuStyles} from "./dinner-ideas.mjs";
+import {sundayState} from "./sunday.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -158,8 +160,23 @@ function endJob(ok, message) { running = false; Object.assign(job, { finished: n
 const preview = () => readJSON(DATA + "basket-preview.json");
 const plan = () => readJSON(DATA + "plan-latest.json");
 
+const sundayPath=DATA+"sunday-start.json";
+function scheduleInfo(){
+  return sundayState(londonClock(),settings(),readJSON(sundayPath),readJSON(DATA+"receipt-latest.json"));
+}
+function backupTick(){
+  if(HA || running || !settings().sunday_backup)return;
+  if(scheduleInfo().due) weekly().catch(e=>console.error("Weekly fallback:",e.message));
+}
+if(!HA)setInterval(()=>{try{backupTick();}catch(e){console.error("Weekly fallback:",e.message);}},60000);
+
 async function weekly(resume = false) {
   if (running) return;
+  const sunday=scheduleInfo();
+  if(sunday.sunday && !resume){
+    if(sunday.paused || sunday.claimed) return;
+    writeJSON(sundayPath,{week:sunday.week,started:new Date().toISOString()});
+  }
   startJob("weekly");
   const c = cfg();
   try {
@@ -1097,12 +1114,22 @@ const minsHHMM = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m
 setInterval(() => { kitchenNudges().catch(e => console.error("nudge:", e.message)); }, 30 * 1000);
 
 // ---------- next week: requests and votes ----------
-const IDEAS = ["Spaghetti Bolognese", "Homemade Pizza Night", "Sausage and Mash with Gravy", "Chicken Tikka Masala with Rice", "Fish Pie",
+const IDEAS = [...dinners.map(x=>x.name),"Spaghetti Bolognese", "Homemade Pizza Night", "Sausage and Mash with Gravy", "Chicken Tikka Masala with Rice", "Fish Pie",
   "Beef Tacos", "Toad in the Hole", "Chilli Con Carne", "Beef Lasagne", "Sweet and Sour Chicken", "Homemade Beef Burgers and Wedges",
   "Chicken Kievs with Chips and Peas", "Cottage Pie", "Chicken Caesar Wraps", "Pork Chops with Mash", "Katsu Chicken Curry",
   "Macaroni Cheese", "Teriyaki Salmon Noodles", "Chicken Enchiladas", "Meatball Subs", "Breakfast for Tea", "Chicken Noodle Stir Fry",
   "Jacket Potatoes with Chilli", "Prawn and Pea Risotto", "Gammon, Egg and Chips", "Chicken Fajitas", "Fish and Chips", "Carbonara"];
 const lower = x => String(x || "").toLowerCase().trim();
+function dinnerView() {
+  const c=cfg(), st=settings(), rules=[...allergyList(st), ...dietCheckers(st)], diets=dietList(st);
+  const {disliked}=ratingLists();
+  const excluded=new Set(disliked.map(lower));
+  const words=(c.dislikes||[]).map(lower).filter(Boolean);
+  const recent=new Set(readJSON(DATA+"history.json",{weeks:[]}).weeks.slice(-(c.avoid_repeat_weeks||2)).flatMap(w=>w.meals).map(lower));
+  return dinners.filter(({name})=>!excluded.has(lower(name)) && !words.some(w=>lower(name).includes(w))
+    && !allergyHits(name,rules).length && !dietNeedsHits(name,diets).length)
+    .map(x=>({...x,recent:recent.has(lower(x.name))}));
+}
 function wishView() {
   const w = wishlist(), c = cfg(), pl = plan();
   const weekFor = pl && pl.week_start ? addDays(pl.week_start, 7) : null;
@@ -1113,11 +1140,12 @@ function wishView() {
     const ban = new Set([...disliked, ...hist, ...((pl && pl.meals) || []).map(m => m.name)].map(lower));
     const words = (c.dislikes || []).map(d => lower(d).replace(/e?s$/, "")).filter(Boolean);
     const bad = words.length ? new RegExp(words.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i") : null;
-    const ok = n => !ban.has(lower(n)) && !(bad && bad.test(n));
+    const rules=[...allergyList(),...dietCheckers()], diets=dietList();
+    const ok = n => !ban.has(lower(n)) && !(bad && bad.test(n)) && !allergyHits(n,rules).length && !dietNeedsHits(n,diets).length;
     let seed = [...String(weekFor)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
     const ideas = IDEAS.filter(ok).map(n => [rnd(), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const pick = [...new Set([...loved.filter(ok).slice(0, 3), ...ideas])].slice(0, 8);
+    const pick = [...new Set([...loved.filter(ok).slice(0, 3), ...ideas])].slice(0, 14);
     Object.assign(w, { shortlist_for: weekFor, shortlist: pick, votes: {} });
     saveWishlist(w);
   }
@@ -1735,12 +1763,34 @@ function householdView(c = cfg()) {
 }
 function settingsView() {
   const c = cfg(), sh = shop();
-  return { ...settings(), ha: HA, ha_notify: haNotifyReady(), household: householdView(c), auto_monthly_budget: autoMonthlyBudget(), backup: backupView(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
+  return { ...settings(), sunday_info:scheduleInfo(), repeat_gap:c.avoid_repeat_weeks||2, ha: HA, ha_notify: haNotifyReady(), household: householdView(c), auto_monthly_budget: autoMonthlyBudget(), backup: backupView(), budget_food: r2(c.weekly_budget_gbp - c.extras_allowance_gbp), budget_extras: c.extras_allowance_gbp, shop: { id: sh.id, name: sh.name, card: sh.card, signin: sh.signin },
     diet_list: Object.entries(DIETS).map(([k, d]) => ({ key: k, name: d.name, strict: !!d.strict })), spice_list: SPICE.map(x => x.name),
     kids_tea_list: KIDS_TEAS.map(([name, items]) => ({ name, items: items.map(i => i[0]) })), kids_lunch_list: KIDS_LUNCHES.map(([name, items]) => ({ name, items: items.map(i => i[0]) })) };
 }
 function settingsUpdate(body) {
   const s = settings(), out = {};
+  if(body.menu_style!==undefined){
+    if(typeof body.menu_style!=="string" || !Object.hasOwn(menuStyles,body.menu_style))return [400,{error:"Unknown menu style"}];
+    out.menu_style=body.menu_style;
+  }
+  if(body.repeat_gap!==undefined){
+    if(![1,2,3,4,6,8].includes(body.repeat_gap))return [400,{error:"Invalid repeat gap"}];
+    out.repeat_gap=body.repeat_gap;
+  }
+  if(body.basket_style!==undefined){
+    if(!["merge","keep","review"].includes(body.basket_style))return [400,{error:"Unknown basket policy"}];
+    out.basket_style=body.basket_style;
+  }
+  if(body.sunday_backup!==undefined){
+    if(HA || typeof body.sunday_backup!=="boolean")return [400,{error:"Invalid fallback setting"}];
+    out.sunday_backup=body.sunday_backup;
+  }
+  if(body.pause_week!==undefined){
+    const info=scheduleInfo();
+    const next=info.claimed?addDays(info.week,7):info.week;
+    if(body.pause_week!==null && body.pause_week!==next)return [400,{error:"Refresh the upcoming week"}];
+    out.pause_week=body.pause_week;
+  }
   const time = (v, lo, hi) => { const m = hhmmToMins(v); return m != null && m >= lo && m <= hi ? String(v).padStart(5, "0") : undefined; };
   if (body.tea_time !== undefined) { const t = time(body.tea_time, 11 * 60, 22 * 60); if (!t) return [400, { error: "tea time must be between 11:00 and 22:00" }]; out.tea_time = t; }
   if (body.checkout_time !== undefined) { const t = time(body.checkout_time, 12 * 60, 23 * 60 + 30); if (!t) return [400, { error: "reminder time must be between 12:00 and 23:30" }]; out.checkout_time = t; }
@@ -1983,6 +2033,7 @@ http.createServer(async (req, res) => {
   }
   if (req.method === "GET" && p === "/api/job") return send(200, { running, ...job });
   if (req.method === "GET" && p === "/api/settings") return send(200, settingsView());
+  if (req.method === "GET" && p === "/api/dinner-ideas") return send(200,dinnerView());
   if (req.method === "GET" && p === "/api/wishlist") return send(200, wishView());
   if (req.method === "GET" && p === "/api/unpack") { const [code, out] = unpackView(); return send(code, out); }
   if (req.method === "GET" && p === "/api/history") return send(200, historyView());
@@ -2334,7 +2385,10 @@ http.createServer(async (req, res) => {
   }
   if (req.method === "POST" && p === "/run-weekly") {
     if (running) return send(409, { error: "already running" });
-    weekly(url.searchParams.get("resume") === "1");
+    const resume=url.searchParams.get("resume")==="1";
+    const info=scheduleInfo();
+    if(!resume && info.sunday && (info.claimed || info.paused))return send(202,{started:false,reason:info.paused?"paused":"already started"});
+    weekly(resume);
     return send(202, { started: true });
   }
   if (req.method === "POST" && p === "/skip") { skip().then(r => send(200, r)); return; }

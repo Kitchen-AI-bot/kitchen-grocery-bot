@@ -308,6 +308,7 @@ function rules() {
   ].filter(Boolean).join("\n");
 }
 
+import {menuStyles} from "./dinner-ideas.mjs";
 function weekPrompt(feedback) {
   return [
     cookDays.length === 7
@@ -317,6 +318,7 @@ function weekPrompt(feedback) {
     FULL ? `FULL MENU SWAP: the family didn't fancy this week's menu, so plan a completely different one. None of these may come back, and don't plan the same kind of dish as any of them either if you can help it: ${[...new Set([...OLD_MENU, ...SWAPPED_OUT])].join("; ")}.` : "",
     FULL && KEPT_MENU.length ? `Already eaten earlier this week, so don't repeat them or the same kind of dish: ${KEPT_MENU.join("; ")}.` : "",
     picksText(),
+    "Menu preference, subject to the family's requests, diet, budget and all other rules: "+(menuStyles[settings().menu_style]||menuStyles.balanced),
     wish.requests.length ? `FAMILY REQUESTS from the kitchen page: ${wish.requests.join("; ")}. Include these this week where they fit the rules and budget; a request that names a day goes on that day.` : "",
     wish.voted.length ? `FAMILY VOTES for this week's dinners: ${wish.voted.map(([n, v]) => `${n} (${v} vote${v > 1 ? "s" : ""})`).join("; ")}. Include the most-voted two or three where they fit the rules and budget.` : "",
     rules(),

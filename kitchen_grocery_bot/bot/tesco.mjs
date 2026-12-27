@@ -508,7 +508,7 @@ if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not foun
 const limit = r2((c.weekly_budget_gbp + DM_BUDGET.total) * 1.15);
 let result;
 try {
-  result = fill(all, limit, session({store: SHOP.id, merge:true, batch: SHOP.id==="tesco" && existsSync(new URL("./node_modules/basketeer/package.json",import.meta.url)) ? updateTesco : null}));
+  result = fill(all, limit, session({store: SHOP.id, merge:st.basket_style!=="review", keepAll:st.basket_style==="keep", batch: SHOP.id==="tesco" && existsSync(new URL("./node_modules/basketeer/package.json",import.meta.url)) ? updateTesco : null}));
 } catch (error) {
   console.error("STOP: " + error.message.split("\n")[0]);
   process.exit(1);

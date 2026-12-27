@@ -24,7 +24,7 @@ export function quantities(b) {
   return result;
 }
 
-export function session({ merge = false, batch = null, store = shop().id, path = DATA + "basket-owned.json",
+export function session({ keepAll = false, merge = false, batch = null, store = shop().id, path = DATA + "basket-owned.json",
   load = () => readJSON(path), save = state => writeJSON(path, state),
   run = (...args) => {
     if (shop().id !== store) throw Error("Shop changed during fill");
@@ -53,7 +53,7 @@ export function session({ merge = false, batch = null, store = shop().id, path =
       const prior = expected.get(sku) ?? 0;
       const floor = old.manual?.[sku] ?? 0;
       if (![prior,floor].every(n => Number.isSafeInteger(n) && n >= 0) || floor > prior) conflict();
-      const keep = q > prior ? q : Math.min(q, floor);
+      const keep = keepAll || q > prior ? q : Math.min(q, floor);
       if (keep) manual.set(sku,keep);
     }
     if (!merge && (manual.size || !same(expected,current))) conflict();

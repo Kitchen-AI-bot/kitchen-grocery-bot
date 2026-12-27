@@ -1805,8 +1805,40 @@
     html.look-new #weekList{min-height:8.3rem}
     html.look-new .col-left>.week{flex-shrink:0}
   }
+</style><style>#discover{width:min(760px,96vw);max-width:96vw;max-height:91vh;max-height:91dvh;overflow:auto;padding:1.15rem;border:none;border-radius:24px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);overscroll-behavior:contain}
+#discover::backdrop{background:#091c18a6}
+.dishTop,.dishFilters{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.65rem}
+.dishTop h2{margin:.18rem 0;font-size:1.9rem;letter-spacing:-.04em}
+.dishTop small,#dishCount{font-weight:700;color:var(--accent);letter-spacing:.05em;font-size:.82rem}
+#discover input,#discover select{color:var(--ink);background:var(--soft);border:1px solid var(--hair);border-radius:12px;min-width:0;min-height:44px;padding:.55rem;font:inherit}
+#dishSearch{width:100%;margin-bottom:.65rem}
+#discover select{flex:1;font-size:.93rem}
+#discover button{min-height:44px}
+#discover [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#dishGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.75rem 0}
+.dishCard{padding:.85rem;background:var(--soft);border-radius:16px;display:flex;flex-direction:column;gap:.6rem}
+.dishCard strong{font-size:1.12rem;line-height:1.23;flex:1}
+.dishCard small{color:var(--ink-2);font-weight:600}
+.dishCard div{display:flex;align-items:center;gap:.55rem}
+.dishCard .dishAsk{flex:1}
+.dishHeart{font-size:1.45rem;min-width:44px;border:none;border-radius:14px;background:var(--card);color:var(--accent)}
+#ideasOpen{width:100%;margin:.45rem 0 .75rem}
+@media(max-width:560px){#dishGrid{grid-template-columns:1fr}#discover .btn{padding:.45rem .6rem;font-size:.9rem}.dishFilters{flex-wrap:wrap}#discover #dishGroup{flex-basis:100%}}
 </style></head>
-<body><dialog id="fullPhoto"><img id="fullImage" alt=""><button class="btn" type="button">Close photo</button></dialog>
+<body><dialog id="discover" aria-labelledby="dishTitle">
+  <div class="dishTop"><div><small>NEXT WEEK</small><h2 id="dishTitle">Dinner ideas</h2></div><button type="button" class="btn" id="dishClose">Close</button></div>
+  <input type="search" id="dishSearch" placeholder="Search chicken, noodles, curry…" aria-label="Search dinners">
+  <div class="dishFilters">
+    <select id="dishGroup" aria-label="Dinner category"></select>
+    <select id="dishTime" aria-label="Estimated time"><option value="180">Any time</option><option value="20">Up to 20 min</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option></select>
+    <select id="dishDay" aria-label="Request a night"><option>Any night</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+  </div>
+  <div class="dishFilters"><button class="btn" id="dishHearts" aria-pressed="false">♡ Saved</button><button class="btn" id="dishNew" aria-pressed="false">Hide recent</button><button class="btn" id="dishMix">Shuffle</button></div>
+  <p class="hint">Request a dinner for next week. The planner checks your budget and household rules. Times are estimates. Check ingredients for allergens.</p>
+  <div id="dishCount" role="status"></div>
+  <div id="dishGrid"></div>
+</dialog>
+<dialog id="fullPhoto"><img id="fullImage" alt=""><button class="btn" type="button">Close photo</button></dialog>
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
 <header class="top">
   <div class="brand" aria-label="Our Kitchen"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14 16 3l13 11M6 15v11h20V15M10 17h12a6 6 0 0 1-12 0Zm6-3c-1-5 4-6 5-6 0 4-2 6-5 6Zm0 0c-2-3-4-3-5-3"/></svg></div>
@@ -1988,6 +2020,12 @@
       </section>
       <section class="set-group">
         <h3>Shopping checks</h3>
+        <div class="set-row"><span><b>Weekly menu style</b><small>Guide the next plan within your budget and household rules</small></span><select class="set-select" id="sMenuStyle" aria-label="Weekly menu style"><option value="balanced">Balanced</option><option value="explore">Explore cuisines</option><option value="quick">Quick weekdays</option><option value="value">Lower cost</option><option value="tray">One pot &amp; trays</option><option value="favourites">Family favourites</option></select></div>
+        <div class="set-row"><span><b>Repeat gap</b><small>Keep recent dinner names out of the planner</small></span><select id="sGap" class="set-select" aria-label="Repeat gap"><option value="1">1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option><option value="4">4 weeks</option><option value="6">6 weeks</option><option value="8">8 weeks</option></select></div>
+        <div class="set-row"><span><b>Basket protection</b><small>Keep additions protects new products and increased quantities. Keep all also protects existing lines. Review pauses on changes.</small></span><select id="sBasketStyle" class="set-select" aria-label="Basket protection"><option value="merge">Keep additions</option><option value="keep">Keep all</option><option value="review">Review first</option></select></div>
+        <div class="set-row" id="sFallbackRow"><span><b>Sunday backup</b><small>If the weekly shop hasn’t started, try once between 1:15 and 2:15 pm UK time. Checkout stays manual.</small></span><label class="sw"><input type="checkbox" id="sFallback" aria-label="Sunday backup"><i></i></label></div>
+        <div class="set-row"><span><b>Pause one Sunday</b><small id="sPauseNote"></small></span><button class="btn" type="button" id="sPause">Pause</button></div>
+
         <div class="set-row"><span><b>Brands</b><small id="brandNote">Branded: well-known brands first. Mixed: brands only where you said so. Super saver: always the cheapest, usually the shop’s own brand</small></span><select id="sBrands" class="set-select" aria-label="Brands"><option value="branded">Branded</option><option value="mixed">Mixed</option><option value="saver">Super saver</option></select></div>
         <div class="set-row"><span><b>AI double-check of the shopping</b><small>After each menu is planned, the AI reads every recipe against its shopping list and adds anything missing (taco seasoning, rice for the curry…). The basket check runs either way</small></span><label class="sw"><input id="sOrderAI" type="checkbox" aria-label="AI double-check of the shopping"><i></i></label></div>
         <div class="set-row"><span><b id="cmpLabel">Compare with Sainsbury's</b><small>After Sunday's shop is planned, the same basket is priced at the other shop and you're told which is cheaper (History). Nothing is switched</small></span><label class="sw"><input id="sCompare" type="checkbox" aria-label="Compare prices with the other shop"><i></i></label></div>
@@ -2416,6 +2454,7 @@
       +tile('history','Saved this month',family.history?money(saved+waste):'View history',family.history?money(saved)+' offers · '+money(waste)+' waste avoided':'Offers and waste')
       +tile('history','Family favourite',best?best.name:'Rate a meal',best?'Made '+best.times+(best.times===1?' time':' times'):'See meal history')+'</div>';
     if(t.manual_lines)html='<p class="hint">'+t.manual_lines+' manually adjusted products kept · '+esc(SHOPN())+' guide price '+money(t.guide_price)+'</p>'+html;
+    html+='<button data-discover class="btn solid" style="margin-top:.75rem;width:100%;min-height:44px">Explore dinner ideas →</button>';
     var pos=box.scrollTop;
     if(box._html!==html){box.innerHTML=html;box._html=html;box.scrollTop=pos;}
   }
@@ -4144,6 +4183,50 @@
       post('api/away', body).then(function (j) { away.data = j; renderWish(); }).catch(function (er) { toast('Could not save: ' + er.message); });
     }
   });
+  var library=[], savedDishes=store('kitchen.savedDishes')||[];
+  function dishFilter(id){return $(id).getAttribute('aria-pressed')==='true';}
+  function paintDishes(){
+    var text=$('dishSearch').value.trim().toLowerCase(),group=$('dishGroup').value;
+    var results=library.filter(function(x){
+      return (!group||x.group===group) && x.minutes<=Number($('dishTime').value) &&
+        (!dishFilter('dishNew')||!x.recent) && (!dishFilter('dishHearts')||savedDishes.includes(x.name)) &&
+        (x.name+' '+x.group).toLowerCase().includes(text);
+    });
+    $('dishCount').textContent=results.length ? results.length+' ideas · '+savedDishes.length+' saved on this screen' : 'No matches. Try a different category or time.';
+    $('dishGrid').innerHTML=results.map(function(x){
+      var saved=savedDishes.includes(x.name),requested=(wish.data?.requests||[]).find(function(r){return r.text===x.name||r.text.startsWith(x.name+' on ');});
+      return '<article class="dishCard"><small>'+esc(x.group)+' · ~'+x.minutes+' min'+(x.recent?' · Recent':'')+'</small><strong>'+esc(x.name)+'</strong><div><button class="dishHeart" data-save-dish="'+esc(x.name)+'" aria-label="Save '+esc(x.name)+'" aria-pressed="'+saved+'">'+(saved?'♥':'♡')+'</button><button class="dishAsk btn solid" data-ask-dish="'+esc(x.name)+'" '+(requested?'disabled':'')+'>'+(requested?'Requested ✓':'Request')+'</button></div></article>';
+    }).join('');
+  }
+  function openDishes(){
+    $('discover').showModal();$('dishCount').textContent='Loading dinners…';$('dishGrid').innerHTML='';
+    essGet('api/dinner-ideas').then(function(items){
+      library=items;
+      $('dishGroup').innerHTML='<option value="">All categories</option>'+Array.from(new Set(items.map(function(x){return x.group;}))).map(function(g){return '<option>'+esc(g)+'</option>';}).join('');
+      paintDishes();
+    }).catch(function(){$('dishCount').textContent='Could not load dinners. Close and reopen to try again.';});
+  }
+  $('dishClose').onclick=function(){$('discover').close();};
+  $('dishSearch').oninput=$('dishTime').onchange=$('dishGroup').onchange=paintDishes;
+  ['dishHearts','dishNew'].forEach(function(id){$(id).onclick=function(){this.setAttribute('aria-pressed',String(!dishFilter(id)));paintDishes();};});
+  $('dishMix').onclick=function(){
+    for(var i=library.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=library[i];library[i]=library[j];library[j]=tmp;}
+    paintDishes();
+  };
+  $('dishGrid').onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var n=b.dataset.saveDish;
+    if(n){
+      if(savedDishes.includes(n))savedDishes=savedDishes.filter(function(x){return x!==n;});else savedDishes.push(n);
+      store('kitchen.savedDishes',savedDishes);paintDishes();return;
+    }
+    var day=$('dishDay').value, text=b.dataset.askDish+(day==='Any night'?'':' on '+day);
+    b.disabled=true;
+    post('api/wishlist',{action:'add',text:text}).then(function(j){
+      wish.data=j;renderWish();paintDishes();$('dishCount').textContent='Requested '+text;
+    }).catch(function(err){b.disabled=false;$('dishCount').textContent=err.message;});
+  };
+  document.addEventListener('click',function(e){if(e.target.closest('[data-discover]'))openDishes();});
   function renderWish(bumpName) {
     var j = wish.data; if (!j) return;
     var when = j.planned_on ? fmtDay(j.planned_on, { weekday: 'long', day: 'numeric', month: 'short' }) : 'Sunday';
@@ -4151,7 +4234,7 @@
     var n = j.requests.length + j.shortlist.filter(function (x) { return x.votes > 0; }).length;
     $('wishCount').textContent = n ? String(n) : '';
     var focus = document.activeElement && document.activeElement.id === 'wishInput';
-    $('nextweek').innerHTML = xmasEntryHtml() + awayHtml() + '<div class="wish-head"><h3>Next week\'s dinners</h3><p class="hint">Ask for something, or vote for the ones you fancy. The planner fits the most-wanted in when it plans on ' + esc(when) + '.</p></div>' +
+    $('nextweek').innerHTML = '<button type="button" class="btn solid" id="ideasOpen" data-discover>Explore dinner ideas →</button>'+xmasEntryHtml() + awayHtml() + '<div class="wish-head"><h3>Next week\'s dinners</h3><p class="hint">Ask for something, or vote for the ones you fancy. The planner fits the most-wanted in when it plans on ' + esc(when) + '.</p></div>' +
       '<form id="wishForm" class="cup-add" autocomplete="off"><input id="wishInput" maxlength="60" placeholder="e.g. pizza on Friday, more pasta"><button class="btn solid" type="submit">Ask</button></form>' +
       '<div class="chips">' + (j.requests.length ? j.requests.map(function (r) { return '<span class="chip' + (r.cookbook ? ' rc-chip' : '') + '">' + (r.cookbook ? '<i>Recipe</i> ' : '') + esc(r.text) + '<button class="x" type="button" data-wrm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">×</button></span>'; }).join('') : '<p class="hint">No requests yet.</p>') + '</div>' +
       '<h3 style="margin-top:1.2rem">Vote</h3><div class="vote-grid">' + j.shortlist.map(function (x) {
@@ -4991,6 +5074,18 @@
     if (document.activeElement !== $('sLookTo')) $('sLookTo').value = lookNight.to;
     $('sLookFrom').disabled = $('sLookTo').disabled = !lookNight.on;
     applyLook(effLook());
+    $('sMenuStyle').value=s.menu_style||'balanced';
+    $('sGap').value=String(s.repeat_gap||2);
+    $('sBasketStyle').value=s.basket_style||'merge';
+    $('sFallbackRow').hidden=!!s.ha;
+    $('sFallback').checked=s.sunday_backup===true;
+    var info=s.sunday_info;
+    if(info){
+      var week=info.claimed?addDaysISO(info.week,7):info.week;
+      $('sPauseNote').textContent='Run on '+fmtDay(addDaysISO(week,-1),{weekday:'long',day:'numeric',month:'long'})+' · leaves your basket untouched';
+      $('sPause').textContent=s.pause_week===week?'Resume':'Pause';
+      $('sPause').onclick=function(){saveSetting({pause_week:s.pause_week===week?null:week},'Sunday preference saved');};
+    }
     $('sBrands').value = s.brands || 'mixed';
     if (document.activeElement !== $('sTea')) $('sTea').value = s.tea_time || '';
     if (document.activeElement !== $('sFreezeTime')) $('sFreezeTime').value = s.freezer_time || '';
@@ -5575,6 +5670,10 @@
     var v = Number(b.getAttribute('data-sp'));
     saveSetting({ spice: v }, 'Spice: ' + b.textContent + ' from the next plan');
   });
+  $('sMenuStyle').onchange=function(){saveSetting({menu_style:this.value},'Menu style saved for the next plan');};
+  $('sGap').onchange=function(){saveSetting({repeat_gap:Number(this.value)},'Repeat gap saved');};
+  $('sBasketStyle').onchange=function(){saveSetting({basket_style:this.value},'Basket protection saved');};
+  $('sFallback').onchange=function(){saveSetting({sunday_backup:this.checked},'Sunday backup saved');};
   $('sBrands').addEventListener('change', function () { var t = this.options[this.selectedIndex].text; this.blur(); saveSetting({ brands: this.value }, 'Brands: ' + t + ' from the next shop'); hist.costs = null; });
   $('importFile').addEventListener('change', function () {
     var f = this.files && this.files[0]; if (!f) return;

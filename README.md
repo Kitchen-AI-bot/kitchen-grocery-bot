@@ -15,7 +15,14 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 3.0.1**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 3.1.0**. It's still a young hobby project, so expect the odd rough edge.
+
+## 3.1.0
+
+- Explore 120 dinner ideas across 20 categories, filter by time, shuffle, save on this device or request a night. The planner fits requests around household rules. Titles are filtered but cannot confirm allergens.
+- Choose six weekly menu styles, six new theme nights and a repeat gap from one to eight weeks. New weekly shortlists offer up to 14 choices.
+- Settings → Shopping checks includes basket protection, a one-Sunday pause and an optional Docker fallback. The fallback is off by default. It checks from 13:15 until 14:15 London time for a missed start. It never retries a failed job or checks out.
+- Keep additions protects increases and new lines in a recognised basket. Keep all also preserves existing quantities, which can include old groceries. Review first stops on changed or protected lines. Unknown baskets still pause.
 
 ## 3.0.0 (December 2026)
 

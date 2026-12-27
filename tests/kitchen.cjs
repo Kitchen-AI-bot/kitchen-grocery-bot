@@ -11,6 +11,8 @@ const receipt = {version:2,week_start:meals[0].date,mode:'basket',status:'basket
 const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history':{weeks:[],top:[]},
   'api/job':{running:false},'api/recipe':{recipe:{ingredients:[],steps:[{text:'First step',minutes:1},{text:'Second step',minutes:2}]}}};
 (async()=>{
+ api['api/dinner-ideas']=(await import('../dinner-ideas.mjs')).dinners;
+ api['api/wishlist']={requests:[],shortlist:[]};
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try {
   const p=await browser.newPage();
@@ -24,16 +26,32 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
   });
   await p.route('**/*',async route=>{
     const k=new URL(route.request().url()).pathname.slice(1);
+    if(k==='api/wishlist' && route.request().method()==='POST'){
+      const body=route.request().postDataJSON();
+      api[k].requests=[{id:'sample',text:body.text}];
+    }
     if(k==='kitchen')return route.fulfill({path:'public/kitchen.html',contentType:'text/html'});
     if(k.startsWith('fonts/') && fs.existsSync('public/'+k))return route.fulfill({path:'public/'+k});
     return api[k]?route.fulfill({json:api[k]}):route.fulfill({status:404,body:''});
   });
   for(const [width,height,look] of [[1280,800,'sage'],[1024,600,'dusk'],[800,480,'kitchen'],[390,844,'fresh'],[360,780,'sage']]){
+    api["api/wishlist"].requests=[];
     await p.setViewportSize({width,height});
     await p.goto('http://localhost/kitchen?date=2026-12-16&time=16:30&look='+look);
     await p.waitForSelector('#weekList li',{state:'attached'});
     assert.equal(await p.textContent('#tName'),'Curry');
     assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);
+    await p.click((width>760?'#family':'#familyPhone')+' [data-discover]');
+    await p.waitForSelector('.dishCard');
+    assert.equal(await p.locator('.dishCard').count(),120);
+    await p.fill('#dishSearch','bulgogi');
+    await p.selectOption('#dishDay','Friday');
+    await p.click('.dishHeart');
+    await p.click('.dishAsk');
+    await p.waitForSelector('.dishAsk:disabled');
+    assert.equal(api['api/wishlist'].requests[0].text,'Korean beef bulgogi bowls on Friday');
+    assert(await p.evaluate(()=>document.querySelector('#discover').scrollWidth<=document.querySelector('#discover').clientWidth));
+    await p.click('#dishClose');
     if(width>760){
       await p.click('#family [data-dest=receipt]');
       assert(await p.isVisible('#receipt'));
