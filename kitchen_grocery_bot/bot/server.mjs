@@ -5,6 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import {
+  allergyList, allergyHits, dietList, dietCheckers, dietNeedsHits,
   cfg, readJSON, writeJSON, DATA, APP, DAYS, DAY_NAMES, londonToday, dayForDate, addDays, ratings, cupboard, shortName, r2,
   essentials, saveEssentials, essentialsPromote, ESSENTIAL_GROUPS, clubcardInfo, effectiveUnit, productImage,
   settings, saveSettings, londonClock, hhmmToMins, minsToHHMM, wishlist, saveWishlist, ratingLists,
