@@ -5,7 +5,7 @@ import { basketProof } from "../mealcheck.mjs";
 
 function fake(initial = {}, history = null) {
   const f = { state:history, items:new Map(Object.entries(initial)), writes:[], off:new Set(), reject:new Set() };
-  f.open = () => session({store:"tesco", load:()=>f.state, save:s=>{f.state=structuredClone(s);},
+  f.open = (merge=false) => session({merge,batch:f.batch,store:"tesco", load:()=>f.state, save:s=>{f.state=structuredClone(s);},
     run(op,sku,q) {
       if (op === "get") return {id:"b", items:[...f.items].map(([sku,quantity])=>({sku,quantity,available:!f.off.has(sku)}))};
       f.writes.push([sku,Number(q||0)]);
@@ -99,4 +99,55 @@ test("a new basket may receive its ID on the first write",()=>{
   }});
   b.set("a",1);
   assert.equal(b.read().id,"new");
+});
+
+test("refill preserves new and increased lines, even on repeat and overlap",()=>{
+  const f=fake({a:2,manual:1,stale:1},{...owned,quantities:{a:1,missing:1,stale:1}});
+  const run=lines=>fill(lines,30,f.open(true));
+  run([product("fresh")]);
+  assert.deepEqual(Object.fromEntries(f.items),{a:2,manual:1,fresh:1});
+  run([product("a"),product("fresh")]);
+  assert.deepEqual(f.writes,[["fresh",1],["stale",0]]);
+  assert.throws(()=>f.open(),/unverified/);
+  run([{...product("a"),qty:4}]);
+  run([product("fresh")]);
+  assert.deepEqual(Object.fromEntries(f.items),{a:2,manual:1,fresh:1});
+  f.items.delete("manual");
+  run([product("fresh")]);
+  assert.deepEqual(f.state.manual,{a:2});
+});
+test("manual protection survives interruption and cannot cross accounts",()=>{
+  const f=fake({a:2},owned);
+  f.crash="after";
+  assert.throws(()=>fill([product("b")],5,f.open(true)),/disconnect/);
+  f.crash=null;
+  fill([product("b")],5,f.open(true));
+  assert.equal(f.items.get("a"),2);
+  f.state.id="different";
+  assert.throws(()=>f.open(true),/unverified/);
+});
+test("manual unavailable line does not cause endless substitution",()=>{
+  const f=fake({a:2},owned);
+  f.off.add("a");
+  fill([product("b")],5,f.open(true));
+  assert.deepEqual(f.writes,[["b",1]]);
+});
+test("partial batch retry preserves manual products and only writes missing quantities",()=>{
+  const f=fake({a:2,old:1},{...owned,quantities:{a:1,old:1}});
+  const changed=[];
+  let interrupt=true;
+  f.batch=({id,before,changes})=>{
+    assert.deepEqual(new Map(before),f.items);
+    for(const [sku,q] of changes){
+      changed.push(sku);
+      if(q)f.items.set(sku,q);else f.items.delete(sku);
+      if(interrupt)throw Error("disconnect");
+    }
+    return {basket:{id,items:[...f.items].map(([sku,quantity])=>({sku,quantity}))}};
+  };
+  const go=()=>fill([product("b"),product("c")],5,f.open(true));
+  assert.throws(go,/disconnect/);interrupt=false;
+  go();go();
+  assert.deepEqual(changed,["b","c","old"]);
+  assert.equal(f.items.get("a"),2);
 });

@@ -46,9 +46,11 @@ test("offline CLI: preview, fill, interrupted fill, manual edit, skip and list m
   assert.equal(read("shop.json").items[0].quantity,2);
   const confirmed=read("shop.json");
   save("shop.json",{...confirmed,items:[{sku:"123",quantity:4}]});
-  run(fill,true); run(skip,true);
+  run(fill); run(fill); run(skip,true);
+  assert.deepEqual(read("data/basket-preview.json").manual,{"123":4});
   assert.equal(read("shop.json").items[0].quantity,4);
-  save("shop.json",confirmed);
+  save("shop.json",{...confirmed,items:[]});
+  run(fill);
   run(skip);
   assert.deepEqual(read("shop.json").items,[]);
   save("config.json",{...config,fill_mode:"list"});

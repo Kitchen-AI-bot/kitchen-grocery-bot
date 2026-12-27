@@ -224,6 +224,7 @@ export function buildReceipt() {
       budgeted: t.budgeted != null ? t.budgeted : t.total, total: t.total,
       subtotal: t.shelf, clubcard_savings: t.savings, offer_savings: t.savings,
       item_count: counted.reduce((s, i) => s + i.qty, 0), line_count: counted.length,
+      manual_lines: Object.keys(preview.manual || {}).length,
       guide_price: basket && basket.at && Date.parse(basket.at) >= Date.parse(preview.generated_at) - 6 * 3600e3 ? basket.guidePrice : null,
       over_budget_by: preview.overBy > 0.005 ? preview.overBy : 0,
       waste_saved: t.waste_saved || 0,

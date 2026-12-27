@@ -3,7 +3,7 @@
 // Usage: node tesco.mjs           preview only: writes data/basket-preview.json, never touches the basket
 //        node tesco.mjs --fill    preview, then makes the shop basket match it (adds, changes, removes our lines)
 // Never checks out or pays. In config "fill_mode": "list", --fill leaves the basket alone.
-import { fill, session, refreshTotals } from "./basket.mjs";
+import { fill, session, refreshTotals, updateTesco } from "./basket.mjs";
 import { existsSync } from "node:fs";
 import {
   cfg, readJSON, writeJSON, DATA, DAYS, basketeer, clubcardInfo, lineCost, effectiveUnit, r2,
@@ -184,7 +184,7 @@ const COUNT_IN = t => /\bmulti ?-?pack\b|\b\d+\s*(x|pack|pk)\b|\b\d+x\d|\bx\s*\d
 const SINGLE = t => /grab ?bag|\bsingle\b|snack bag|on the go|snack size|lunchbox bag/i.test(t) || ((s => s.unit === "g" && s.n < 60)(packSize(t)) && !COUNT_IN(t));
 function search(term) { return basketeer("search", term, "--limit", "12").results || []; }
 function pickSearch(term, opts = {}) {
-  const results = search(term).filter(r => r.available);
+  const results = search(/^spaghetti hoops in tomato sauce/i.test(term) ? "spaghetti hoops" : term).filter(r => r.available);
   let q = tok(term);
   // "6 pack" / "multipack" match a count in the name: 6 X 70G, 6x23g, 6 Pack, 10 Fish Fingers
   const cm = /\b(\d+)\s*(?:pack|pk)\b/i.exec(term), N = cm ? cm[1] : null, multi = /\bmulti ?-?pack\b/i.test(term);
@@ -263,7 +263,7 @@ for (const m of merged.values()) {
   const snack = extra && !isDrink({ term: m.term });
   // snacks: multipacks first (lunchboxes), unless the search asks for a size ("700g tub")
   const opts = snack ? { snack: true, multi: !/\b\d+(\.\d+)?\s*(g|kg)\b/i.test(m.term) } : {};
-  const want = extra ? m.term : plainTerm(m.term);
+  const want = /^spaghetti hoops 4 pack$/i.test(m.term) ? "spaghetti hoops in tomato sauce 4 pack" : extra ? m.term : plainTerm(m.term);
   process.stderr.write(`Searching: ${want}${want !== m.term ? `   (asked: ${m.term})` : ""}\n`);
   let cands = [];
   try { cands = pickAll(want, opts); } catch { /* retry below */ }
@@ -274,6 +274,13 @@ for (const m of merged.values()) {
       if (cands.length || !alt || alt === want.toLowerCase()) continue;
       process.stderr.write(`  retrying as: ${alt}\n`);
       try { cands = pickAll(alt, opts); } catch { /* missing */ }
+    }
+  }
+  if (/^spaghetti hoops 4 pack$/i.test(m.term)) {
+    const matches = x => /hoops/i.test(x.title) && /\b4\s*(?:x|pack|pk)/i.test(x.title);
+    cands = cands.filter(matches);
+    if (!cands.length) {
+      try { cands = pickAll("spaghetti hoops in tomato sauce",opts).filter(matches); } catch { /* report missing */ }
     }
   }
   let varied;
@@ -501,12 +508,13 @@ if (missing.length) console.log(`\nNote: ${missing.length} item(s) were not foun
 const limit = r2((c.weekly_budget_gbp + DM_BUDGET.total) * 1.15);
 let result;
 try {
-  result = fill(all, limit, session({store: SHOP.id}));
+  result = fill(all, limit, session({store: SHOP.id, merge:true, batch: SHOP.id==="tesco" && existsSync(new URL("./node_modules/basketeer/package.json",import.meta.url)) ? updateTesco : null}));
 } catch (error) {
   console.error("STOP: " + error.message.split("\n")[0]);
   process.exit(1);
 }
 const {after, checked} = result;
+preview.manual = result.manual;
 const swapped = all.filter(l => l.fill_status === "substituted").map(l => l.wanted + " -> " + l.title);
 const skipped = all.filter(l => l.fill_status === "not_added").map(l => l.qty + " x " + l.title + " (" + l.not_added_why + ")");
 preview.basket_proof = { at: new Date().toISOString(), checked, short: [] };

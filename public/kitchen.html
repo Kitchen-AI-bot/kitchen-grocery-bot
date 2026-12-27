@@ -2415,6 +2415,7 @@
       +tile('cupboard','Freezer',f && f.on ? (f.items||[]).length+' items':'Open freezer','See meal ideas')
       +tile('history','Saved this month',family.history?money(saved+waste):'View history',family.history?money(saved)+' offers · '+money(waste)+' waste avoided':'Offers and waste')
       +tile('history','Family favourite',best?best.name:'Rate a meal',best?'Made '+best.times+(best.times===1?' time':' times'):'See meal history')+'</div>';
+    if(t.manual_lines)html='<p class="hint">'+t.manual_lines+' manually adjusted products kept · '+esc(SHOPN())+' guide price '+money(t.guide_price)+'</p>'+html;
     var pos=box.scrollTop;
     if(box._html!==html){box.innerHTML=html;box._html=html;box.scrollTop=pos;}
   }
@@ -2510,7 +2511,10 @@
     if(document.hidden)return;
     essGet('api/job').then(function(j){
       var el=$('kitchenTask');
-      el.hidden=!j.running;
+      var failed=j.task==='weekly' && j.ok===false && !j.running;
+      el.hidden=!j.running && !failed;
+      el.querySelector('progress').hidden=!j.running;
+      if(failed)el.querySelector('span').textContent='Weekly shop failed. '+j.message+' The receipt may be from last week.';
       if(j.running)el.querySelector('span').textContent='In progress · '+String(j.task||'Updating the shop');
       if(!j.running && jobWasRunning){family.loaded=0;load();}
       jobWasRunning=!!j.running;

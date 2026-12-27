@@ -15,7 +15,7 @@ A home assistant for the weekly food shop. Every week it:
 > - **Unofficial access:** it works with your Tesco account through [basketeer](https://www.npmjs.com/package/basketeer), or your Sainsbury's account through [pysainsburys](https://github.com/pantherale0/pysainsburys), both unofficial third-party tools. Automating your account may not be allowed by the shop's terms, and either shop can change things at any time and break it.
 > - **Your own risk:** always check the basket before you check out.
 >
-> This is **version 3.0.0**. It's still a young hobby project, so expect the odd rough edge.
+> This is **version 3.0.1**. It's still a young hobby project, so expect the odd rough edge.
 
 ## 3.0.0 (December 2026)
 
@@ -30,7 +30,7 @@ For offline layout tests, install the project dependencies and Chrome and run `n
 
 Start the first fill after upgrading with an empty basket. Finish any existing shop first. Older versions recorded product numbers without quantities, so the bot cannot safely take over a non-empty basket from them.
 
-The bot checks products and quantities before changing or clearing the basket. If you edit it manually, the bot pauses. You can finish that shop yourself, or restore the last verified quantities and retry. Avoid editing while a fill runs. The shop does not make a read and a write one indivisible operation.
+The bot checks products and quantities before changing or clearing the basket. In a recognised basket, new and increased lines become protected minimum quantities. If the same product is planned, the larger quantity wins. The planned total excludes additional manual items. Review the shop guide price. Skip pauses on manual lines. Avoid editing while a fill runs. The shop does not make a read and a write one indivisible operation.
 
 After an interruption, retry the same fill. The local journal in data/basket-owned.json lets the bot recognise the last confirmed state or one pending change. A retry uses absolute quantities. It does not undo earlier changes. Keep the data directory persistent and use one bot instance per account.
 

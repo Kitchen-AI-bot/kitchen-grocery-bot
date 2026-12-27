@@ -2,6 +2,12 @@
 
 The full list is in the repository's CHANGELOG.md.
 
+## 3.0.1 (December 2026)
+
+- Keep new and increased quantities in recognised baskets. Verify the combined basket and show the shop guide price.
+- Show weekly failures on the dashboard. The authenticated weekly endpoint supports `?resume=1` for a matching saved plan.
+- Match multipacks of spaghetti hoops in tomato sauce.
+
 ## 3.0.0 (December 2026)
 
 - Our Kitchen adds a family dashboard, a meal carousel, swipe navigation and full-screen photos. The phone menu now has Home, Meals, Shop, Cook and More. Open Essentials from Home or Shop.

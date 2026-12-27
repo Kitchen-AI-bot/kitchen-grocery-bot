@@ -25,7 +25,7 @@ import { christmasView, christmasSetup, christmasAdd, planChristmas, christmasEr
 import { freezerView, isFreezer, freezerItems, freezerSig } from "./freezer.mjs";
 import { AI_PROVIDERS, aiConfig, aiReady, aiUsage, listModels, testAI, picConfig, PIC_PROVIDERS } from "./ai.mjs";
 import { buildReceipt } from "./receipt.mjs";
-import { quantities } from "./basket.mjs";
+import { quantities, includeManual } from "./basket.mjs";
 import { basketProof, problemText } from "./mealcheck.mjs";
 import { KIDS_TEAS, KIDS_TEA_NAMES, KIDS_LUNCHES, KIDS_LUNCH_NAMES, kidsTeaDays, kidsLunchDays, pickKidsTeas, kidsTeaOptions } from "./kidstea.mjs";
 import { buildCosts } from "./costs.mjs";
@@ -158,7 +158,7 @@ function endJob(ok, message) { running = false; Object.assign(job, { finished: n
 const preview = () => readJSON(DATA + "basket-preview.json");
 const plan = () => readJSON(DATA + "plan-latest.json");
 
-async function weekly() {
+async function weekly(resume = false) {
   if (running) return;
   startJob("weekly");
   const c = cfg();
@@ -171,41 +171,50 @@ async function weekly() {
       const pre = await run(...shopCmd(["basket", "get"]));   // still signed in? (signing in is always done by hand)
       if (pre.code !== 0) { endJob(false, "basket check failed"); return await fail("basket check", pre, true); }
     }
-    fs.rmSync(DATA + "planner-feedback.txt", { force: true });
-    if (c.clubcard_first !== false) {
-      const d = await run("node", ["deals.mjs"]);
-      if (d.code !== 0) console.error("deals skipped:", (d.err || "").slice(-200));
-    }
-    let p = await run("node", ["planner.mjs"]);
-    if (p.code !== 0) p = await run("node", ["planner.mjs"]);
-    if (p.code !== 0) { endJob(false, "menu planner failed"); return await fail("menu planner", p, false); }
-    try { const pm = essentialsPromote(plan().week_start); if (pm.moved) console.log(`essentials: ${pm.moved} item(s) saved for this week`); }
-    catch (e) { console.error("essentials promote failed:", e.message); }
-    fs.rmSync(DATA + "extras-latest.json", { force: true });     // new week, new snack picks
-    if (dayMealsOn()) {                                            // breakfast and lunch (Settings), with their own budget
-      const dm = await run("node", ["daymeals.mjs"]);
-      if (dm.code !== 0) console.error("breakfast and lunch skipped:", reason(dm));
-    } else fs.rmSync(DATA + "daymeals-latest.json", { force: true });
+    let pv;
+    if (resume) {
+      const saved = plan(), priced = preview();
+      if (!saved?.meals?.length || saved.week_start !== nextWeekStart() ||
+          priced?.week_start !== saved.week_start || priced.shop !== shop().id)
+        return endJob(false, "No matching plan to resume for next week.");
+      if (listMode) return endJob(false, "Basket filling is off in list mode.");
+    } else {
+      fs.rmSync(DATA + "planner-feedback.txt", { force: true });
+      if (c.clubcard_first !== false) {
+        const d = await run("node", ["deals.mjs"]);
+        if (d.code !== 0) console.error("deals skipped:", (d.err || "").slice(-200));
+      }
+      let p = await run("node", ["planner.mjs"]);
+      if (p.code !== 0) p = await run("node", ["planner.mjs"]);
+      if (p.code !== 0) { endJob(false, "menu planner failed"); return await fail("menu planner", p, false); }
+      try { const pm = essentialsPromote(plan().week_start); if (pm.moved) console.log(`essentials: ${pm.moved} item(s) saved for this week`); }
+      catch (e) { console.error("essentials promote failed:", e.message); }
+      fs.rmSync(DATA + "extras-latest.json", { force: true });     // new week, new snack picks
+      if (dayMealsOn()) {                                            // breakfast and lunch (Settings), with their own budget
+        const dm = await run("node", ["daymeals.mjs"]);
+        if (dm.code !== 0) console.error("breakfast and lunch skipped:", reason(dm));
+      } else fs.rmSync(DATA + "daymeals-latest.json", { force: true });
 
-    // Real shop prices: if the week is over the food budget, ask the planner for a cheaper week (twice at most)
-    const tolerance = c.budget_tolerance_gbp ?? 2;
-    let pv = await run("node", ["tesco.mjs"]);
-    if (pv.code !== 0) { endJob(false, "pricing failed"); return await fail("pricing", pv, true); }
-    for (let round = 1; round <= (c.replan_rounds ?? 2); round++) {
-      const pr = preview();
-      if (!pr || pr.overBy <= tolerance) break;
-      const worst = Object.entries(pr.mealCosts).sort((a, b) => b[1] - a[1]).slice(0, 3)
-        .map(([d, v]) => `${DAY_NAMES[d]} "${plan().meals.find(m => m.day === d)?.name}" £${v.toFixed(2)}`).join("; ");
-      const fb = `REAL ${SN().toUpperCase()} PRICES for your last plan: dinners £${pr.totals.dinners.toFixed(2)} + staples £${pr.totals.staples.toFixed(2)} = £${pr.totals.food.toFixed(2)}, which is £${pr.overBy.toFixed(2)} over the £${pr.budget.food} food budget. The most expensive dinners were: ${worst}. Plan a week that costs at least £${(pr.overBy + 3).toFixed(2)} less, by choosing cheaper meals or cheaper cuts for those dinners, while keeping every other rule.`;
-      fs.writeFileSync(DATA + "planner-feedback.txt", fb);
-      console.log(`over budget by £${pr.overBy.toFixed(2)}, re-planning (round ${round})`);
-      const rp = await run("node", ["planner.mjs", "--feedback-file", DATA + "planner-feedback.txt"]);
-      if (rp.code !== 0) break;              // keep the previous plan and its prices
+      // Real shop prices: if the week is over the food budget, ask the planner for a cheaper week (twice at most)
+      const tolerance = c.budget_tolerance_gbp ?? 2;
       pv = await run("node", ["tesco.mjs"]);
       if (pv.code !== 0) { endJob(false, "pricing failed"); return await fail("pricing", pv, true); }
+      for (let round = 1; round <= (c.replan_rounds ?? 2); round++) {
+        const pr = preview();
+        if (!pr || pr.overBy <= tolerance) break;
+        const worst = Object.entries(pr.mealCosts).sort((a, b) => b[1] - a[1]).slice(0, 3)
+          .map(([d, v]) => `${DAY_NAMES[d]} "${plan().meals.find(m => m.day === d)?.name}" £${v.toFixed(2)}`).join("; ");
+        const fb = `REAL ${SN().toUpperCase()} PRICES for your last plan: dinners £${pr.totals.dinners.toFixed(2)} + staples £${pr.totals.staples.toFixed(2)} = £${pr.totals.food.toFixed(2)}, which is £${pr.overBy.toFixed(2)} over the £${pr.budget.food} food budget. The most expensive dinners were: ${worst}. Plan a week that costs at least £${(pr.overBy + 3).toFixed(2)} less, by choosing cheaper meals or cheaper cuts for those dinners, while keeping every other rule.`;
+        fs.writeFileSync(DATA + "planner-feedback.txt", fb);
+        console.log(`over budget by £${pr.overBy.toFixed(2)}, re-planning (round ${round})`);
+        const rp = await run("node", ["planner.mjs", "--feedback-file", DATA + "planner-feedback.txt"]);
+        if (rp.code !== 0) break;              // keep the previous plan and its prices
+        pv = await run("node", ["tesco.mjs"]);
+        if (pv.code !== 0) { endJob(false, "pricing failed"); return await fail("pricing", pv, true); }
+      }
     }
     const fill = listMode ? pv : await run("node", ["tesco.mjs", "--fill"]);
-    if (fill.code !== 0) { endJob(false, "basket fill failed"); return await fail("basket fill", fill, true); }
+    if (fill.code !== 0) { endJob(false, "Basket fill failed. " + ((fill.err || "").split("\n").find(s=>s.startsWith("STOP:")) || "Check the basket and sign-in.")); return await fail("basket fill", fill, true); }
     await run("node", ["saveplan.mjs"]);
     const r = buildReceipt();
     const pl = plan(), pr = preview();
@@ -453,7 +462,7 @@ async function liveProof() {
   try { quantities(b); } catch { return { ok: false, error: "Cannot verify basket quantities" }; }
   const lines = [...(pv.dinnerLines || []), ...(pv.dayMealLines || []), ...(pv.extraLines || []), ...(pv.staples || []), ...(pv.essentialLines || [])].filter(l => l.sku && l.fill_status !== "not_added");
   const want = new Map(); for (const l of lines) want.set(String(l.sku), (want.get(String(l.sku)) || 0) + (Number(l.qty) || 1));
-  const short = basketProof(want, b).map(x => { const ls = lines.filter(l => String(l.sku) === x.sku); return { ...x, titles: ls.length ? ls.map(l => l.short || shortName(l.title)) : ["product " + x.sku], for: [...new Set(ls.map(l => l.for))].join(", ") }; });
+  const short = basketProof(includeManual(want,Object.entries(pv.manual || {})), b).map(x => { const ls = lines.filter(l => String(l.sku) === x.sku); return { ...x, titles: ls.length ? ls.map(l => l.short || shortName(l.title)) : ["product " + x.sku], for: [...new Set(ls.map(l => l.for))].join(", ") }; });
   const out = { week: pv.week_start, at: new Date().toISOString(), checked: want.size, short, ok: !short.length };
   writeJSON(DATA + "ordercheck-live.json", out);
   return out;
@@ -2325,7 +2334,7 @@ http.createServer(async (req, res) => {
   }
   if (req.method === "POST" && p === "/run-weekly") {
     if (running) return send(409, { error: "already running" });
-    weekly();
+    weekly(url.searchParams.get("resume") === "1");
     return send(202, { started: true });
   }
   if (req.method === "POST" && p === "/skip") { skip().then(r => send(200, r)); return; }

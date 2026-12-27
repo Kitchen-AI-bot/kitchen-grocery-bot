@@ -1,3 +1,11 @@
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+
+export function updateTesco(request) {
+  if (shop().id !== "tesco") throw Error("Shop changed during fill");
+  return JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL("./basket-update.mjs",import.meta.url))],
+    {input:JSON.stringify(request),encoding:"utf8",maxBuffer:20e6}));
+}
 // Local ownership journal. Never infer ownership from search results.
 import { DATA, readJSON, writeJSON, shop, basketeer, lineCost, applyMixedOffers, r2, shortName } from "./lib.mjs";
 import { basketProof } from "./mealcheck.mjs";
@@ -16,7 +24,7 @@ export function quantities(b) {
   return result;
 }
 
-export function session({ store = shop().id, path = DATA + "basket-owned.json",
+export function session({ merge = false, batch = null, store = shop().id, path = DATA + "basket-owned.json",
   load = () => readJSON(path), save = state => writeJSON(path, state),
   run = (...args) => {
     if (shop().id !== store) throw Error("Shop changed during fill");
@@ -26,20 +34,32 @@ export function session({ store = shop().id, path = DATA + "basket-owned.json",
   const conflict = () => { throw Error("Basket changed or contains unverified items. Review it in the shop before retrying. No further changes made."); };
   let id = first.id ?? null;
   const same = (a, b) => a.size === b.size && [...a].every(([s,q]) => b.get(s) === q);
+  const manual = new Map();
   if (current.size) {
     if (old?.shop !== store || !old.quantities) conflict();
     const creating = old.id === null && old.pending?.qty > 0 && !Object.keys(old.quantities).length;
     if (old.id !== id && !creating) conflict();
     const expected = new Map(Object.entries(old.quantities));
-    if (!same(expected, current)) {
-      if (!old.pending) conflict();
-      const {sku, qty} = old.pending;
-      if (qty) expected.set(sku, qty); else expected.delete(sku);
+    if (!same(expected, current) && old.pending) {
+      for (const [sku,qty] of old.pending.changes || [[old.pending.sku,old.pending.qty]]) {
+        if ((current.get(sku) || 0) !== qty) continue;
+        if (qty) expected.set(sku, qty); else expected.delete(sku);
+      }
       if (!same(expected, current)) conflict();
     }
+    // Preserve new lines and the full quantity of increased lines. A previous
+    // manual minimum follows the user down if they reduce it or remove it.
+    for (const [sku,q] of current) {
+      const prior = expected.get(sku) ?? 0;
+      const floor = old.manual?.[sku] ?? 0;
+      if (![prior,floor].every(n => Number.isSafeInteger(n) && n >= 0) || floor > prior) conflict();
+      const keep = q > prior ? q : Math.min(q, floor);
+      if (keep) manual.set(sku,keep);
+    }
+    if (!merge && (manual.size || !same(expected,current))) conflict();
   }
   function record(pending) {
-    save({ shop: store, id, skus: [...current.keys()], quantities: Object.fromEntries(current),
+    save({ shop: store, id, skus: [...current.keys()].filter(s => current.get(s) > (manual.get(s)||0)), manual: Object.fromEntries(manual), quantities: Object.fromEntries(current),
       pending, at: new Date().toISOString() });
   }
   record();
@@ -50,12 +70,14 @@ export function session({ store = shop().id, path = DATA + "basket-owned.json",
     return b;
   }
   function set(sku, qty) {
+    if (qty < (manual.get(sku) || 0)) conflict();
     if (!sku || !Number.isSafeInteger(qty) || qty < 0) throw Error("Invalid basket request");
     if ((current.get(sku) || 0) === qty) return;
     read();
     record({sku, qty});
+    let response;
     try {
-      if (qty) run("set", sku, String(qty)); else run("remove", sku);
+      response = qty ? run("set", sku, String(qty)) : run("remove", sku);
     } catch (e) {
       // Only try another product if the rejected write made no change.
       if (!qty || !/Unavailable/i.test(String(e.stderr || e.message))) throw e;
@@ -66,11 +88,42 @@ export function session({ store = shop().id, path = DATA + "basket-owned.json",
     const created = current.size === 0 && qty > 0;
     if (qty) current.set(sku, qty); else current.delete(sku);
     // Leave the pending record intact if the shop did not confirm the write.
-    read(created);
+    if (response?.items && !created && response.id === id) {
+      if (!same(quantities(response),current)) conflict();
+    } else read(created);
     record();
     return true;
   }
-  return { first, current, set, read };
+  function sync(target) {
+    const changes = [...target].filter(([s,q]) => current.get(s)!==q);
+    for (const s of current.keys()) if (!target.has(s)) changes.push([s,0]);
+    // Finish additions before retiring old lines. Never batch a user line.
+    for (const remove of [false,true]) {
+      const queue=changes.filter(([,q]) => (q===0)===remove);
+      while(queue.length) {
+        if (!batch || !id || manual.has(queue[0][0])) {
+          const [s,q]=queue.shift();
+          if (set(s,q)===false) return [s];
+          continue;
+        }
+        const part=[];
+        while(queue.length && part.length<10 && !manual.has(queue[0][0])) part.push(queue.shift());
+        record({changes:part});
+        const result=batch({id,before:[...current],changes:part});
+        const off=new Set((result.unavailable||[]).map(String));
+        if (result.rejected?.length) throw Error("Shop rejected products: "+result.rejected.join(", "));
+        const actual=quantities(result.basket);
+        for(const [s,q] of part) {
+          if(q && !off.has(s)) current.set(s,q); else current.delete(s);
+        }
+        if(result.basket.id!==id || !same(actual,current)) conflict();
+        record();
+        if(off.size) return [...off];
+      }
+    }
+    return [];
+  }
+  return { first, current, manual, set, read, sync };
 }
 
 export function priceLines(lines) {
@@ -82,6 +135,12 @@ export function priceLines(lines) {
   }
   applyMixedOffers(lines);
   return r2(lines.reduce((n,l) => n + (l.essential ? 0 : l.line_total), 0));
+}
+
+export function includeManual(want, manual) {
+  const target = new Map(want);
+  for (const [s,q] of manual) target.set(s, Math.max(q, target.get(s) || 0));
+  return target;
 }
 
 export function fill(lines, limit, basket) {
@@ -118,19 +177,20 @@ export function fill(lines, limit, basket) {
       const s = String(l.sku);
       want.set(s, (want.get(s) || 0) + l.qty);
     }
-    let retry = false;
     if (!want.size && basket.current.size) throw Error("No available products. Review the basket before retrying.");
-    for (const [s,q] of want) {
-      if (basket.set(s,q) === false) { blocked.add(s); retry = true; break; }
+    const target = includeManual(want, basket.manual);
+    const unavailable = basket.sync(target);
+    if (unavailable.length) {
+      for (const s of unavailable) blocked.add(s);
+      after = basket.read();
+      continue;
     }
-    if (retry) { after = basket.read(); continue; }
-    for (const s of basket.current.keys()) if (!want.has(s)) basket.set(s,0);
     after = basket.read();
-    const issues = basketProof(want, after);
+    const issues = basketProof(target, after).filter(x => want.has(x.sku) || x.have !== x.want);
     if (issues.some(x => x.unavailable)) continue;
     if (issues.length) throw Error("Basket does not match the plan. Review before retrying.");
     for (const l of active()) l.fill_status ||= "ok";
-    return { after, checked: want.size };
+    return { after, checked: target.size, manual: Object.fromEntries(basket.manual) };
   }
 }
 
