@@ -18,7 +18,7 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
  try {
   const p=await browser.newPage();
   p.setDefaultTimeout(3000);
-  const errors=[];
+  const errors=[], swaps=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('dialog',d=>d.accept());
   await p.addInitScript(()=>{
@@ -27,6 +27,10 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
   });
   await p.route('**/*',async route=>{
     const k=new URL(route.request().url()).pathname.slice(1);
+    if(k==='api/swap-idea'){
+      swaps.push(route.request().postDataJSON());
+      return route.fulfill({status:202,json:{started:true}});
+    }
     if(k==='api/wishlist' && route.request().method()==='POST'){
       const body=route.request().postDataJSON();
       api[k].requests=[{id:'sample',text:body.text}];
@@ -59,6 +63,13 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     assert(await p.isDisabled('[data-night="3"]'));
     assert(await p.isDisabled('[data-night="4"]'));
     await p.click('[data-night="5"]');
+    await p.click('.dishName');
+    assert(await p.isDisabled('[data-slot="0"]'));
+    assert(await p.isDisabled('#pickConfirm'));
+    await p.click('[data-slot="4"]');
+    assert.match(await p.textContent('#pickSummary'),/Soup.*bulgogi.*Friday/);
+    await p.click('#pickCancel');
+    assert.equal(swaps.length,0);
     await p.click('.dishHeart');
     await p.click('.dishAsk');
     await p.waitForSelector('#dishNotes:text-matches("bulgogi")');
@@ -88,6 +99,15 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
       await p.click('#shopEss');
       assert(await p.isVisible('#essentials'));
     }
+    await p.click((width>760?'[data-tab=family]':'#bnav [data-view=tonight]'));
+    await p.click((width>760?'#family':'#familyPhone')+' [data-discover]');
+    await p.waitForSelector('.dishCard');
+    await p.fill('#dishSearch','bulgogi');
+    await p.click('.dishName');
+    await p.click('[data-slot="4"]');
+    await p.click('#pickConfirm');
+    await p.waitForSelector('#modal .spinner');
+    assert.deepEqual(swaps.splice(0),[{idea:'Korean beef bulgogi bowls',date:'2026-12-18',before:'Soup'}]);
     console.log(look,width,'passed');
   }
   assert.deepEqual(errors,[]);

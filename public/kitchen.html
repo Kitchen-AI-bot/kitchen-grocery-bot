@@ -1873,6 +1873,21 @@
  #discover #dishTime,#discover #dishOrder{flex:1 1 45%;font-size:.86rem}
  #discover .dishFilters>*{flex-grow:1}
 }
+#chooseDinner{width:min(510px,94vw);max-height:90dvh;overflow:auto;border:0;border-radius:22px;padding:1.2rem;background:var(--card);color:var(--ink)}
+#chooseDinner::backdrop{background:#071910aa}
+#chooseDinner h2{font:normal 1.6rem Georgia,serif;margin:.35rem 0 .75rem}
+#pickRows{display:grid;gap:.38rem;margin:.85rem 0}
+#pickRows button{display:grid;grid-template-columns:5.5rem 1fr;align-items:center;gap:.5rem;text-align:left;font:inherit;font-size:.95rem;color:var(--ink);background:var(--soft);padding:.7rem;border:1px solid var(--hair);border-radius:13px;min-height:48px}
+#pickRows button:disabled{opacity:.6}
+#pickRows button:enabled:hover,#pickRows button:focus-visible{border-color:var(--accent)}
+#pickRows button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#pickControls{display:flex;gap:.5rem;justify-content:flex-end}
+#pickSummary{font-size:.97rem;margin:.85rem 0}
+#discover .dishName{background:transparent;border:0;color:var(--ink);font:inherit;text-align:left;padding:0;flex:1}
+#discover .dishName:hover{text-decoration:underline}
+#discover .dishCard div{flex-wrap:wrap;gap:.35rem}
+#discover .dishCard .btn{font-size:.85rem;padding:.5rem .65rem}
+@media(max-width:700px){#dishGrid.compact article{grid-template-columns:1fr}#dishGrid.compact article div{grid-area:auto}#dishGrid.compact .dishAsk{max-width:none}}
 </style></head>
 <body><dialog id="discover" aria-labelledby="dishTitle">
   <div class="dishTop"><div><small id="dishWhen">NEXT WEEK</small><h2 id="dishTitle">Dinner ideas</h2></div><button type="button" class="btn" id="dishTop" hidden>↑ Filters</button><button type="button" class="btn" id="dishClose">Close</button></div>
@@ -1887,9 +1902,17 @@
     <select id="dishDay" aria-label="Request a night"><option>Any night</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
   </div>
   <div class="dishFilters"><button class="btn" id="dishHearts" aria-pressed="false">♡ Saved</button><button class="btn" id="dishNew" aria-pressed="false">Hide recent</button><button class="btn" id="dishMix">Shuffle</button><button class="btn" id="dishView" aria-pressed="false">Compact</button><button class="btn" id="dishReset">Reset filters</button></div>
-  <p class="hint">Request a dinner for next week. The planner checks your budget and household rules. Times are estimates. Check ingredients for allergens.</p>
+  <p class="hint">Tap a dinner to replace a meal in your current plan. Use the dates above for next week’s requests. Times are estimates. Check ingredients for allergens.</p>
   <div id="dishCount" role="status"></div>
   <div id="dishGrid"></div></div>
+</dialog>
+<dialog id="chooseDinner" aria-labelledby="pickTitle">
+  <small>THIS WEEK’S MENU</small>
+  <h2 id="pickTitle">Which night would you like this?</h2>
+  <strong id="pickName"></strong>
+  <div id="pickRows"></div>
+  <p id="pickSummary" role="status"></p>
+  <div id="pickControls"><button class="btn" id="pickCancel">Cancel</button><button class="btn solid" id="pickConfirm" disabled>Replace dinner</button></div>
 </dialog>
 <dialog id="fullPhoto"><img id="fullImage" alt=""><button class="btn" type="button">Close photo</button></dialog>
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
@@ -4253,8 +4276,42 @@
       return '<button data-night="'+i+'" aria-pressed="'+(day.selectedIndex===i)+'" aria-label="'+x.day+(x.blocked?' unavailable':'')+'" '+(x.blocked?'disabled':'')+'>'+x.day.slice(0,3)+'<small>'+(i?x.label:'night')+'</small></button>';
     }).join('');
     var selected=nights[day.selectedIndex];
-    $('dishWhen').textContent=day.selectedIndex?'REQUEST · '+day.value.toUpperCase():'NEXT WEEK';
+    $('dishWhen').textContent=day.selectedIndex?'REQUEST · '+day.value.toUpperCase():'DINNER IDEAS';
     $('dishNotes').textContent=day.selectedIndex ? day.value+' · '+(selected.meals.map(function(r){return r.text.slice(0,-day.value.length-4);}).join(' / ')||'No requests yet') : 'Pick a night or leave it open · '+requests.length+' requests for next week';
+  }
+  function chooseDinner(name){
+    var receipt=state.data, meals=receipt.meals||[], chosen=null;
+    var editable=['basket','list'].includes(receipt.status);
+    var duplicate=meals.some(function(m){return m.name.toLowerCase()===name.toLowerCase();});
+    var dialog=$('chooseDinner'), confirm=$('pickConfirm'), summary=$('pickSummary');
+    $('pickName').textContent=name;
+    confirm.disabled=true;
+    $('pickRows').innerHTML=meals.map(function(m,i){
+      var reason=m.date<todayISO()?'Past':m.away?'Away':m.leftovers_of?'Leftovers':m.christmas?'Christmas':'';
+      return '<button data-slot="'+i+'" aria-pressed="false" '+(!editable||duplicate||reason?'disabled':'')+'><b>'+esc(fmtDay(m.date,{weekday:'short',day:'numeric',month:'short'}))+'</b><span>'+esc(m.name)+(reason?' · '+reason:'')+'</span></button>';
+    }).join('');
+    summary.textContent=!editable?'This shop is closed. You can still request meals for next week.':duplicate?'Already on this menu.':$('pickRows').querySelector('button:enabled')?'Choose a night to see what will change.':'No cooking nights left to change.';
+    $('pickRows').onclick=function(e){
+      var button=e.target.closest('button');if(!button||button.disabled)return;
+      chosen=meals[Number(button.dataset.slot)];
+      Array.from(this.children).forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});
+      summary.textContent='Replace '+chosen.name+' with '+name+' on '+fmtDay(chosen.date,{weekday:'long',day:'numeric',month:'short'})+'? '+
+        (chosen.double_for?'This also changes '+chosen.double_for.day+'’s '+chosen.double_for.meal+'. ':'')+
+        (receipt.mode==='list'?'This updates your shopping list.':'This updates your '+SHOPN()+' basket and may change the total. It won’t check out.');
+      confirm.disabled=false;
+      confirm.scrollIntoView({block:'nearest'});
+    };
+    $('pickCancel').onclick=function(){dialog.close();};
+    confirm.onclick=function(){
+      if(!chosen||confirm.disabled)return;
+      confirm.disabled=true;
+      var day=fmtDay(chosen.date,{weekday:'long'});
+      dialog.close();$('discover').close();
+      post('api/swap-idea',{idea:name,date:chosen.date,before:chosen.name}).then(function(){
+        busy('Updating '+day+'’s dinner…');
+      }).catch(function(err){toast('Could not replace dinner: '+err.message);load();});
+    };
+    dialog.showModal();dialog.scrollTop=0;
   }
   function paintDishes(){
     paintNights();
@@ -4273,7 +4330,7 @@
     $('dishGrid').innerHTML=results.map(function(x){
       var saved=savedDishes.includes(x.name),requested=(wish.data?.requests||[]).find(function(r){return r.text===x.name||r.text.startsWith(x.name+' on ');});
       var kind=mealKind(x.name);
-      return '<article class="dishCard"><header><span class="dishBadge" style="'+kindVars(kind.c)+'">'+icon(kind.k)+'</span><small><b>'+esc(x.group)+'</b>~'+x.minutes+' min'+(x.recent?' · Recent':'')+'</small></header><strong>'+esc(x.name)+'</strong><div><button class="dishHeart" data-save-dish="'+esc(x.name)+'" aria-label="Save '+esc(x.name)+'" aria-pressed="'+saved+'">'+(saved?'♥':'♡')+'</button><button class="dishAsk btn solid" data-ask-dish="'+esc(x.name)+'" '+(requested?'disabled':'')+'>'+(requested?'Requested ✓':'Request')+'</button></div></article>';
+      return '<article class="dishCard"><header><span class="dishBadge" style="'+kindVars(kind.c)+'">'+icon(kind.k)+'</span><small><b>'+esc(x.group)+'</b>~'+x.minutes+' min'+(x.recent?' · Recent':'')+'</small></header><button class="dishName" data-pick="'+esc(x.name)+'"><strong>'+esc(x.name)+'</strong></button><div><button class="dishHeart" data-save-dish="'+esc(x.name)+'" aria-label="Save '+esc(x.name)+'" aria-pressed="'+saved+'">'+(saved?'♥':'♡')+'</button><button class="btn solid" data-pick="'+esc(x.name)+'">This week</button><button class="dishAsk btn"  data-ask-dish="'+esc(x.name)+'" '+(requested?'disabled':'')+'>'+(requested?'Requested ✓':'Next week')+'</button></div></article>';
     }).join('');
   }
   function resetDishes(mode){
@@ -4318,6 +4375,7 @@
   };
   $('dishGrid').onclick=function(e){
     var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.pick)return chooseDinner(b.dataset.pick);
     var n=b.dataset.saveDish;
     if(n){
       if(savedDishes.includes(n))savedDishes=savedDishes.filter(function(x){return x!==n;});else savedDishes.push(n);

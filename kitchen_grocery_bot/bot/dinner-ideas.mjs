@@ -43,3 +43,19 @@ export const menuStyles = {
   tray:"Prefer one-pot meals and traybakes on weekdays to keep washing up to a minimum.",
   favourites:"Prefer highly rated family favourites outside the repeat gap, plus a few similar new dishes."
 };
+
+// Check the displayed meal against both the receipt and the working plan.
+export function ideaConflict(body, receipt, plan, today, choices) {
+  if (!choices.some(x => x.name === body.idea)) return "That dinner is no longer available.";
+  if (!["basket","list"].includes(receipt?.status)) return "This shop is closed. Request a dinner for next week instead.";
+  const meal = receipt.meals.find(m => m.date === body.date);
+  const current = plan?.meals?.find(m => m.day === meal?.dow);
+  if (!meal || !current || receipt.week_start !== plan.week_start ||
+      meal.name !== body.before || current.name !== body.before)
+    return "The menu changed. Refresh the kitchen and choose again.";
+  if (meal.date < today || meal.away || meal.christmas || meal.leftovers_of)
+    return "Pick an upcoming cooking night.";
+  if (plan.meals.some(m => m.name.toLowerCase() === body.idea.toLowerCase()))
+    return "That dinner is already on the menu.";
+  return null;
+}

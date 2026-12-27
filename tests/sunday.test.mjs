@@ -26,3 +26,22 @@ test('dinner names fit a dated wishlist request and themes have valid patterns',
  for(const d of dinners){assert(d.minutes>0);assert((d.name+' on Wednesday').length<=60,d.name);}
  for(const t of Object.values(newThemes))assert(new RegExp(t.re,'i').test(t.examples));
 });
+
+import {ideaConflict} from '../dinner-ideas.mjs';
+test('specific dinner changes require an editable matching plan and allowed choice',()=>{
+ const date='2026-12-28', idea=dinners[0].name;
+ const body={date,idea,before:'Soup'};
+ const meal={date,dow:'Mon',name:'Soup'};
+ const receipt={week_start:date,status:'basket',meals:[meal]};
+ const plan={week_start:date,meals:[{day:'Mon',name:'Soup'}]};
+ const check=(b={},r={},p={},today=date)=>ideaConflict({...body,...b},{...receipt,...r},{...plan,...p},today,dinners);
+ assert.equal(check(),null);
+ assert.equal(check({},{status:'list'}),null);
+ assert(check({idea:'unknown'}));
+ assert(check({before:'Pasta'}));
+ assert(check({},{},{week_start:'2027-01-04'}));
+ assert(check({},{},{meals:[...plan.meals,{day:'Tue',name:idea}]}));
+ assert(check({},{},{},'2026-12-29'));
+ for(const status of ['ordered','delivered']) assert(check({},{status}));
+ for(const flag of ['away','christmas','leftovers_of'])assert(check({},{meals:[{...meal,[flag]:true}]}));
+});

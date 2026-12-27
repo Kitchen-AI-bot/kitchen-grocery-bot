@@ -23,7 +23,7 @@ const BRANDS = ["branded", "mixed", "saver"].includes(settings().brands) ? setti
 const ALLERGY = allergyList(settings());   // whole household: products naming these are never picked
 const DIET = dietList(), DIETX = dietCheckers(), DIET_STRICT = dietCheckers(settings(), { dinner: false });   // Settings → Diet
 const FILL = process.argv.includes("--fill");
-const planPath = DATA + "plan-latest.json";
+const planPath = DATA + (process.argv.includes("--idea-plan") ? "plan-idea.json" : "plan-latest.json");
 if (!existsSync(planPath)) { console.error("Run planner.mjs first."); process.exit(1); }
 const plan = readJSON(planPath);
 plan.meals.forEach((m, i) => { if (!m.day) m.day = DAYS[i % 7]; });       // v1 plans had no days

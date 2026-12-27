@@ -27,6 +27,8 @@ const THEME_HEAT = SPICE_L == null ? "medium spiced" : SPICE_L === 0 ? "not spic
 const argv = process.argv.slice(2);
 const argAfter = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; };
 const SWAP = argAfter("--swap");
+const IDEA = argAfter("--idea");
+if (argv.includes("--idea") && (!SWAP || !dinners.some(x => x.name === IDEA))) throw new Error("Unknown dinner idea");
 const FULL = !SWAP && argv.includes("--full");          // "Swap the whole menu": this week's dinners from today on, all new
 const FEEDBACK_FILE = argAfter("--feedback-file");
 const RECIPE_ID = argAfter("--recipe");                  // with --swap: that night becomes this saved recipe
@@ -135,7 +137,7 @@ const weekMealsBudget = r2(Math.max(weekMealsBudget0 * 0.5, weekMealsBudget0 - K
 // Settings → Household → "Just me": one person eats every night that's cooked
 const ONE = cookDays.length > 0 && cookDays.every(d => headcount(c, d).eaters === 1);
 // theme nights (Indian, Mexican...): a new week takes them from the kitchen page; a swap keeps the old dinner's theme
-const themeOf = d => { const t = SWAP ? (d === SWAP && existing.meals.find(m => m.day === SWAP)?.theme) : awayMap[d].theme; return t && THEMES[t] ? t : null; };
+const themeOf = d => { const t = SWAP ? (!IDEA && d === SWAP && existing.meals.find(m => m.day === SWAP)?.theme) : awayMap[d].theme; return t && THEMES[t] ? t : null; };
 const themeDays = cookDays.filter(d => themeOf(d));
 const themeRe = t => new RegExp(THEMES[t].re, "i");
 const themeLine = d => { const t = THEMES[themeOf(d)]; return `- ${DAY_NAMES[d]} (${d}): ${t.name} night, e.g. ${t.examples}. Add one or two cheap sides that make it feel like a night in, such as ${t.sides}.`; };
@@ -308,7 +310,7 @@ function rules() {
   ].filter(Boolean).join("\n");
 }
 
-import {menuStyles} from "./dinner-ideas.mjs";
+import {menuStyles,dinners} from "./dinner-ideas.mjs";
 function weekPrompt(feedback) {
   return [
     cookDays.length === 7
@@ -337,6 +339,7 @@ function swapPrompt(old, others, target, feedback) {
   return [
     `Suggest ONE ${old.away ? "" : "replacement "}family dinner for ${DAY_NAMES[SWAP]} (day "${SWAP}"), to be bought from ${S.name} UK. Return a list with exactly one meal.`,
     old.away ? `It was going to be a ${old.away === "takeaway" ? "takeaway night" : "night out"}, but now the family is cooking.` : `It replaces "${old.name}", which the family does not fancy this week, so it must be clearly different from it.`,
+    IDEA ? `The family chose exactly "${IDEA}". Use that exact name, ingredients and instructions for that dish. This replaces the previous theme. Do not substitute another dinner.` :
     old.theme && THEMES[old.theme] ? `It is ${THEMES[old.theme].name} night, so it must be another ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}), ${THEME_HEAT} with a mild portion easy to keep back for the children, plus one or two cheap sides such as ${THEMES[old.theme].sides}.` : "",
     old.double_for || old.double_lunch ? `COOK ONCE, EAT TWICE: it must be a double batch of something that keeps and reheats well (chilli, curry, bolognese, stew, casserole, pie, soup, a traybake or a roast chicken): buy enough for tonight plus ${old.double_for ? `${DAY_NAMES[old.double_for]}'s dinner` : `lunch on ${DAY_NAMES[old.double_lunch]}`} (${headcount(c, old.double_for || old.double_lunch).text}). Begin its first step with "Double batch:".` : "",
     `The other dinners this week are: ${others.join("; ")}. Do not repeat any of them or their main protein two nights running, and make it a different kind of dish from all of them (no second stir fry, curry, pie, pasta bake and so on).`,
@@ -531,16 +534,17 @@ function checkSwap(plan, old, others, target) {
     return p;
   }
   const n = lower(m.name).trim();
+  if (IDEA && m.name !== IDEA) p.push(`Use the exact dinner name "${IDEA}".`);
   if (!old.away && n === lower(old.name).trim()) p.push(`That is the same meal as before; suggest something different.`);
   if (others.map(lower).includes(n)) p.push(`"${m.name}" is already on this week's menu.`);
   if (banList().has(n)) p.push(`"${m.name}" was eaten recently, was swapped out this week, or was disliked.`);
-  if (attemptNo <= 2) { const k = kindOf(m.name), same = k && existing.meals.find(x => x.day !== SWAP && !x.away && !x.leftovers_of && kindOf(x.name) === k); if (same) p.push(`"${same.name}" is already this week's ${k}, so choose a different kind of dinner.`); }
+  if (!IDEA && attemptNo <= 2) { const k = kindOf(m.name), same = k && existing.meals.find(x => x.day !== SWAP && !x.away && !x.leftovers_of && kindOf(x.name) === k); if (same) p.push(`"${same.name}" is already this week's ${k}, so choose a different kind of dinner.`); }
   const est = estTotal([m]);
   if (est > target * 1.6) p.push(`Estimated £${est.toFixed(2)} is too much for one dinner; keep it near £${target.toFixed(2)}.`);
   const otherChips = existing.meals.filter(x => x.day !== SWAP && !x.away && /chips/.test(lower(JSON.stringify(x.ingredients)))).length;
   if (otherChips && /chips/.test(lower(JSON.stringify(m.ingredients)))) p.push(`Chips are already on another night this week; choose a different side.`);
   p.push(...checkMeal(m));
-  if (!PICKS.length && old.theme && THEMES[old.theme] && attemptNo <= 2 && !themeRe(old.theme).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`It is ${THEMES[old.theme].name} night: suggest a ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}).`);
+  if (!IDEA && !PICKS.length && old.theme && THEMES[old.theme] && attemptNo <= 2 && !themeRe(old.theme).test(`${m.name} ${JSON.stringify(m.ingredients)}`)) p.push(`It is ${THEMES[old.theme].name} night: suggest a ${THEMES[old.theme].name} dinner (e.g. ${THEMES[old.theme].examples}).`);
   return p;
 }
 
@@ -597,7 +601,7 @@ if (!SWAP) {
   }
   if (!ok) { console.error(`\nCould not find a replacement for ${DAY_NAMES[SWAP]}. Nothing changed.`); process.exit(1); }
   one.day = SWAP;
-  if (old.theme) one.theme = old.theme;
+  if (old.theme && (!IDEA || themeRe(old.theme).test(one.name))) one.theme = old.theme;
   const away = { ...(existing.away || {}) }; delete away[SWAP];
   if (old.double_for) one.double_for = old.double_for;
   if (old.double_lunch) one.double_lunch = old.double_lunch;
@@ -629,7 +633,7 @@ for (const m of plan.meals) {
 console.log(`\nEstimated dinner total: £${estTotal(plan.meals).toFixed(2)}`);
 if (plan.kids_lunch) console.log("Kids' lunch: " + Object.entries(plan.kids_lunch).map(([d, x]) => `${d} ${x.name}`).join("; "));
 if (fixes.length) console.log(`Auto-fixed: ${[...new Set(fixes)].join("; ")}`);
-writeJSON(DATA + "plan-latest.json", plan);
+writeJSON(DATA + (IDEA ? "plan-idea.json" : "plan-latest.json"), plan);
 if (argv.includes("--save")) {
   history.weeks.push({ date: new Date().toISOString().slice(0, 10), meals: plan.meals.filter(m => !m.away && !m.leftovers_of).map(m => m.name) });
   writeJSON(DATA + "history.json", history);

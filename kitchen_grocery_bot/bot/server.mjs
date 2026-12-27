@@ -1,5 +1,5 @@
 // server.mjs (v2) - the grocery bot's web API, kitchen page and weekly run.
-import {dinners,menuStyles} from "./dinner-ideas.mjs";
+import {dinners,menuStyles,ideaConflict} from "./dinner-ideas.mjs";
 import {sundayState} from "./sunday.mjs";
 import http from "node:http";
 import fs from "node:fs";
@@ -273,13 +273,18 @@ async function swapMeal(day, opts = {}) {
     const op = await orderPlaced();
     if (op.placed) return endJob(false, `This week's order has already been placed, so change it in ${shop().site} instead.`);
     if (op.placed === null) return endJob(false, op.login ? needSignin() : `Couldn't check ${SN()} for an order, so nothing was changed. Try again in a minute.`);
-    const sp = await run("node", ["planner.mjs", "--swap", day, ...(opts.recipe ? ["--recipe", opts.recipe] : [])]);
+    const sp = await run("node", ["planner.mjs", "--swap", day, ...(opts.recipe ? ["--recipe", opts.recipe] : opts.idea ? ["--idea", opts.idea] : [])]);
     if (sp.code !== 0) return endJob(false, (opts.recipe ? "Couldn't put that recipe in: " : "No replacement found: ") + (sp.err || "").trim().split("\n").at(-1));
-    const f = await run("node", ["tesco.mjs", ...(c.fill_mode === "list" ? [] : ["--fill"])]);
+    // Keep the original plan active until matching and basket checks succeed.
+    const staged = DATA + "plan-idea.json";
+    if (opts.idea && readJSON(staged)?.meals?.find(m => m.day === day)?.name !== opts.idea)
+      return endJob(false, "The chosen dinner could not be matched.");
+    const f = await run("node", ["tesco.mjs", ...(opts.idea ? ["--idea-plan"] : []), ...(c.fill_mode === "list" ? [] : ["--fill"])]);
     if (f.code !== 0) {
       const login = LOGIN.test((f.out || "") + (f.err || ""));
       return endJob(false, login ? needSignin() : "Basket update failed: " + (f.err || f.out).trim().split("\n").at(-1));
     }
+    if (opts.idea) fs.renameSync(staged, DATA + "plan-latest.json");
     await run("node", ["saveplan.mjs"]);
     const r = buildReceipt();
     const after = r.meals.find(m => m.dow === day)?.name;
@@ -2343,7 +2348,7 @@ http.createServer(async (req, res) => {
     }
     return send(200, { ok: await kitchenHook({ action: "cancel_timer", label: timerLabel(body.label) }) });
   }
-  if (req.method === "POST" && ["/api/cupboard", "/api/rate", "/api/swap", "/api/swap-all"].includes(p)) {
+  if (req.method === "POST" && ["/api/cupboard", "/api/rate", "/api/swap", "/api/swap-idea", "/api/swap-all"].includes(p)) {
     if (!lan) return send(403, { error: "home network only" });
     const body = await readBody(req);
     if (p === "/api/cupboard") { const out = cupboardUpdate(body); try { buildReceipt(); } catch {} return send(200, out); }
@@ -2363,6 +2368,16 @@ http.createServer(async (req, res) => {
       if (left.length < 2) return send(409, { error: left.length ? "only one dinner left this week: use Swap on it instead" : "no dinners left to swap this week" });
       swapMenu();
       return send(202, { started: true, dinners: left.length });
+    }
+    if (p === "/api/swap-idea") {
+      if (running) return send(409, { error: "Another update is in progress." });
+      const receipt = readJSON(DATA + "receipt-latest.json");
+      const issue = ideaConflict(body, receipt, plan(), londonToday(), dinnerView());
+      if (issue) return send(409, { error: issue });
+      const day = dayForDate(receipt.week_start, body.date);
+      if (!day) return send(400, { error: "Choose a date in this plan." });
+      swapMeal(day, { idea: body.idea });
+      return send(202, { started: true, day });
     }
     if (p === "/api/swap") {
       if (running) return send(409, { error: "busy", task: job.task });
