@@ -1824,19 +1824,72 @@
 .dishHeart{font-size:1.45rem;min-width:44px;border:none;border-radius:14px;background:var(--card);color:var(--accent)}
 #ideasOpen{width:100%;margin:.45rem 0 .75rem}
 @media(max-width:560px){#dishGrid{grid-template-columns:1fr}#discover .btn{padding:.45rem .6rem;font-size:.9rem}.dishFilters{flex-wrap:wrap}#discover #dishGroup{flex-basis:100%}}
+.ideaLaunch{display:flex;align-items:center;gap:.45rem;margin:.8rem 0;flex-wrap:wrap}
+.ideaLaunch button,.nightRow button{border:1px solid var(--hair);border-radius:14px;padding:.65rem;background:var(--soft);color:var(--ink);font:inherit;font-size:.86rem;font-weight:650;min-height:44px}
+.ideaLaunch button:first-child{background:var(--accent);color:var(--on-accent);flex:1;white-space:nowrap}
+.familyTile small svg,.ideaLaunch svg{width:1.15rem;height:1.15rem;vertical-align:middle;margin-right:.38rem}
+#discover{padding:0;width:min(990px,96vw);scroll-padding-top:5rem}
+#discover .dishTop{position:sticky;top:0;z-index:2;background:var(--card);padding:.8rem 1.1rem;border-bottom:1px solid var(--hair)}
+#dishTitle{font:normal 1.8rem Georgia,serif;letter-spacing:-.04em;margin:0}
+.dishBody{padding:0 1rem 1rem}
+.nightRow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.32rem;margin:.5rem 0}
+.nightRow button{padding:.4rem 0;border-radius:12px;font-size:.85rem}
+.nightRow small{display:block;font-size:.7rem;margin-top:.18rem}
+.nightRow button:disabled{opacity:.55;cursor:default}
+#dishNotes{font-size:.88rem;margin:.55rem 0 .9rem;overflow-wrap:anywhere}
+#dishDay{display:none}
+#dishGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dishCard{background:var(--card);border:1px solid var(--hair);padding:.95rem;box-shadow:0 3px 10px #00000006}
+.dishCard:hover{border-color:var(--accent)}
+.dishCard .dishBadge{display:grid;place-items:center;color:var(--k);background:var(--ks);width:44px;height:44px;border-radius:14px;flex:none}
+.dishBadge svg{width:28px;height:28px}
+.dishCard header{display:flex;align-items:center;gap:.65rem}
+.dishCard header b{display:block;color:var(--ink);font-size:.9rem}
+.dishCard strong{font:normal 1.35rem/1.15 Georgia,serif;letter-spacing:-.025em}
+.dishHeart{background:var(--soft)}
+#dishGrid.compact{grid-template-columns:1fr;gap:.35rem}
+#dishGrid.compact article{display:grid;grid-template-columns:27% 1fr auto;align-items:center;padding:.42rem .65rem}
+#dishGrid.compact strong{font-family:inherit;font-size:1rem;font-weight:600}
+.compact .dishBadge{display:none}
+#discover .dishFilters{flex-wrap:wrap;justify-content:flex-start}
+#discover #dishOrder{flex:0 1 auto}
+#dishCount{font-size:.88rem;color:var(--ink-2);margin-top:.55rem}
+#discover button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:800px){#dishGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ .ideaLaunch button:first-child{flex-basis:100%}.ideaLaunch button{flex:1}
+ .dishBody{padding:0 .7rem .7rem}
+ #dishGrid{grid-template-columns:1fr}
+ .nightRow{gap:2px}.nightRow button{font-size:.75rem;border-radius:9px}.nightRow small{font-size:.62rem}
+ #dishGrid.compact article{grid-template-columns:1fr auto;gap:.25rem}
+ .compact header b{display:inline}.compact header b:after{content:" · "}
+ .compact article div{grid-area:1/2/3/3;gap:.2rem}
+ .compact .dishAsk{max-width:6rem;overflow-wrap:anywhere}
+ #discover .dishTop{padding:.55rem .75rem}
+ #discover #dishTitle{font-size:1.34rem}
+ #dishWhen{font-size:.62rem}
+ #discover #dishTop{font-size:.78rem;padding:.35rem}
+ #discover #dishGroup{flex-basis:100%}
+ #discover #dishTime,#discover #dishOrder{flex:1 1 45%;font-size:.86rem}
+ #discover .dishFilters>*{flex-grow:1}
+}
 </style></head>
 <body><dialog id="discover" aria-labelledby="dishTitle">
-  <div class="dishTop"><div><small>NEXT WEEK</small><h2 id="dishTitle">Dinner ideas</h2></div><button type="button" class="btn" id="dishClose">Close</button></div>
+  <div class="dishTop"><div><small id="dishWhen">NEXT WEEK</small><h2 id="dishTitle">Dinner ideas</h2></div><button type="button" class="btn" id="dishTop" hidden>↑ Filters</button><button type="button" class="btn" id="dishClose">Close</button></div>
+  <div class="dishBody">
+  <div id="dishNights" class="nightRow" role="group" aria-label="Choose a night to request"></div>
+  <div id="dishNotes"></div>
   <input type="search" id="dishSearch" placeholder="Search chicken, noodles, curry…" aria-label="Search dinners">
   <div class="dishFilters">
     <select id="dishGroup" aria-label="Dinner category"></select>
     <select id="dishTime" aria-label="Estimated time"><option value="180">Any time</option><option value="20">Up to 20 min</option><option value="30">Up to 30 min</option><option value="45">Up to 45 min</option></select>
+    <select id="dishOrder" aria-label="Sort meals"><option value="">Suggested</option><option value="fast">Quickest first</option><option value="name">A – Z</option><option value="saved">Saved first</option></select>
     <select id="dishDay" aria-label="Request a night"><option>Any night</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
   </div>
-  <div class="dishFilters"><button class="btn" id="dishHearts" aria-pressed="false">♡ Saved</button><button class="btn" id="dishNew" aria-pressed="false">Hide recent</button><button class="btn" id="dishMix">Shuffle</button></div>
+  <div class="dishFilters"><button class="btn" id="dishHearts" aria-pressed="false">♡ Saved</button><button class="btn" id="dishNew" aria-pressed="false">Hide recent</button><button class="btn" id="dishMix">Shuffle</button><button class="btn" id="dishView" aria-pressed="false">Compact</button><button class="btn" id="dishReset">Reset filters</button></div>
   <p class="hint">Request a dinner for next week. The planner checks your budget and household rules. Times are estimates. Check ingredients for allergens.</p>
   <div id="dishCount" role="status"></div>
-  <div id="dishGrid"></div>
+  <div id="dishGrid"></div></div>
 </dialog>
 <dialog id="fullPhoto"><img id="fullImage" alt=""><button class="btn" type="button">Close photo</button></dialog>
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><img class="sp-logo" src="icon-192.png" alt=""><div class="sp-hi" id="spHi">Kitchen</div><div class="sp-date" id="spDate"></div><div class="sp-tea" id="spTea"></div></div></div>
@@ -2432,7 +2485,7 @@
     var soon=state.useby && state.useby.delivered ? (state.useby.items||[]).filter(function(x){return !x.done && (x.problem || x.days_left<=1);}) : [];
     var meal=currentMeal(d).meal, best=(h.top||[])[0], t=d.totals||{}, b=d.budget||{};
     function tile(tab,label,value,detail){
-      return '<button class="familyTile" data-dest="'+tab+'"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(detail)+'</span></button>';
+      return '<button class="familyTile" data-dest="'+tab+'"><small>'+icon(({Delivery:'truck','Who’s eating':'people','Use soon':'clock',Freezer:'snow','Saved this month':'chart','Family favourite':'vote'})[label])+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(detail)+'</span></button>';
     }
     var date=d.delivery && Date.parse(d.delivery.start);
     var remaining=Math.ceil((date-Date.now())/60000);
@@ -2447,6 +2500,7 @@
       });
       html+='</div>';
     }
+    html+='<div class="ideaLaunch"><button data-discover>'+icon('chef')+'Explore dinner ideas</button><button data-discover="fast">'+icon('clock')+'20 min</button><button data-discover="saved">♥ Saved</button></div>';
     html+='<div class="familyTiles">'+tile('receipt','Delivery',d.status==='delivered'?'Delivered':due?'In '+due:date?'Check delivery':'Check slot',date?fmtDay(d.delivery.start.slice(0,10),{weekday:'short',day:'numeric',month:'short'})+' · '+fmtTime(d.delivery.start):'View shop')
       +tile('nextweek','Who’s eating',meal && !meal.away && meal.people ? String(meal.people) : 'Plan portions','Adjust next week')
       +tile('cupboard','Use soon',soon.length?soon[0].short:'Check dates',soon.length?ubWhen(soon[0]):'Open cupboard')
@@ -2454,7 +2508,7 @@
       +tile('history','Saved this month',family.history?money(saved+waste):'View history',family.history?money(saved)+' offers · '+money(waste)+' waste avoided':'Offers and waste')
       +tile('history','Family favourite',best?best.name:'Rate a meal',best?'Made '+best.times+(best.times===1?' time':' times'):'See meal history')+'</div>';
     if(t.manual_lines)html='<p class="hint">'+t.manual_lines+' manually adjusted products kept · '+esc(SHOPN())+' guide price '+money(t.guide_price)+'</p>'+html;
-    html+='<button data-discover class="btn solid" style="margin-top:.75rem;width:100%;min-height:44px">Explore dinner ideas →</button>';
+
     var pos=box.scrollTop;
     if(box._html!==html){box.innerHTML=html;box._html=html;box.scrollTop=pos;}
   }
@@ -4185,31 +4239,80 @@
   });
   var library=[], savedDishes=store('kitchen.savedDishes')||[];
   function dishFilter(id){return $(id).getAttribute('aria-pressed')==='true';}
+  function paintNights(){
+    var day=$('dishDay'), requests=wish.data?.requests||[];
+    var nights=Array.from(day.options).map(function(opt,i){
+      var row=i && away.data?.week_for===wish.data?.week_for && away.data?.days?.[i-1];
+      var blocked=row && row.mode!=='cook';
+      opt.disabled=!!blocked;
+      if(blocked && opt.selected)day.selectedIndex=0;
+      var meals=requests.filter(function(r){return i && r.text.toLowerCase().endsWith(' on '+opt.value.toLowerCase());});
+      return {day:opt.value,blocked:blocked,meals:meals,label:blocked?(row.mode==='out'?'Out':'Away'):meals.length?'✓ '+meals.length:row?row.date.slice(-2):'·'};
+    });
+    $('dishNights').innerHTML=nights.map(function(x,i){
+      return '<button data-night="'+i+'" aria-pressed="'+(day.selectedIndex===i)+'" aria-label="'+x.day+(x.blocked?' unavailable':'')+'" '+(x.blocked?'disabled':'')+'>'+x.day.slice(0,3)+'<small>'+(i?x.label:'night')+'</small></button>';
+    }).join('');
+    var selected=nights[day.selectedIndex];
+    $('dishWhen').textContent=day.selectedIndex?'REQUEST · '+day.value.toUpperCase():'NEXT WEEK';
+    $('dishNotes').textContent=day.selectedIndex ? day.value+' · '+(selected.meals.map(function(r){return r.text.slice(0,-day.value.length-4);}).join(' / ')||'No requests yet') : 'Pick a night or leave it open · '+requests.length+' requests for next week';
+  }
   function paintDishes(){
+    paintNights();
     var text=$('dishSearch').value.trim().toLowerCase(),group=$('dishGroup').value;
     var results=library.filter(function(x){
       return (!group||x.group===group) && x.minutes<=Number($('dishTime').value) &&
         (!dishFilter('dishNew')||!x.recent) && (!dishFilter('dishHearts')||savedDishes.includes(x.name)) &&
         (x.name+' '+x.group).toLowerCase().includes(text);
     });
+    var order=$('dishOrder').value;
+    if(order==='fast')results.sort(function(a,b){return a.minutes-b.minutes;});
+    if(order==='name')results.sort(function(a,b){return a.name.localeCompare(b.name);});
+    if(order==='saved')results.sort(function(a,b){return Number(savedDishes.includes(b.name))-Number(savedDishes.includes(a.name));});
+    $('dishGrid').classList.toggle('compact',dishFilter('dishView'));
     $('dishCount').textContent=results.length ? results.length+' ideas · '+savedDishes.length+' saved on this screen' : 'No matches. Try a different category or time.';
     $('dishGrid').innerHTML=results.map(function(x){
       var saved=savedDishes.includes(x.name),requested=(wish.data?.requests||[]).find(function(r){return r.text===x.name||r.text.startsWith(x.name+' on ');});
-      return '<article class="dishCard"><small>'+esc(x.group)+' · ~'+x.minutes+' min'+(x.recent?' · Recent':'')+'</small><strong>'+esc(x.name)+'</strong><div><button class="dishHeart" data-save-dish="'+esc(x.name)+'" aria-label="Save '+esc(x.name)+'" aria-pressed="'+saved+'">'+(saved?'♥':'♡')+'</button><button class="dishAsk btn solid" data-ask-dish="'+esc(x.name)+'" '+(requested?'disabled':'')+'>'+(requested?'Requested ✓':'Request')+'</button></div></article>';
+      var kind=mealKind(x.name);
+      return '<article class="dishCard"><header><span class="dishBadge" style="'+kindVars(kind.c)+'">'+icon(kind.k)+'</span><small><b>'+esc(x.group)+'</b>~'+x.minutes+' min'+(x.recent?' · Recent':'')+'</small></header><strong>'+esc(x.name)+'</strong><div><button class="dishHeart" data-save-dish="'+esc(x.name)+'" aria-label="Save '+esc(x.name)+'" aria-pressed="'+saved+'">'+(saved?'♥':'♡')+'</button><button class="dishAsk btn solid" data-ask-dish="'+esc(x.name)+'" '+(requested?'disabled':'')+'>'+(requested?'Requested ✓':'Request')+'</button></div></article>';
     }).join('');
   }
-  function openDishes(){
+  function resetDishes(mode){
+    $('dishSearch').value=$('dishGroup').value=$('dishOrder').value='';
+    $('dishTime').value=mode==='fast'?'20':'180';
+    $('dishHearts').setAttribute('aria-pressed',String(mode==='saved'));
+    $('dishNew').setAttribute('aria-pressed','false');
+  }
+  $('dishNights').onclick=function(e){
+    var b=e.target.closest('button');if(!b||b.disabled)return;
+    $('dishDay').selectedIndex=Number(b.dataset.night);paintNights();
+    $('dishNights').children[$('dishDay').selectedIndex].focus({preventScroll:true});
+  };
+  $('dishReset').onclick=function(){resetDishes();paintDishes();};
+  $('dishOrder').onchange=$('dishDay').onchange=paintDishes;
+  $('dishView').setAttribute('aria-pressed',String(store('kitchen.compact')===true));
+  $('dishView').onclick=function(){
+    var compact=!dishFilter('dishView');
+    store('kitchen.compact',compact);this.setAttribute('aria-pressed',String(compact));paintDishes();
+  };
+  function openDishes(mode){
+    library=[];resetDishes(mode);$('dishDay').selectedIndex=0;
+    $('dishWhen').textContent='NEXT WEEK';$('dishNights').innerHTML=$('dishNotes').textContent='';
     $('discover').showModal();$('dishCount').textContent='Loading dinners…';$('dishGrid').innerHTML='';
-    essGet('api/dinner-ideas').then(function(items){
+    $('discover').scrollTop=0;
+    Promise.all([essGet('api/dinner-ideas'),essGet('api/wishlist'),essGet('api/away').catch(function(){return null;})]).then(function(data){
+      var items=data[0];wish.data=data[1];away.data=data[2];
       library=items;
       $('dishGroup').innerHTML='<option value="">All categories</option>'+Array.from(new Set(items.map(function(x){return x.group;}))).map(function(g){return '<option>'+esc(g)+'</option>';}).join('');
       paintDishes();
     }).catch(function(){$('dishCount').textContent='Could not load dinners. Close and reopen to try again.';});
   }
+  $('discover').onscroll=function(){$('dishTop').hidden=this.scrollTop<160;};
+  $('dishTop').onclick=function(){$('discover').scrollTop=0;$('dishNights').children[$('dishDay').selectedIndex]?.focus({preventScroll:true});};
   $('dishClose').onclick=function(){$('discover').close();};
   $('dishSearch').oninput=$('dishTime').onchange=$('dishGroup').onchange=paintDishes;
   ['dishHearts','dishNew'].forEach(function(id){$(id).onclick=function(){this.setAttribute('aria-pressed',String(!dishFilter(id)));paintDishes();};});
   $('dishMix').onclick=function(){
+    $('dishOrder').value='';
     for(var i=library.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=library[i];library[i]=library[j];library[j]=tmp;}
     paintDishes();
   };
@@ -4226,7 +4329,7 @@
       wish.data=j;renderWish();paintDishes();$('dishCount').textContent='Requested '+text;
     }).catch(function(err){b.disabled=false;$('dishCount').textContent=err.message;});
   };
-  document.addEventListener('click',function(e){if(e.target.closest('[data-discover]'))openDishes();});
+  document.addEventListener('click',function(e){var trigger=e.target.closest('[data-discover]');if(trigger)openDishes(trigger.dataset.discover);});
   function renderWish(bumpName) {
     var j = wish.data; if (!j) return;
     var when = j.planned_on ? fmtDay(j.planned_on, { weekday: 'long', day: 'numeric', month: 'short' }) : 'Sunday';

@@ -12,7 +12,8 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
   'api/job':{running:false},'api/recipe':{recipe:{ingredients:[],steps:[{text:'First step',minutes:1},{text:'Second step',minutes:2}]}}};
 (async()=>{
  api['api/dinner-ideas']=(await import('../dinner-ideas.mjs')).dinners;
- api['api/wishlist']={requests:[],shortlist:[]};
+ api['api/wishlist']={week_for:'2026-12-14',requests:[],shortlist:[]};
+ api['api/away']={week_for:'2026-12-14',days:meals.map((m,i)=>({date:m.date,people:m.people,mode:i===2?'out':i===3?'takeaway':'cook'}))};
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try {
   const p=await browser.newPage();
@@ -44,13 +45,30 @@ const api = {'api/receipt':receipt,'api/settings':receipt.settings,'api/history'
     await p.click((width>760?'#family':'#familyPhone')+' [data-discover]');
     await p.waitForSelector('.dishCard');
     assert.equal(await p.locator('.dishCard').count(),120);
+    assert((await p.locator('#dishTime').boundingBox()).width>115);
+    await p.locator('.dishCard').last().scrollIntoViewIfNeeded();
+    await p.click('#dishTop');
+    await p.selectOption('#dishOrder','fast');
+    assert.match(await p.locator('.dishCard').first().textContent(),/15 min/);
+    await p.click('#dishView');
+    assert.equal(await p.locator('#dishGrid.compact').count(),1);
+    assert(await p.evaluate(()=>document.querySelector('#discover').scrollWidth<=document.querySelector('#discover').clientWidth));
+    await p.click('#dishView');
+    await p.click('#dishReset');
     await p.fill('#dishSearch','bulgogi');
-    await p.selectOption('#dishDay','Friday');
+    assert(await p.isDisabled('[data-night="3"]'));
+    assert(await p.isDisabled('[data-night="4"]'));
+    await p.click('[data-night="5"]');
     await p.click('.dishHeart');
     await p.click('.dishAsk');
-    await p.waitForSelector('.dishAsk:disabled');
+    await p.waitForSelector('#dishNotes:text-matches("bulgogi")');
     assert.equal(api['api/wishlist'].requests[0].text,'Korean beef bulgogi bowls on Friday');
     assert(await p.evaluate(()=>document.querySelector('#discover').scrollWidth<=document.querySelector('#discover').clientWidth));
+    assert.match(await p.textContent('#dishNotes'),/Friday.*bulgogi/);
+    await p.click('#dishClose');
+    await p.click((width>760?'#family':'#familyPhone')+' [data-discover="fast"]');
+    await p.waitForSelector('.dishCard');
+    assert.equal(await p.inputValue('#dishTime'),'20');
     await p.click('#dishClose');
     if(width>760){
       await p.click('#family [data-dest=receipt]');
